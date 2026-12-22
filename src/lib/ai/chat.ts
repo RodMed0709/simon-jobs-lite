@@ -19,6 +19,34 @@ function strings(value: unknown): string[] {
 
 const RELATIVE_DATE = /\b(año|años|mes|meses|semanas?|ayer|hoy|ahora|years?|months?|weeks?|yesterday|today|now)\b/i;
 
+/**
+ * Verbs that claim authority, as stems without accents. A rewrite may not bring one in on its own:
+ * "helped with inventory" must not come back as "managed inventory".
+ */
+const AUTHORITY = [
+  ["supervis"],
+  ["gestion"],
+  ["coordin"],
+  ["dirig", "dirij", "direct"],
+  ["lider", "encabez", "led", "lead"],
+  ["administr"],
+  ["manag"],
+  ["oversaw", "oversee"],
+  ["spearhead"],
+];
+
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** The first word in `text` that claims an authority `known` never mentions. */
+export function inflatedVerb(text: string, known: string): string | null {
+  const base = plain(known);
+  for (const word of plain(text).match(/\p{L}+/gu) ?? []) {
+    const family = AUTHORITY.find((stems) => stems.some((stem) => (stem.length <= 4 ? word === stem : word.startsWith(stem))));
+    if (family && !family.some((stem) => new RegExp(`(?<!\\p{L})${stem}${stem.length <= 4 ? "(?!\\p{L})" : ""}`, "u").test(base))) return word;
+  }
+  return null;
+}
+
 const LISTS = {
   updateExperience: "experience",
   updateEducation: "education",
@@ -80,6 +108,11 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
       }
     }
     const content = "item" in operation ? operation.item : "patch" in operation ? operation.patch : null;
+    const prose = operation.op === "setSummary" ? [operation.value] : content && "bullets" in content ? (content.bullets ?? []) : [];
+    for (const text of prose) {
+      const verb = inflatedVerb(text, known);
+      if (verb) return `"${verb}" claims more responsibility than the person told you. Keep the original verb, or ask what they really did.`;
+    }
     if (content && "bullets" in content && content.bullets?.some((bullet) => !bullet.trim())) {
       return "The proposal has an empty bullet. Ask the person for what is missing.";
     }
