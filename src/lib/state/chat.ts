@@ -1,0 +1,116 @@
+import type { UIMessage } from "ai";
+import type { ApiError } from "../cv/contracts";
+import { proposalSchema, type Proposal, type ProposalOutcome } from "../cv/proposal";
+
+export type ChatMessage = UIMessage<
+  /** `about`: the first text part names the block the person asked about. */
+  { quick?: boolean; about?: boolean },
+  Record<string, never>,
+  { proposeChanges: { input: Proposal; output: ProposalOutcome } }
+>;
+export type ChatPart = ChatMessage["parts"][number];
+export type ProposalPart = Extract<ChatPart, { type: "tool-proposeChanges" }>;
+
+/** Tool calls written by us for the sample CV. They never trigger a request. */
+export const SAMPLE_CALL = "sample-";
+
+export type ChatFailure = ApiError | "network";
+const apiErrors: ApiError[] = ["limit_ip", "limit_global", "too_large", "bad_request", "model_error"];
+
+export function isProposal(part: ChatPart): part is ProposalPart {
+  return part.type === "tool-proposeChanges";
+}
+
+export function isPending(part: ChatPart): part is ProposalPart & { state: "input-available" } {
+  return isProposal(part) && part.state === "input-available" && proposalSchema.safeParse(part.input).success;
+}
+
+export function pendingProposals(messages: ChatMessage[]): (ProposalPart & { state: "input-available" })[] {
+  return messages.flatMap((m) => (m.role === "assistant" ? m.parts.filter(isPending) : []));
+}
+
+/** Parts after the last step marker. */
+function lastStep(message: ChatMessage): ChatPart[] {
+  const cut = message.parts.findLastIndex((part) => part.type === "step-start");
+  return message.parts.slice(cut + 1);
+}
+
+/** Every proposal in the answer was turned down by the server and nothing was said about it. */
+export function isEmptyAnswer(message: ChatMessage): boolean {
+  return !messageText(message) && !message.parts.some((part) => isPending(part) || (isProposal(part) && part.state === "output-available"));
+}
+
+/**
+ * Hand the turn back once every proposal is decided. Failed calls are left out:
+ * resending because of them could loop and burn the person's allowance.
+ */
+export function shouldContinue({ messages }: { messages: ChatMessage[] }): boolean {
+  const last = messages.at(-1);
+  if (last?.role !== "assistant") return false;
+  const calls = lastStep(last).filter(isProposal).filter((call) => call.state !== "output-error");
+  return (
+    calls.length > 0 &&
+    calls.every((call) => call.state === "output-available" && !call.toolCallId.startsWith(SAMPLE_CALL))
+  );
+}
+
+/** Removes half-written calls and empty messages left by a cut connection. Open proposals stay: they can still be answered. */
+export function dropBroken(messages: ChatMessage[]): ChatMessage[] {
+  return messages
+    .map((message) => {
+      const parts = message.parts.filter((part) => {
+        if (!isProposal(part)) return true;
+        if (part.state === "input-streaming") return false;
+        return part.state !== "input-available" || isPending(part);
+      });
+      return parts.length === message.parts.length ? message : { ...message, parts };
+    })
+    .filter((message) => message.parts.some((part) => part.type !== "step-start"));
+}
+
+/** Rewinds to the last point worth resuming: the person's message or their last decision. */
+export function rewind(messages: ChatMessage[]): ChatMessage[] {
+  const last = messages.at(-1);
+  if (last?.role !== "assistant") return messages;
+  const decided = last.parts.findLastIndex((part) => isProposal(part) && part.state === "output-available");
+  if (decided === -1) return messages.slice(0, -1);
+  return [...messages.slice(0, -1), { ...last, parts: last.parts.slice(0, decided + 1) }];
+}
+
+// Below what /api/chat accepts, with room for what it counts differently.
+const MAX_MESSAGES = 30;
+const MAX_PARTS = 45;
+const MAX_CHARS = 45_000;
+
+/** What travels to the server: the end of the talk, ready for the assistant's turn. */
+export function outgoing(messages: ChatMessage[]): ChatMessage[] {
+  const clean = rewind(dropBroken(messages)).map((message) =>
+    message.parts.length > MAX_PARTS ? { ...message, parts: message.parts.slice(-MAX_PARTS) } : message,
+  );
+  let size = 0;
+  let start = clean.length;
+  while (start > 0 && clean.length - start < MAX_MESSAGES) {
+    size += JSON.stringify(clean[start - 1].parts).length;
+    // The last message always goes, whatever its size.
+    if (size > MAX_CHARS && start < clean.length) break;
+    start--;
+  }
+  return clean.slice(start);
+}
+
+export function messageText(message: ChatMessage): string {
+  return message.parts.map((part) => (part.type === "text" ? part.text : "")).filter(Boolean).join("\n").trim();
+}
+
+/** Works for fetch failures, JSON error bodies and errors sent in the middle of a stream. */
+export function failureOf(error: unknown): ChatFailure {
+  const text = error instanceof Error ? error.message : String(error);
+  const code = apiErrors.find((known) => text.includes(known));
+  if (code) return code;
+  if (error instanceof TypeError || /network|failed to fetch|load failed|input stream/i.test(text)) return "network";
+  return "model_error";
+}
+
+export function isLimit(failure: string): boolean {
+  return failure === "limit_ip" || failure === "limit_global";
+}

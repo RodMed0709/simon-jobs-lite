@@ -1,0 +1,111 @@
+import type { Dictionary } from "@/i18n";
+import { proposalSchema } from "@/lib/cv/proposal";
+import type { Cv } from "@/lib/cv/schema";
+import type { ProposalPart } from "@/lib/state/chat";
+import { describe, type Change, type Piece } from "@/lib/state/preview";
+import { Icon } from "../icons";
+
+type Props = {
+  part: ProposalPart;
+  cv: Cv;
+  t: Dictionary;
+  disabled: boolean;
+  stale: boolean;
+  onAccept: () => void;
+  onReject: () => void;
+  onSee: () => void;
+};
+
+export function ProposalCard({ part, cv, t, disabled, stale, onAccept, onReject, onSee }: Props) {
+  const parsed = proposalSchema.safeParse(part.input);
+
+  if (part.state === "input-streaming") return <p className="slip slip-draft">{t.chat.preparing}…</p>;
+  // The server turned it down (made-up facts, bad format). Simón tries again by himself.
+  if (part.state === "output-error" || !parsed.success) return null;
+
+  const { reason, operations } = parsed.data;
+
+  if (part.state === "output-available") {
+    const accepted = part.output.decision === "accepted";
+    return (
+      <div className={`slip slip-done ${accepted ? "" : "is-rejected"}`}>
+        <p className="slip-verdict">
+          <Icon name={accepted ? "check" : "cross"} size={16} />
+          {accepted ? t.proposal.accepted : t.proposal.rejected}
+        </p>
+        <p>{reason}</p>
+        {accepted ? <button type="button" className="link slip-see" onClick={onSee}>{t.proposal.see}</button> : null}
+      </div>
+    );
+  }
+
+  const groups = describe(cv, operations, (key) => t.sections[key]);
+  return (
+    <div className="slip" role="group" aria-label={t.proposal.title}>
+      <p className="slip-title">{t.proposal.title}</p>
+      <p className="slip-reason">{reason}</p>
+      {groups.map((group, i) => (
+        <div key={i} className="slip-group">
+          <p className="slip-where">
+            {t.sections[group.section]}
+            {group.item ? <span>{group.item}</span> : null}
+          </p>
+          {group.kind === "add" ? (
+            <Added item={group.added ?? {}} t={t} />
+          ) : (
+            group.changes.map((change, j) => <Row key={j} change={change} t={t} named={group.changes.length > 1 || group.item !== null} />)
+          )}
+        </div>
+      ))}
+      {stale ? <p className="slip-stale" role="alert">{t.proposal.stale}</p> : null}
+      <div className="slip-actions">
+        <button type="button" className="btn btn-accept" disabled={disabled || stale} onClick={onAccept}>{t.proposal.accept}</button>
+        <button type="button" className="btn btn-plain" disabled={disabled} onClick={onReject}>{t.proposal.reject}</button>
+      </div>
+    </div>
+  );
+}
+
+function Row({ change, t, named }: { change: Change; t: Dictionary; named: boolean }) {
+  return (
+    <dl className="diff">
+      {named ? <div className="diff-name">{t.fields[change.field]}</div> : null}
+      <div>
+        <dt>{t.proposal.before}</dt>
+        <dd>{change.before.length > 0 ? <Text pieces={change.before} as="del" /> : <em>{t.proposal.empty}</em>}</dd>
+      </div>
+      <div>
+        <dt>{t.proposal.after}</dt>
+        <dd>{change.after.length > 0 ? <Text pieces={change.after} as="ins" /> : <em>{t.proposal.removes}</em>}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/** A new item has no "before": it is shown the way it will read on the page. */
+function Added({ item, t }: { item: Record<string, unknown>; t: Dictionary }) {
+  const text = (key: string) => (typeof item[key] === "string" ? (item[key] as string) : "");
+  const join = (parts: string[], separator: string) => parts.filter(Boolean).join(separator);
+  const title = text("role") || text("degree") || text("name") || text("label");
+  const place = join([text("company") || text("school") || text("issuer"), text("location")], ", ");
+  const dates = join([text("start"), text("end")], " - ") || text("date");
+  const rest = join([text("level"), text("details"), Array.isArray(item.items) ? item.items.join(", ") : ""], ". ");
+  const bullets = Array.isArray(item.bullets) ? (item.bullets as string[]) : [];
+  return (
+    <div className="added">
+      <p className="sr">{t.proposal.adds}:</p>
+      {title ? <p><ins><strong>{title}</strong></ins></p> : null}
+      {[place, dates, rest].filter(Boolean).map((line) => <p key={line}><ins>{line}</ins></p>)}
+      {bullets.length > 0 ? <ul>{bullets.map((bullet, i) => <li key={i}><ins>{bullet}</ins></li>)}</ul> : null}
+    </div>
+  );
+}
+
+function Text({ pieces, as: Tag }: { pieces: Piece[]; as: "ins" | "del" }) {
+  return pieces.map((piece, i) => (
+    <span key={i}>
+      {i > 0 ? " " : ""}
+      {piece.changed ? <Tag>{piece.text}</Tag> : piece.text}
+    </span>
+  ));
+}

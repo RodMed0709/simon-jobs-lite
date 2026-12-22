@@ -1,0 +1,49 @@
+"use client";
+
+import { useEffect, useId, useRef, type ReactNode } from "react";
+
+type Action = { label: string; onClick: () => void; tone?: "main" | "danger" };
+
+/** Native modal: it traps focus, closes with Escape and gives focus back. */
+export function Dialog({ title, children, actions, onClose }: {
+  title: string;
+  children: ReactNode;
+  actions: Action[];
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => dialog?.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="dialog"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === ref.current) onClose();
+      }}
+    >
+      <div className="dialog-body">
+        <h2 id={titleId}>{title}</h2>
+        {children}
+        <div className="dialog-actions">
+          {actions.map((action) => (
+            <button key={action.label} type="button" className={`btn btn-${action.tone ?? "plain"}`} onClick={action.onClick}>
+              {action.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </dialog>
+  );
+}

@@ -1,0 +1,120 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { Flag } from "@/lib/cv/contracts";
+import { getAt } from "@/lib/state/paths";
+import { store } from "@/lib/state/store";
+
+type Props = {
+  path: string;
+  value: string;
+  /** Read by screen readers; also the hint while the field is empty. */
+  label: string;
+  hint?: string;
+  max: number;
+  flags?: Flag[];
+  className?: string;
+  /** Enter adds a line break instead of leaving the field. */
+  multiline?: boolean;
+  /** Stores the text some other way than as is. */
+  parse?: (text: string) => string | string[];
+  /** One entry of a list: Enter opens the next one and leaving it blank removes it. */
+  listItem?: boolean;
+};
+
+/** Splits the text around the facts nobody backed, so they can be marked. */
+function split(text: string, values: string[]): { text: string; marked: boolean }[] {
+  const out: { text: string; marked: boolean }[] = [];
+  let rest = text;
+  while (rest) {
+    const next = values
+      .map((value) => ({ value, at: rest.indexOf(value) }))
+      .filter(({ value, at }) => value && at >= 0)
+      .sort((a, b) => a.at - b.at || b.value.length - a.value.length)[0];
+    if (!next) break;
+    if (next.at > 0) out.push({ text: rest.slice(0, next.at), marked: false });
+    out.push({ text: next.value, marked: true });
+    rest = rest.slice(next.at + next.value.length);
+  }
+  if (rest) out.push({ text: rest, marked: false });
+  return out;
+}
+
+export function focusField(path: string) {
+  requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-path^="${CSS.escape(path)}"]`)?.focus());
+}
+
+/**
+ * Text on the page that is also a field. The copy underneath gives it its size and carries the marks;
+ * the textarea on top is what people use.
+ */
+export function Editable({ path, value, label, hint, max, flags = [], className = "", multiline, parse, listItem }: Props) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? value;
+  const marks = flags.map((flag) => flag.value);
+  const pieces = split(shown, marks);
+  const marked = pieces.some((piece) => piece.marked);
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  function save(text: string | null) {
+    if (text === null) return;
+    const clean = text.trim();
+    store.edit(path, parse ? parse(clean) : clean);
+    setDraft(null);
+  }
+
+  // Closing or reloading the page does not fire blur.
+  useEffect(() => {
+    if (draft === null) return;
+    const keep = () => store.edit(path, parse ? parse(draft.trim()) : draft.trim());
+    window.addEventListener("pagehide", keep);
+    return () => window.removeEventListener("pagehide", keep);
+  }, [draft, parse, path]);
+
+  function openNext() {
+    const cut = path.lastIndexOf(".");
+    const list = path.slice(0, cut);
+    const index = Number(path.slice(cut + 1));
+    save(draft);
+    if (store.addLine(list, index)) focusField(`${list}.${index + 1}`);
+  }
+
+  return (
+    <span className={`field ${marked ? "has-marks" : ""} ${shown ? "" : "is-blank"} ${className}`}>
+      <span className="field-copy" aria-hidden="true">
+        {shown ? pieces.map((piece, i) => (piece.marked ? <mark key={i}>{piece.text}</mark> : piece.text)) : (hint ?? label)}
+        {"\u200b"}
+      </span>
+      <textarea
+        ref={input}
+        rows={1}
+        data-path={path}
+        aria-label={label}
+        aria-describedby={flags.length > 0 ? flags.map((flag) => `flag-${flag.id}`).join(" ") : undefined}
+        placeholder={hint ?? label}
+        maxLength={max}
+        spellCheck
+        value={shown}
+        onChange={(event) => setDraft(multiline ? event.target.value : event.target.value.replace(/\s*\n\s*/g, " "))}
+        onBlur={() => {
+          save(draft);
+          if (listItem && getAt(store.get().doc!.cv, path) === "") store.removeLine(path);
+        }}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === "Escape") {
+            // Back to what it said, without leaving the field.
+            setDraft(null);
+          } else if (event.key === "Enter" && !(multiline && !event.ctrlKey && !event.metaKey)) {
+            event.preventDefault();
+            if (listItem && shown.trim()) openNext();
+            else input.current?.blur();
+          } else if (event.key === "Backspace" && listItem && shown === "") {
+            event.preventDefault();
+            input.current?.blur();
+          }
+        }}
+      />
+    </span>
+  );
+}
