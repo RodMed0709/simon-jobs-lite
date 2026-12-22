@@ -17,6 +17,11 @@ const GLOBAL_VARIABLES: Record<LimitKind, string> = {
   import: "LIMIT_GLOBAL_IMPORT",
   translate: "LIMIT_GLOBAL_TRANSLATE",
 };
+const IP_VARIABLES: Record<LimitKind, string> = {
+  chat: "LIMIT_IP_CHAT",
+  import: "LIMIT_IP_IMPORT",
+  translate: "LIMIT_IP_TRANSLATE",
+};
 const DAY_SECONDS = 24 * 60 * 60;
 const MIN_SECRET_LENGTH = 32;
 
@@ -45,9 +50,9 @@ function hashSecret(production: boolean): string | null {
 }
 
 /** Null when the variable is set to something that is not a whole number. */
-function globalLimit(kind: LimitKind): number | null {
-  const value = process.env[GLOBAL_VARIABLES[kind]]?.trim();
-  if (!value) return GLOBAL_LIMITS[kind];
+function limitFrom(variable: string, fallback: number): number | null {
+  const value = process.env[variable]?.trim();
+  if (!value) return fallback;
   return /^\d{1,9}$/.test(value) ? Number(value) : null;
 }
 
@@ -75,10 +80,12 @@ export async function checkLimit(
   const production = process.env.NODE_ENV === "production";
   const store = options.store ?? defaultStore(production);
   const secret = hashSecret(production);
-  const max = globalLimit(kind);
+  const max = limitFrom(GLOBAL_VARIABLES[kind], GLOBAL_LIMITS[kind]);
+  const maxPerIp = limitFrom(IP_VARIABLES[kind], IP_LIMITS[kind]);
   if (!store) return refuse("LIMITS_TABLE");
   if (!secret) return refuse("LIMITS_SECRET");
   if (max === null) return refuse(GLOBAL_VARIABLES[kind]);
+  if (maxPerIp === null) return refuse(IP_VARIABLES[kind]);
 
   const ip = parseViewerAddress(request.headers.get(VIEWER_ADDRESS_HEADER)) ?? (production ? null : "127.0.0.1");
   if (!ip) return refuse("viewer_address");
@@ -91,7 +98,7 @@ export async function checkLimit(
 
   try {
     // The address goes first: someone over their own limit must not use up everyone's.
-    if (!(await store.increment(`ip#${kind}#${day}#${hash}`, IP_LIMITS[kind], expiresAt))) {
+    if (!(await store.increment(`ip#${kind}#${day}#${hash}`, maxPerIp, expiresAt))) {
       return { ok: false, error: "limit_ip", status: 429 };
     }
     if (!(await store.increment(`global#${kind}#${day}`, max, expiresAt))) {

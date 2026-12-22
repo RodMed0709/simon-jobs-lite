@@ -49,6 +49,15 @@ describe("checkLimit", () => {
     expect(await checkLimit(request(), "chat", { store, now: NOW })).toEqual({ ok: true });
   });
 
+  it("takes the number per address from the environment, and refuses a bad one", async () => {
+    const store = new MemoryLimitStore(() => NOW.getTime());
+    vi.stubEnv("LIMIT_IP_IMPORT", "1");
+    expect(await checkLimit(request(), "import", { store, now: NOW })).toEqual({ ok: true });
+    expect(await checkLimit(request(), "import", { store, now: NOW })).toMatchObject({ error: "limit_ip" });
+    vi.stubEnv("LIMIT_IP_IMPORT", "many");
+    expect(await checkLimit(request("203.0.113.9:1"), "import", { store, now: NOW })).toMatchObject({ status: 503 });
+  });
+
   it("starts again the next day in Mexico City", async () => {
     const store = new MemoryLimitStore(() => NOW.getTime());
     for (let i = 0; i < IP_LIMITS.import; i++) await checkLimit(request(), "import", { store, now: new Date("2026-12-23T05:59:00Z") });
