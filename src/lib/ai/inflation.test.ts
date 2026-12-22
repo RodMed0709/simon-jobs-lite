@@ -36,8 +36,11 @@ describe("inflated verbs", () => {
 describe("lost help", () => {
   const before = ["Atendí caja", "Ayudé a capacitar a 3 compañeras"];
   it("refuses a rewrite that takes the credit", () => {
-    expect(lostHelp(before, ["Atendí la caja", "Capacité a 3 compañeras"], "Polish the wording")).toMatch(/caja|Capacité/);
-    expect(lostHelp(["Helped train 3 people"], ["Trained 3 people"], "")).toBe("Trained 3 people");
+    expect(lostHelp(before, ["Atendí la caja", "Capacité a 3 compañeras"], "Polish the wording")).toBe("Ayudé a capacitar a 3 compañeras");
+    expect(lostHelp(["Helped train 3 people"], ["Trained 3 people"], "")).toBe("Helped train 3 people");
+  });
+  it("is not fooled when the word moves to another bullet", () => {
+    expect(lostHelp(before, ["Ayudé con la caja", "Capacité a 3 compañeras"], "")).toBe("Ayudé a capacitar a 3 compañeras");
   });
   it("accepts keeping it, removing the bullet, or the person's own words", () => {
     expect(lostHelp(before, ["Atendí la caja", "Apoyé en la capacitación de 3 compañeras"], "")).toBeNull();

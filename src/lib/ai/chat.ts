@@ -49,21 +49,25 @@ export function inflatedVerb(text: string, known: string): string | null {
 
 const HELPED = /(?<!\p{L})(ayud|apoy|colabor|particip|contribu|help|assist|support)/u;
 
+const contentWords = (text: string) => new Set((plain(text).match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 3 || /\d/.test(w)).map((w) => w.slice(0, 5)));
+
 /**
- * The bullet that lost its "helped to": "Ayudé a capacitar" must not come back as "Capacité",
- * unless the person used that verb in the chat.
+ * The original bullet whose "helped to" is gone: "Ayudé a capacitar" must not come back as "Capacité",
+ * unless the person used that verb in the chat. Each bullet is compared with the one it became.
  */
 export function lostHelp(before: string[], after: string[], said: string): string | null {
-  const helped = (bullets: string[]) => bullets.filter((bullet) => HELPED.test(plain(bullet))).length;
-  if (after.length < before.length || helped(after) >= helped(before)) return null;
   const words = plain(said);
-  const old = new Set(before.map(plain));
-  return (
-    after.find((bullet) => {
-      const verb = plain(bullet).match(/\p{L}+/u)?.[0] ?? "";
-      return !old.has(plain(bullet)) && !HELPED.test(plain(bullet)) && !(verb.length > 3 && words.includes(verb.slice(0, 5)));
-    }) ?? null
-  );
+  for (const [index, original] of before.entries()) {
+    if (!HELPED.test(plain(original))) continue;
+    const old = contentWords(original);
+    const shared = after.map((bullet) => [...contentWords(bullet)].filter((word) => old.has(word)).length);
+    const best = Math.max(0, ...shared);
+    const heir = best > 0 ? after[shared.indexOf(best)] : after.length === before.length ? after[index] : undefined;
+    if (!heir || HELPED.test(plain(heir))) continue;
+    const verb = plain(heir).match(/\p{L}+/u)?.[0] ?? "";
+    if (!(verb.length > 3 && words.includes(verb.slice(0, 5)))) return original;
+  }
+  return null;
 }
 
 const LISTS = {
@@ -138,7 +142,7 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
     if (operation.op === "updateExperience" && operation.patch.bullets) {
       const before = cv.experience.find(({ id }) => id === operation.id)?.bullets ?? [];
       const lost = lostHelp(before, operation.patch.bullets, said);
-      if (lost) return `"${lost}" may drop that the person only helped. Keep "ayudé a" / "helped" in every bullet that had it.`;
+      if (lost) return `The bullet "${lost}" says the person only helped. Keep that in the same bullet. Send the corrected proposal with no text before it: the person does not see this check.`;
     }
     if (operation.op === "addExperience") {
       const { role, start, bullets } = operation.item;
