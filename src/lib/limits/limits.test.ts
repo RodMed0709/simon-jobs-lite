@@ -1,0 +1,122 @@
+import { ConditionalCheckFailedException, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { checkLimit } from "./index";
+import { ipBucket, parseViewerAddress } from "./ip";
+import { DynamoLimitStore, MemoryLimitStore, type LimitStore } from "./store";
+
+const request = (address = "198.51.100.10:46532", extra: Record<string, string> = {}) =>
+  new Request("http://localhost/api/chat", { headers: { "cloudfront-viewer-address": address, ...extra } });
+const NOW = new Date("2026-12-22T18:00:00Z");
+
+beforeEach(() => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("LIMITS_SECRET", "s".repeat(32));
+  vi.stubEnv("LIMITS_TABLE", "");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("viewer address", () => {
+  it.each([
+    ["198.51.100.10:46532", "198.51.100.10"],
+    ["2001:db8:1:2:3:4:5:6:46532", "2001:db8:1:2:3:4:5:6"],
+    ["2001:db8::1:46532", "2001:db8::1"],
+    ["[2001:db8::1]:46532", "2001:db8::1"],
+  ])("reads %s", (value, ip) => expect(parseViewerAddress(value)).toBe(ip));
+
+  it.each([null, "", "198.51.100.10", "1.1.1.1:1, 2.2.2.2:2", "x:80", "1.1.1.1:99999"])("refuses %s", (value) =>
+    expect(parseViewerAddress(value)).toBeNull(),
+  );
+
+  it("groups IPv6 by /64 and unwraps mapped IPv4", () => {
+    expect(ipBucket("2001:db8:1:2:3:4:5:6")).toBe(ipBucket("2001:db8:1:2::9"));
+    expect(ipBucket("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(ipBucket("::1")).toBe("0:0:0:0::/64");
+    expect(ipBucket("2001:db8:1:3::9")).not.toBe(ipBucket("2001:db8:1:2::9"));
+    expect(ipBucket("::ffff:198.51.100.10")).toBe("198.51.100.10");
+  });
+});
+
+describe("checkLimit", () => {
+  it("allows the daily number per address and then refuses", async () => {
+    const store = new MemoryLimitStore(() => NOW.getTime());
+    for (let i = 0; i < 3; i++) expect(await checkLimit(request(), "import", { store, now: NOW })).toEqual({ ok: true });
+    expect(await checkLimit(request("198.51.100.10:1"), "import", { store, now: NOW })).toMatchObject({ error: "limit_ip", status: 429 });
+    expect(await checkLimit(request("198.51.100.11:1"), "import", { store, now: NOW })).toEqual({ ok: true });
+    expect(await checkLimit(request(), "chat", { store, now: NOW })).toEqual({ ok: true });
+  });
+
+  it("starts again the next day in Mexico City", async () => {
+    const store = new MemoryLimitStore(() => NOW.getTime());
+    for (let i = 0; i < 3; i++) await checkLimit(request(), "import", { store, now: new Date("2026-12-23T05:59:00Z") });
+    expect((await checkLimit(request(), "import", { store, now: new Date("2026-12-23T05:59:30Z") })).ok).toBe(false);
+    expect((await checkLimit(request(), "import", { store, now: new Date("2026-12-23T06:00:30Z") })).ok).toBe(true);
+  });
+
+  it("applies the global limit, which a blocked address does not use up", async () => {
+    vi.stubEnv("LIMIT_GLOBAL_IMPORT", "4");
+    const store = new MemoryLimitStore(() => NOW.getTime());
+    for (let i = 0; i < 10; i++) await checkLimit(request(), "import", { store, now: NOW });
+    expect(await checkLimit(request("203.0.113.1:1"), "import", { store, now: NOW })).toEqual({ ok: true });
+    expect(await checkLimit(request("203.0.113.2:1"), "import", { store, now: NOW })).toMatchObject({ error: "limit_global" });
+  });
+
+  it("never stores the address and expires in 24 hours", async () => {
+    const increment = vi.fn<LimitStore["increment"]>(async () => true);
+    await checkLimit(request(), "chat", { store: { increment }, now: NOW });
+    expect(increment.mock.calls.map(([, max]) => max)).toEqual([40, 1500]);
+    expect(increment.mock.calls[0][0]).toMatch(/^ip#chat#2026-12-22#[0-9a-f]{64}$/);
+    expect(increment.mock.calls[0][2]).toBe(NOW.getTime() / 1000 + 86_400);
+  });
+
+  it("ignores the headers a client can forge", async () => {
+    const keys: string[] = [];
+    const store: LimitStore = { increment: async (key) => (keys.push(key), true) };
+    await checkLimit(request(undefined, { "x-forwarded-for": "9.9.9.9", "x-real-ip": "9.9.9.9" }), "chat", { store, now: NOW });
+    await checkLimit(request(), "chat", { store, now: NOW });
+    expect(keys[0]).toBe(keys[2]);
+  });
+
+  it("refuses in production when anything is missing or fails", async () => {
+    const store = new MemoryLimitStore();
+    const denied = { ok: false, error: "model_error", status: 503 };
+    expect(await checkLimit(request(), "chat")).toEqual(denied);
+    expect(await checkLimit(new Request("http://localhost"), "chat", { store })).toEqual(denied);
+    expect(await checkLimit(request(), "chat", { store: { increment: () => Promise.reject(new Error("down")) } })).toEqual(denied);
+    vi.stubEnv("LIMIT_GLOBAL_CHAT", "many");
+    expect(await checkLimit(request(), "chat", { store })).toEqual(denied);
+    vi.stubEnv("LIMIT_GLOBAL_CHAT", "");
+    vi.stubEnv("LIMITS_SECRET", "short");
+    expect(await checkLimit(request(), "chat", { store })).toEqual(denied);
+  });
+
+  it("works in development without any setting", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("LIMITS_SECRET", "");
+    expect(await checkLimit(new Request("http://localhost"), "translate")).toEqual({ ok: true });
+  });
+});
+
+describe("DynamoLimitStore", () => {
+  const storeWith = (send: unknown) => new DynamoLimitStore("limits", { send } as unknown as DynamoDBClient);
+
+  it("counts with one conditional update", async () => {
+    const send = vi.fn(async () => ({}));
+    expect(await storeWith(send).increment("k", 40, 123)).toBe(true);
+    const [command] = send.mock.calls[0] as unknown as [{ input: Record<string, unknown> }];
+    expect(command.input).toMatchObject({
+      TableName: "limits",
+      Key: { pk: { S: "k" } },
+      ConditionExpression: "attribute_not_exists(#count) OR #count < :max",
+    });
+  });
+
+  it("tells a reached limit from a failure", async () => {
+    const reached = new ConditionalCheckFailedException({ message: "", $metadata: {} });
+    expect(await storeWith(() => Promise.reject(reached)).increment("k", 1, 1)).toBe(false);
+    await expect(storeWith(() => Promise.reject(new Error("down"))).increment("k", 1, 1)).rejects.toThrow("down");
+  });
+});

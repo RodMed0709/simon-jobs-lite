@@ -1,0 +1,185 @@
+import { generateText, Output, type LanguageModel, type LanguageModelUsage } from "ai";
+import { z } from "zod";
+import { cvSchema, langSchema, type Cv, type Lang } from "../cv/schema";
+import { dataJson, MODEL_TIMEOUT_MS, RequestError } from "./http";
+import { translateInstructions } from "./prompts";
+
+const MAX_CV_CHARS = 60_000;
+const CHUNK_CHARS = 6000;
+export const MAX_TRANSLATE_OUTPUT_TOKENS = 4000;
+
+const requestSchema = z.object({ cv: cvSchema, to: langSchema });
+
+export function parseTranslateRequest(body: unknown): { cv: Cv; to: Lang } {
+  const parsed = requestSchema.safeParse(body);
+  if (!parsed.success) throw new RequestError("bad_request");
+  if (JSON.stringify(parsed.data.cv).length > MAX_CV_CHARS) throw new RequestError("too_large");
+  return parsed.data;
+}
+
+type Field = { text: string; max: number; set: (value: string) => void };
+
+/**
+ * The only texts the model sees. Ids, names, companies, schools, certifications, places and contact
+ * data are never sent, so they cannot change.
+ */
+function translatableFields(cv: Cv): Field[] {
+  const fields: Field[] = [];
+  const add = <K extends string>(target: Record<K, string>, key: K, max: number) => {
+    if (/\p{L}/u.test(target[key])) {
+      fields.push({ text: target[key], max, set: (value) => void (target[key] = value) });
+    }
+  };
+  const addList = (list: string[], max: number) =>
+    list.forEach((_, i) => add(list as unknown as Record<string, string>, String(i), max));
+
+  add(cv.person, "headline", 160);
+  add(cv, "summary", 1500);
+  for (const job of cv.experience) {
+    add(job, "role", 160);
+    addList(job.bullets, 600);
+  }
+  for (const item of cv.education) {
+    add(item, "degree", 200);
+    add(item, "details", 600);
+  }
+  for (const group of cv.skills) {
+    add(group, "label", 80);
+    addList(group.items, 80);
+  }
+  for (const item of cv.languages) {
+    add(item, "name", 60);
+    add(item, "level", 60);
+  }
+  return fields;
+}
+
+const MONTHS: [es: string, en: string][] = [
+  ["enero", "January"], ["febrero", "February"], ["marzo", "March"], ["abril", "April"],
+  ["mayo", "May"], ["junio", "June"], ["julio", "July"], ["agosto", "August"],
+  ["septiembre", "September"], ["octubre", "October"], ["noviembre", "November"], ["diciembre", "December"],
+  ["ene", "Jan"], ["feb", "Feb"], ["mar", "Mar"], ["abr", "Apr"], ["may", "May"], ["jun", "Jun"],
+  ["jul", "Jul"], ["ago", "Aug"], ["sep", "Sep"], ["oct", "Oct"], ["nov", "Nov"], ["dic", "Dec"],
+];
+const NOW: Record<Lang, RegExp> = {
+  es: /^(actual|actualidad|actualmente|presente|al presente|a la fecha|hoy)$/i,
+  en: /^(present|current|now|today|to date|ongoing)$/i,
+};
+
+/** Dates follow a fixed list of words, so no model touches them. */
+export function translateDate(date: string, to: Lang): string {
+  if (NOW[to === "en" ? "es" : "en"].test(date.trim())) return to === "en" ? "Present" : "Actual";
+  const words = date.replace(/\p{L}+/gu, (word) => {
+    const lower = word.toLowerCase();
+    if (to === "en") {
+      const pair = MONTHS.find(([es]) => es === lower) ?? (lower === "sept" ? MONTHS[20] : undefined);
+      return pair ? pair[1] : word;
+    }
+    const pair = MONTHS.find(([, en]) => en.toLowerCase() === lower) ?? (lower === "sept" ? MONTHS[20] : undefined);
+    if (!pair) return word;
+    return word[0] === word[0].toUpperCase() ? pair[0][0].toUpperCase() + pair[0].slice(1) : pair[0];
+  });
+  return to === "en" ? words.replace(/(\p{L}) del? (?=\d{4})/gu, "$1 ") : words;
+}
+
+const pick = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map(([match]) => match).sort();
+const numbers = (text: string) => pick(text, /\d+(?:[.,:/]\d+)*/g);
+const addresses = (text: string) =>
+  pick(text, /[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?:\/\/[^\s,;)]+|\b(?:[\w-]+\.)+(?:com|org|net|io|dev|mx|edu|gob|gov|ai|app)\b(?:\/[^\s,;)]*)?/gi);
+const same = (a: string[], b: string[]) => a.length === b.length && a.every((value, i) => value === b[i]);
+
+/** Names in the CV that must read the same in any language. */
+function knownNames(cv: Cv): string[] {
+  return [
+    cv.person.name,
+    ...cv.experience.map((job) => job.company),
+    ...cv.education.map((item) => item.school),
+    ...cv.certifications.flatMap((item) => [item.name, item.issuer]),
+  ].filter((name) => name.length > 2);
+}
+
+export function keepsFacts(source: string, translated: string, max: number, names: string[]): boolean {
+  return (
+    translated.trim().length > 0 &&
+    translated.length <= max &&
+    same(numbers(source), numbers(translated)) &&
+    same(addresses(source), addresses(translated)) &&
+    names.every((name) => !source.includes(name) || translated.includes(name))
+  );
+}
+
+function chunk(items: { k: number; t: string }[]) {
+  const chunks: (typeof items)[] = [];
+  let size = Infinity;
+  for (const item of items) {
+    if (size + item.t.length > CHUNK_CHARS) {
+      chunks.push([]);
+      size = 0;
+    }
+    chunks.at(-1)!.push(item);
+    size += item.t.length + 20;
+  }
+  return chunks;
+}
+
+const outputSchema = z.object({ items: z.array(z.object({ k: z.number(), t: z.string() })) });
+
+export type TranslateResult = {
+  cv: Cv;
+  usage: LanguageModelUsage[];
+  /** How many texts stayed in the original language because their translation changed a fact. */
+  restored: number;
+};
+
+export async function translateCv(
+  model: LanguageModel,
+  { cv: original, to }: { cv: Cv; to: Lang },
+  signal?: AbortSignal,
+): Promise<TranslateResult> {
+  const cv = structuredClone(original);
+  const names = knownNames(original);
+  const usage: LanguageModelUsage[] = [];
+  const timeout = AbortSignal.timeout(MODEL_TIMEOUT_MS);
+  const abortSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+
+  const fields = translatableFields(cv);
+  const pending = new Set(fields.keys());
+
+  const translatePending = async () => {
+    const items = [...pending].map((k) => ({ k, t: fields[k].text }));
+    await Promise.all(
+      chunk(items).map(async (part) => {
+        const result = await generateText({
+          model,
+          instructions: translateInstructions(to),
+          prompt: `<cv_texts>\n${dataJson(part)}\n</cv_texts>`,
+          output: Output.object({ schema: outputSchema }),
+          temperature: 0,
+          maxOutputTokens: MAX_TRANSLATE_OUTPUT_TOKENS,
+          maxRetries: 1,
+          abortSignal,
+        });
+        usage.push(result.usage);
+        const sent = new Set(part.map((item) => item.k));
+        for (const { k, t } of result.output.items) {
+          if (!sent.has(k) || !pending.has(k)) continue;
+          if (!keepsFacts(fields[k].text, t, fields[k].max, names)) continue;
+          fields[k].set(t.trim());
+          pending.delete(k);
+        }
+      }),
+    );
+  };
+
+  await translatePending();
+  // One more try for the few that changed a fact. If it fails, those keep the original text.
+  if (pending.size > 0) await translatePending().catch(() => {});
+
+  for (const item of [...cv.experience, ...cv.education]) {
+    item.start = translateDate(item.start, to).slice(0, 40);
+    item.end = translateDate(item.end, to).slice(0, 40);
+  }
+  for (const item of cv.certifications) item.date = translateDate(item.date, to).slice(0, 40);
+  cv.lang = to;
+  return { cv: cvSchema.parse(cv), usage, restored: pending.size };
+}

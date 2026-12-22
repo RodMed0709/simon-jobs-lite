@@ -1,0 +1,104 @@
+import { createHmac, randomBytes } from "node:crypto";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import type { ApiError } from "../cv/contracts";
+import { ipBucket, parseViewerAddress, VIEWER_ADDRESS_HEADER } from "./ip";
+import { DynamoLimitStore, MemoryLimitStore, type LimitStore } from "./store";
+
+export type LimitKind = "chat" | "import" | "translate";
+export type LimitResult =
+  | { ok: true }
+  | { ok: false; error: Extract<ApiError, "limit_ip" | "limit_global" | "model_error">; status: 429 | 503 };
+
+export const IP_LIMITS: Record<LimitKind, number> = { chat: 40, import: 3, translate: 6 };
+export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 1500, import: 150, translate: 300 };
+
+const GLOBAL_VARIABLES: Record<LimitKind, string> = {
+  chat: "LIMIT_GLOBAL_CHAT",
+  import: "LIMIT_GLOBAL_IMPORT",
+  translate: "LIMIT_GLOBAL_TRANSLATE",
+};
+const DAY_SECONDS = 24 * 60 * 60;
+const MIN_SECRET_LENGTH = 32;
+
+const UNAVAILABLE: LimitResult = { ok: false, error: "model_error", status: 503 };
+
+let memoryStore: MemoryLimitStore | undefined;
+let dynamoStore: { table: string; store: DynamoLimitStore } | undefined;
+let developmentSecret: string | undefined;
+
+function defaultStore(production: boolean): LimitStore | null {
+  const table = process.env.LIMITS_TABLE;
+  if (table) {
+    if (dynamoStore?.table !== table) {
+      const client = new DynamoDBClient({ region: process.env.LIMITS_REGION || undefined, maxAttempts: 2 });
+      dynamoStore = { table, store: new DynamoLimitStore(table, client) };
+    }
+    return dynamoStore.store;
+  }
+  return production ? null : (memoryStore ??= new MemoryLimitStore());
+}
+
+function hashSecret(production: boolean): string | null {
+  const secret = process.env.LIMITS_SECRET;
+  if (secret && secret.length >= MIN_SECRET_LENGTH) return secret;
+  return production ? null : (developmentSecret ??= randomBytes(32).toString("hex"));
+}
+
+/** Null when the variable is set to something that is not a whole number. */
+function globalLimit(kind: LimitKind): number | null {
+  const value = process.env[GLOBAL_VARIABLES[kind]]?.trim();
+  if (!value) return GLOBAL_LIMITS[kind];
+  return /^\d{1,9}$/.test(value) ? Number(value) : null;
+}
+
+const dayFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Mexico_City",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function refuse(reason: string): LimitResult {
+  console.error(JSON.stringify({ event: "limits_unavailable", reason }));
+  return UNAVAILABLE;
+}
+
+/**
+ * Counts one request of this kind and says whether it may go on.
+ * In production any missing setting or store failure refuses the request.
+ */
+export async function checkLimit(
+  request: Request,
+  kind: LimitKind,
+  options: { store?: LimitStore; now?: Date } = {},
+): Promise<LimitResult> {
+  const production = process.env.NODE_ENV === "production";
+  const store = options.store ?? defaultStore(production);
+  const secret = hashSecret(production);
+  const max = globalLimit(kind);
+  if (!store) return refuse("LIMITS_TABLE");
+  if (!secret) return refuse("LIMITS_SECRET");
+  if (max === null) return refuse(GLOBAL_VARIABLES[kind]);
+
+  const ip = parseViewerAddress(request.headers.get(VIEWER_ADDRESS_HEADER)) ?? (production ? null : "127.0.0.1");
+  if (!ip) return refuse("viewer_address");
+
+  const now = options.now ?? new Date();
+  const day = dayFormat.format(now);
+  const expiresAt = Math.floor(now.getTime() / 1000) + DAY_SECONDS;
+  // The day is part of the hash, so one address cannot be followed from day to day.
+  const hash = createHmac("sha256", secret).update(`${day}|${ipBucket(ip)}`).digest("hex");
+
+  try {
+    // The address goes first: someone over their own limit must not use up everyone's.
+    if (!(await store.increment(`ip#${kind}#${day}#${hash}`, IP_LIMITS[kind], expiresAt))) {
+      return { ok: false, error: "limit_ip", status: 429 };
+    }
+    if (!(await store.increment(`global#${kind}#${day}`, max, expiresAt))) {
+      return { ok: false, error: "limit_global", status: 429 };
+    }
+    return { ok: true };
+  } catch (error) {
+    return refuse(error instanceof Error ? error.name : "store");
+  }
+}
