@@ -7,7 +7,7 @@ import { sectionKeys, type Cv, type SectionKey } from "@/lib/cv/schema";
 import { isProse, type ListSection } from "@/lib/state/paths";
 import type { CvStyle } from "@/lib/export/styles";
 import { store } from "@/lib/state/store";
-import { Simon, type Pose } from "../brand/simon";
+import { Axolotl, type Pose } from "../brand/axolotl";
 import { Icon } from "../icons";
 import { Editable, focusField } from "./editable";
 
@@ -20,8 +20,8 @@ type Props = {
   /** Blocks an open proposal would touch. */
   proposed: string[];
   changed: string[];
-  /** Where Simón stands on the page and what he is doing there. */
-  simon: { block: string; pose: Pose } | null;
+  /** Where the axolotl stands on the page and what he is doing there. */
+  helper: { block: string; pose: Pose } | null;
   onAsk: (block: string, name: string) => void;
   onPolish: (block: string, name: string) => void;
 };
@@ -39,7 +39,7 @@ function add(section: ListSection) {
 const splitList = (text: string) =>
   text.split(",").map((item) => item.trim().slice(0, 80)).filter(Boolean).slice(0, 40);
 
-export function Sheet({ cv, style, accent, t, flags, proposed, changed, simon, onAsk, onPolish }: Props) {
+export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, onAsk, onPolish }: Props) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [moved, setMoved] = useState("");
   const list = useRef<HTMLDivElement>(null);
@@ -99,6 +99,50 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, simon, o
     },
   });
 
+  /** A field still being typed in is saved first, before its line changes place. */
+  function shift(run: () => boolean, name: string, to: number, total: number, selector: string, down: boolean) {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (!run()) return;
+    setMoved(t.sheet.moved(name, to + 1, total));
+    requestAnimationFrame(() => {
+      const spot = document.querySelector<HTMLElement>(selector);
+      // Same direction again; at either end only the other button is left to press.
+      const buttons = spot?.querySelectorAll<HTMLButtonElement>("button") ?? [];
+      const same = buttons[down ? 1 : 0];
+      (same?.disabled ? buttons[down ? 0 : 1] : same)?.focus({ preventScroll: true });
+      spot?.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  function moves(name: string, index: number, total: number, selector: (to: number) => string, run: (step: 1 | -1) => boolean) {
+    if (total < 2) return null;
+    return (
+      <span className="moves">
+        {([-1, 1] as const).map((step) => (
+          <button
+            key={step}
+            type="button"
+            disabled={index + step < 0 || index + step >= total}
+            aria-label={step < 0 ? t.sheet.itemUp(name) : t.sheet.itemDown(name)}
+            title={step < 0 ? t.sheet.itemUp(name) : t.sheet.itemDown(name)}
+            onClick={() => shift(() => run(step), name, index + step, total, selector(index + step), step > 0)}
+          >
+            <Icon name={step < 0 ? "up" : "down"} size={16} />
+          </button>
+        ))}
+      </span>
+    );
+  }
+
+  function itemMoves(key: string, name: string) {
+    const [section, id] = key.split(".");
+    if (!id) return null;
+    const list = cv[section as ListSection] as { id: string }[];
+    return moves(name, list.findIndex((item) => item.id === id), list.length, () => `[data-block="${CSS.escape(key)}"] > .block-tools .moves`, (step) =>
+      store.moveItem(section as ListSection, id, step),
+    );
+  }
+
   /** The others step aside while one is dragged; the real order changes on release. */
   function offset(index: number): CSSProperties | undefined {
     if (!drag) return undefined;
@@ -119,8 +163,9 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, simon, o
       proposed={proposed.includes(key)}
       changed={changed.includes(key)}
       name={name}
-      pose={simon?.block === key ? simon.pose : null}
+      pose={helper?.block === key ? helper.pose : null}
       onAsk={onAsk}
+      moves={itemMoves(key, name || t.sections[key.split(".")[0]])}
     >
       {children}
     </Block>
@@ -162,6 +207,13 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, simon, o
               {item.bullets.map((bullet, i) => (
                 <li key={i}>
                   <Editable path={`${base}.bullets.${i}`} value={bullet} label={t.fields.bullets} max={600} listItem flags={at(`${base}.bullets.${i}`)} />
+                  {moves(
+                    `${t.fields.bullets} ${i + 1}`,
+                    i,
+                    item.bullets.length,
+                    (to) => `[data-block="${CSS.escape(base)}"] .bullets > li:nth-child(${to + 1}) .moves`,
+                    (step) => store.moveLine(`${base}.bullets.${i}`, step),
+                  )}
                   {notes(`${base}.bullets.${i}`)}
                 </li>
               ))}
@@ -316,7 +368,7 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, simon, o
                   <Icon name="grip" size={20} />
                 </button>
                 <h2 className="h2">{dictionaries[cv.lang].headings[key]}</h2>
-                {receives ? <Marker pose={simon?.block === key ? simon.pose : null} text={t.sheet.proposedAdd} /> : null}
+                {receives ? <Marker pose={helper?.block === key ? helper.pose : null} text={t.sheet.proposedAdd} /> : null}
                 <div className="steps">
                   <button type="button" disabled={index === 0} aria-label={t.sheet.moveUp(t.sections[key])} onClick={() => move(key, index - 1)}>
                     <Icon name="up" size={20} />
@@ -357,17 +409,17 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, simon, o
   );
 }
 
-/** A label on the edge of a block, with Simón standing on it when it is his turn there. */
+/** A label on the edge of a block, with the axolotl standing on it when it is his turn there. */
 function Marker({ pose, text, isNew }: { pose: Pose | null; text?: string; isNew?: boolean }) {
   return (
     <span className={`marker ${isNew ? "marker-new" : ""}`}>
-      {pose ? <Simon size={46} pose={pose} /> : null}
+      {pose ? <Axolotl size={46} pose={pose} /> : null}
       {text ? <span className="tag">{text}</span> : null}
     </span>
   );
 }
 
-function Block({ id, t, proposed, changed, name, pose, onAsk, children }: {
+function Block({ id, t, proposed, changed, name, pose, onAsk, moves, children }: {
   id: string;
   t: Dictionary;
   proposed: boolean;
@@ -375,19 +427,21 @@ function Block({ id, t, proposed, changed, name, pose, onAsk, children }: {
   name?: string;
   pose: Pose | null;
   onAsk: Props["onAsk"];
+  moves: ReactNode;
   children: ReactNode;
 }) {
   const [section, itemId] = id.split(".");
   const called = name || t.sections[section];
   const text = proposed ? t.sheet.proposed : changed ? t.sheet.changed : undefined;
   return (
-    <div data-block={id} className={`block ${proposed ? "is-proposed" : ""} ${changed ? "is-changed" : ""} ${pose ? "has-simon" : ""}`}>
+    <div data-block={id} className={`block ${proposed ? "is-proposed" : ""} ${changed ? "is-changed" : ""} ${pose ? "has-mascot" : ""}`}>
       {text || pose ? <Marker pose={pose} text={text} isNew={changed && !proposed} /> : null}
       {children}
       <div className="block-tools">
         <button type="button" className="ask" aria-label={t.sheet.ask(called)} title={t.sheet.ask(called)} onClick={() => onAsk(id, called)}>
-          <Simon size={30} />
+          <Axolotl size={26} />
         </button>
+        {moves}
         {itemId ? (
           <button
             type="button"

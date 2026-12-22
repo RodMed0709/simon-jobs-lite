@@ -1,26 +1,32 @@
+import { useMemo } from "react";
 import type { Dictionary } from "@/i18n";
-import { proposalSchema } from "@/lib/cv/proposal";
+import type { Sources } from "@/lib/cv/contracts";
+import { proposalSchema, type Operation } from "@/lib/cv/proposal";
 import type { Cv } from "@/lib/cv/schema";
 import type { ProposalPart } from "@/lib/state/chat";
 import { describe, type Change, type Piece } from "@/lib/state/preview";
+import { review } from "@/lib/state/review";
 import { Icon } from "../icons";
 
 type Props = {
   part: ProposalPart;
   cv: Cv;
+  sources: Sources;
   t: Dictionary;
   disabled: boolean;
   stale: boolean;
   onAccept: () => void;
   onReject: () => void;
   onSee: () => void;
+  onAnother: () => void;
+  onShorter: () => void;
 };
 
-export function ProposalCard({ part, cv, t, disabled, stale, onAccept, onReject, onSee }: Props) {
+export function ProposalCard({ part, cv, sources, t, disabled, stale, onAccept, onReject, onSee, onAnother, onShorter }: Props) {
   const parsed = proposalSchema.safeParse(part.input);
 
   if (part.state === "input-streaming") return <p className="slip slip-draft">{t.chat.preparing}…</p>;
-  // The server turned it down (made-up facts, bad format). Simón tries again by himself.
+  // The server turned it down (made-up facts, bad format). the axolotl tries again by himself.
   if (part.state === "output-error" || !parsed.success) return null;
 
   const { reason, operations } = parsed.data;
@@ -57,11 +63,34 @@ export function ProposalCard({ part, cv, t, disabled, stale, onAccept, onReject,
           )}
         </div>
       ))}
+      {stale ? null : <Beware cv={cv} sources={sources} operations={operations} t={t} />}
       {stale ? <p className="slip-stale" role="alert">{t.proposal.stale}</p> : null}
       <div className="slip-actions">
         <button type="button" className="btn btn-accept" disabled={disabled || stale} onClick={onAccept}>{t.proposal.accept}</button>
         <button type="button" className="btn btn-plain" disabled={disabled} onClick={onReject}>{t.proposal.reject}</button>
       </div>
+      <div className="slip-more">
+        <button type="button" className="link" disabled={disabled} onClick={onAnother}>{t.proposal.another}</button>
+        <button type="button" className="link" disabled={disabled} onClick={onShorter}>{t.proposal.shorter}</button>
+      </div>
+    </div>
+  );
+}
+
+/** What accepting would bring in without backing, or take away. */
+function Beware({ cv, sources, operations, t }: { cv: Cv; sources: Sources; operations: Operation[]; t: Dictionary }) {
+  const found = useMemo(() => review(cv, sources, operations), [cv, sources, operations]);
+  const lines = [
+    ...found.unsupported.map((flag) => t.proposal.unsupported(flag.value)),
+    ...found.lines.map(t.proposal.lostLine),
+    ...found.lost.map(t.proposal.lost),
+    ...found.skills.filter((skill) => !found.unsupported.some((flag) => flag.value === skill)).map(t.proposal.skill),
+  ];
+  if (lines.length === 0) return null;
+  return (
+    <div className="beware">
+      <p><strong>{t.proposal.beware}</strong></p>
+      <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
     </div>
   );
 }

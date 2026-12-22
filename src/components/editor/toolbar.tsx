@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import type { Dictionary } from "@/i18n";
 import type { Flag } from "@/lib/cv/contracts";
 import type { Lang } from "@/lib/cv/schema";
@@ -23,10 +24,12 @@ type Props = {
   /** On a phone these open from the bottom bar and rise over it. */
   panel: Panel;
   setPanel: (panel: Panel) => void;
+  /** Place in the header for the download button. */
+  slot: HTMLElement | null;
 };
 export type Panel = "style" | "download" | null;
 
-export function Toolbar({ doc, state, t, flags, translating, setTranslating, showFlags, panel, setPanel }: Props) {
+export function Toolbar({ doc, state, t, flags, translating, setTranslating, showFlags, panel, setPanel, slot }: Props) {
   const [notice, setNotice] = useState<{ text: string; bad: boolean; offerWord?: boolean } | null>(null);
   const [asking, setAsking] = useState<"pdf" | "docx" | null>(null);
   const [preparing, setPreparing] = useState(false);
@@ -92,7 +95,7 @@ export function Toolbar({ doc, state, t, flags, translating, setTranslating, sho
         if (event.key === "Escape") setPanel(null);
       }}
     >
-      {panel ? <button type="button" className="veil" aria-label={t.close} onClick={() => setPanel(null)} /> : null}
+      {panel ? <button type="button" className={`veil veil-${panel}`} aria-label={t.close} onClick={() => setPanel(null)} /> : null}
       <div className="tools-row">
         <div className="tool-pair">
           <button type="button" className="tool" disabled={state.past.length === 0 || translating} onClick={store.undo} aria-label={t.sheet.undo} title={t.sheet.undo}>
@@ -103,30 +106,7 @@ export function Toolbar({ doc, state, t, flags, translating, setTranslating, sho
           </button>
         </div>
 
-        <button type="button" className="style-open" aria-expanded={panel === "style"} aria-controls="styles" onClick={() => setPanel(panel === "style" ? null : "style")}>
-          <span>{t.sheet.style}</span> <b>{t.sheet.styles[doc.style]}</b> <Icon name="down" />
-        </button>
-        <Choice
-          label={t.sheet.cvLang}
-          value={doc.cv.lang}
-          options={[["es", t.sheet.es], ["en", t.sheet.en]]}
-          onChange={(lang) => void translate(lang)}
-          disabled={translating}
-        />
-
-        <div className={`downloads ${panel === "download" ? "is-open" : ""}`} role="group" aria-label={t.sheet.download}>
-          <span aria-hidden="true"><Icon name="download" /> {t.sheet.download}</span>
-          <button type="button" className="btn btn-main" disabled={preparing || translating} onClick={() => ask("pdf")}>
-            <span className="sr">{t.sheet.download} </span>{t.sheet.pdf}
-          </button>
-          <button type="button" className="btn btn-main" disabled={preparing || translating} onClick={() => ask("docx")}>
-            <span className="sr">{t.sheet.download} </span>{t.sheet.word}
-          </button>
-        </div>
-      </div>
-
-      {panel === "style" ? (
-        <div id="styles" className="styles" role="group" aria-label={t.sheet.style}>
+        <div id="styles" className={`styles ${panel === "style" ? "is-open" : ""}`} role="group" aria-label={t.sheet.style}>
           {cvStyles.map((style) => (
             <button key={style} type="button" className="style" aria-pressed={doc.style === style} onClick={() => store.setStyle(style)}>
               <Miniature cv={doc.cv} style={style} accent={doc.accent} />
@@ -151,7 +131,40 @@ export function Toolbar({ doc, state, t, flags, translating, setTranslating, sho
             </div>
           ) : null}
         </div>
-      ) : null}
+
+        <Choice
+          label={t.sheet.cvLang}
+          value={doc.cv.lang}
+          options={[["es", t.sheet.es], ["en", t.sheet.en]]}
+          onChange={(lang) => void translate(lang)}
+          disabled={translating}
+        />
+      </div>
+
+      {slot
+        ? createPortal(
+            <div className="downloads">
+              <button
+                type="button"
+                className="btn btn-main"
+                aria-expanded={panel === "download"}
+                aria-controls="downloads"
+                disabled={preparing || translating}
+                onClick={() => setPanel(panel === "download" ? null : "download")}
+              >
+                <Icon name="download" size={18} />
+                <span>{t.sheet.download}</span>
+              </button>
+              {panel === "download" ? (
+                <div id="downloads" className="download-menu" role="group" aria-label={t.sheet.download}>
+                  <button type="button" className="btn btn-plain" autoFocus onClick={() => ask("pdf")}>{t.sheet.pdf}</button>
+                  <button type="button" className="btn btn-plain" onClick={() => ask("docx")}>{t.sheet.word}</button>
+                </div>
+              ) : null}
+            </div>,
+            slot,
+          )
+        : null}
 
       <div role="status">
         {translating ? <p className="notice">{t.sheet.translating}</p> : preparing ? <p className="notice">{t.sheet.preparing}</p> : null}

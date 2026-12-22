@@ -35,6 +35,36 @@ function lastStep(message: ChatMessage): ChatPart[] {
   return message.parts.slice(cut + 1);
 }
 
+/**
+ * What the person sees of an answer. When a call was refused and tried again, the text before it and the
+ * apology after it say nothing useful: only the good proposal stays, or the closing words if there was none.
+ */
+export function visibleParts(message: ChatMessage, streaming = false): ChatPart[] {
+  const { parts } = message;
+  const failed = parts.findLastIndex((part) => isProposal(part) && part.state === "output-error");
+  if (failed === -1) return parts;
+  const settled = parts.slice(0, failed).findLastIndex((part) => isProposal(part) && part.state !== "output-error");
+  const next = parts.findIndex((part, i) => i > failed && isProposal(part));
+  const from = next !== -1 ? next : streaming ? parts.length : failed + 1;
+  return [...parts.slice(0, settled + 1), ...parts.slice(from)];
+}
+
+/** Closes a proposal that a newer one replaced. */
+export function rejectCall(messages: ChatMessage[], toolCallId: string): ChatMessage[] {
+  return messages.map((message) =>
+    message.parts.some((part) => isPending(part) && part.toolCallId === toolCallId)
+      ? {
+          ...message,
+          parts: message.parts.map((part): ChatPart =>
+            isPending(part) && part.toolCallId === toolCallId
+              ? { type: part.type, toolCallId, state: "output-available", input: part.input, output: { decision: "rejected" } }
+              : part,
+          ),
+        }
+      : message,
+  );
+}
+
 /** Every proposal in the answer was turned down by the server and nothing was said about it. */
 export function isEmptyAnswer(message: ChatMessage): boolean {
   return !messageText(message) && !message.parts.some((part) => isPending(part) || (isProposal(part) && part.state === "output-available"));
@@ -99,7 +129,7 @@ export function outgoing(messages: ChatMessage[]): ChatMessage[] {
 }
 
 export function messageText(message: ChatMessage): string {
-  return message.parts.map((part) => (part.type === "text" ? part.text : "")).filter(Boolean).join("\n").trim();
+  return visibleParts(message).map((part) => (part.type === "text" ? part.text : "")).filter(Boolean).join("\n").trim();
 }
 
 /** Works for fetch failures, JSON error bodies and errors sent in the middle of a stream. */

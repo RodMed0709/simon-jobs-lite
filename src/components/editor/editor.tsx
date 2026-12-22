@@ -8,7 +8,7 @@ import { pendingProposals } from "@/lib/state/chat";
 import { touchedBlocks } from "@/lib/state/preview";
 import { store, type Doc } from "@/lib/state/store";
 import { findUnsupported } from "@/lib/verify";
-import { Simon } from "../brand/simon";
+import { Axolotl } from "../brand/axolotl";
 import { LangSwitch, Wordmark } from "../chrome";
 import { Dialog } from "../dialog";
 import { useDoc, useUi } from "../hooks";
@@ -23,6 +23,8 @@ export function Editor() {
   const { t } = useUi();
   const router = useRouter();
   const [erasing, setErasing] = useState(false);
+  /** The download button lives in the header but belongs to the open CV. */
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   // iOS draws the keyboard over the page: follow the part that is really visible.
   useEffect(() => {
@@ -57,13 +59,14 @@ export function Editor() {
             <span>{t.editor.erase}</span>
           </button>
         ) : null}
+        <div className="top-slot" ref={setSlot} />
       </header>
 
       {doc ? (
-        <Desk key={doc.id} doc={doc} />
+        <Desk key={doc.id} doc={doc} slot={slot} />
       ) : (
         <main id="cv" className="nothing">
-          <Simon size={120} pose={status === "loading" ? "write" : "think"} />
+          <Axolotl size={120} pose={status === "loading" ? "write" : "think"} />
           <p role="status">{status === "loading" ? t.editor.opening : t.editor.none}</p>
           {status === "empty" ? <Link className="btn btn-main btn-big" href="/">{t.editor.goHome}</Link> : null}
         </main>
@@ -93,7 +96,7 @@ export function Editor() {
   );
 }
 
-function Desk({ doc }: { doc: Doc }) {
+function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
   const state = useDoc();
   const { t } = useUi();
   const [tab, setTab] = useState<"chat" | "cv">("chat");
@@ -117,8 +120,15 @@ function Desk({ doc }: { doc: Doc }) {
     return () => clearTimeout(timer);
   }, [cheering]);
 
-  // One Simón on the page, wherever the talk is.
-  const simon = useMemo(() => {
+  const { removed } = state;
+  useEffect(() => {
+    if (!removed) return;
+    const timer = setTimeout(store.dismissRemoved, 9000);
+    return () => clearTimeout(timer);
+  }, [removed]);
+
+  // One the axolotl on the page, wherever the talk is.
+  const helper = useMemo(() => {
     if (cheering && state.changed[0]) return { block: state.changed[0], pose: "cheer" as const };
     if (talkingAbout) return { block: talkingAbout, pose: "think" as const };
     if (about) return { block: about.block, pose: "wave" as const };
@@ -182,7 +192,12 @@ function Desk({ doc }: { doc: Doc }) {
             setTranslating={setTranslating}
             showFlags={showFlags}
             panel={panel}
-            setPanel={setPanel}
+            setPanel={(next) => {
+              // On a phone its notices and questions are on the CV tab.
+              if (next) setTab("cv");
+              setPanel(next);
+            }}
+            slot={slot}
           />
           <Progress cv={doc.cv} t={t} toCheck={flags.length} onCheck={showFlags} />
           <p className="mat-help">{t.sheet.help}</p>
@@ -195,7 +210,7 @@ function Desk({ doc }: { doc: Doc }) {
               flags={flags}
               proposed={proposed}
               changed={state.changed}
-              simon={simon}
+              helper={helper}
               onAsk={(block, name) => {
                 setAbout({ block, name });
                 setTab("chat");
@@ -208,12 +223,21 @@ function Desk({ doc }: { doc: Doc }) {
           </div>
         </div>
       </main>
+      <div className="toast-place" role="status">
+        {removed ? (
+          <p className="toast" key={removed}>
+            {t.sheet.removed}
+            <span aria-hidden="true">·</span>
+            <button type="button" className="link" disabled={translating} onClick={store.undo}>{t.sheet.undo}</button>
+          </p>
+        ) : null}
+      </div>
       <nav className="bar" aria-label={t.sheet.label}>
         {(["chat", "cv"] as const).map((name) => (
           <button
             key={name}
             type="button"
-            aria-pressed={tab === name}
+            aria-pressed={tab === name && panel !== "style"}
             onClick={() => {
               setPanel(null);
               setTab(name);
@@ -224,20 +248,18 @@ function Desk({ doc }: { doc: Doc }) {
             {name === "cv" && flags.length > 0 ? <b aria-label={t.editor.toCheck(flags.length)}>{flags.length}</b> : null}
           </button>
         ))}
-        {(["style", "download"] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-expanded={panel === name}
-            onClick={() => {
-              setTab("cv");
-              setPanel(panel === name ? null : name);
-            }}
-          >
-            <Icon name={name === "style" ? "spark" : "download"} size={22} />
-            {t.sheet[name]}
-          </button>
-        ))}
+        <button
+          type="button"
+          aria-expanded={panel === "style"}
+          aria-controls="styles"
+          onClick={() => {
+            setTab("cv");
+            setPanel(panel === "style" ? null : "style");
+          }}
+        >
+          <Icon name="spark" size={22} />
+          {t.sheet.style}
+        </button>
       </nav>
     </>
   );

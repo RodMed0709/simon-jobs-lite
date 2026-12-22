@@ -1,16 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { Lang } from "@/lib/cv/schema";
 import { uiLang } from "@/lib/state/store";
-import { Simon } from "./brand/simon";
-import { useUi } from "./hooks";
+import { Axolotl } from "./brand/axolotl";
+import { ServerLang, useUi } from "./hooks";
+
+export function LangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
+  return <ServerLang value={lang}>{children}</ServerLang>;
+}
 
 export function Wordmark() {
   return (
     <Link href="/" className="wordmark">
-      <Simon size={36} />
+      <Axolotl size={36} />
       <span>
         Simón Jobs <em>Lite</em>
       </span>

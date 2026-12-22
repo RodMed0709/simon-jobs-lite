@@ -8,7 +8,7 @@ import { importCv } from "@/lib/state/api";
 import { failureOf, isLimit } from "@/lib/state/chat";
 import { sampleDoc } from "@/lib/state/sample";
 import { newDoc, openScratch, store } from "@/lib/state/store";
-import { Simon } from "./brand/simon";
+import { Axolotl } from "./brand/axolotl";
 import { LangSwitch, Wordmark } from "./chrome";
 import { Dialog } from "./dialog";
 import { useDoc, useUi } from "./hooks";
@@ -112,7 +112,7 @@ export function Home() {
 
           <div className="desk">
             <div className={`paper drop ${over ? "is-over" : ""}`} aria-busy={busy}>
-              <Simon className="drop-simon" size={148} pose={busy ? "write" : over ? "think" : "wave"} />
+              <Axolotl className="drop-mascot" size={148} pose={busy ? "write" : over ? "think" : "wave"} />
               <div className="drop-lines" aria-hidden="true">
                 <i /><i /><i /><i />
               </div>

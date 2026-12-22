@@ -1,6 +1,6 @@
 import { ConditionalCheckFailedException, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { checkLimit } from "./index";
+import { checkLimit, IP_LIMITS } from "./index";
 import { ipBucket, parseViewerAddress } from "./ip";
 import { DynamoLimitStore, MemoryLimitStore, type LimitStore } from "./store";
 
@@ -43,7 +43,7 @@ describe("viewer address", () => {
 describe("checkLimit", () => {
   it("allows the daily number per address and then refuses", async () => {
     const store = new MemoryLimitStore(() => NOW.getTime());
-    for (let i = 0; i < 3; i++) expect(await checkLimit(request(), "import", { store, now: NOW })).toEqual({ ok: true });
+    for (let i = 0; i < IP_LIMITS.import; i++) expect(await checkLimit(request(), "import", { store, now: NOW })).toEqual({ ok: true });
     expect(await checkLimit(request("198.51.100.10:1"), "import", { store, now: NOW })).toMatchObject({ error: "limit_ip", status: 429 });
     expect(await checkLimit(request("198.51.100.11:1"), "import", { store, now: NOW })).toEqual({ ok: true });
     expect(await checkLimit(request(), "chat", { store, now: NOW })).toEqual({ ok: true });
@@ -51,15 +51,15 @@ describe("checkLimit", () => {
 
   it("starts again the next day in Mexico City", async () => {
     const store = new MemoryLimitStore(() => NOW.getTime());
-    for (let i = 0; i < 3; i++) await checkLimit(request(), "import", { store, now: new Date("2026-12-23T05:59:00Z") });
+    for (let i = 0; i < IP_LIMITS.import; i++) await checkLimit(request(), "import", { store, now: new Date("2026-12-23T05:59:00Z") });
     expect((await checkLimit(request(), "import", { store, now: new Date("2026-12-23T05:59:30Z") })).ok).toBe(false);
     expect((await checkLimit(request(), "import", { store, now: new Date("2026-12-23T06:00:30Z") })).ok).toBe(true);
   });
 
   it("applies the global limit, which a blocked address does not use up", async () => {
-    vi.stubEnv("LIMIT_GLOBAL_IMPORT", "4");
+    vi.stubEnv("LIMIT_GLOBAL_IMPORT", String(IP_LIMITS.import + 1));
     const store = new MemoryLimitStore(() => NOW.getTime());
-    for (let i = 0; i < 10; i++) await checkLimit(request(), "import", { store, now: NOW });
+    for (let i = 0; i < IP_LIMITS.import + 5; i++) await checkLimit(request(), "import", { store, now: NOW });
     expect(await checkLimit(request("203.0.113.1:1"), "import", { store, now: NOW })).toEqual({ ok: true });
     expect(await checkLimit(request("203.0.113.2:1"), "import", { store, now: NOW })).toMatchObject({ error: "limit_global" });
   });

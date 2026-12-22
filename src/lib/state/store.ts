@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LANG_COOKIE } from "../../i18n/pick";
 import type { Flag, Sources } from "../cv/contracts";
 import { cvAccents, cvStyles, type CvAccent, type CvStyle } from "../export/styles";
 import { cvSchema, emptyCv, langSchema, type Cv, type Lang, type SectionKey } from "../cv/schema";
@@ -27,6 +28,8 @@ export type State = {
   /** Blocks touched by the last accepted proposal, undo or redo. */
   changed: string[];
   saving: "ok" | "failed";
+  /** Set while the last step was the person deleting something: the page offers to undo it. */
+  removed: string | null;
   /** Something was stored but could not be read. */
   unreadable: boolean;
 };
@@ -34,6 +37,8 @@ export type State = {
 export const DOC_KEY = "simon-lite:doc";
 export const LANG_KEY = "simon-lite:lang";
 const HISTORY = 100;
+/** The green of the family. */
+const DEFAULT_ACCENT: CvAccent = "#2b5a3a";
 
 const messageShape = z.looseObject({
   id: z.string(),
@@ -74,8 +79,8 @@ export function newDoc(init: { origin: Origin; cv: Cv; file?: string } & Partial
     origin: init.origin,
     cv: init.cv,
     sources: init.sources ?? { file: init.file ?? "", said: [], confirmed: [] },
-    style: init.style ?? "classic",
-    accent: cvAccents[0],
+    style: init.style ?? "modern",
+    accent: DEFAULT_ACCENT,
     messages: init.messages ?? [],
   };
 }
@@ -88,6 +93,14 @@ const blankItem: { [K in ListSection]: () => Omit<Cv[K][number], "id"> } = {
   languages: () => ({ name: "", level: "" }),
 };
 
+function swap<T>(list: T[], from: number, step: 1 | -1): T[] {
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= list.length) return list;
+  const next = [...list];
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
+}
+
 const loading: State = {
   status: "loading",
   doc: null,
@@ -95,6 +108,7 @@ const loading: State = {
   future: [],
   changed: [],
   saving: "ok",
+  removed: null,
   unreadable: false,
 };
 
@@ -144,13 +158,14 @@ export function createStore(storage: () => Storage | null) {
   }
 
   /** `quiet` changes are not a step to undo, e.g. the blank row someone is about to fill in. */
-  function setCv(cv: Cv, options: { said?: string; quiet?: boolean; highlight?: boolean } = {}): boolean {
+  function setCv(cv: Cv, options: { said?: string; quiet?: boolean; highlight?: boolean; removed?: boolean } = {}): boolean {
     const { doc, past } = get();
     if (!doc || cv === doc.cv || !cvSchema.safeParse(cv).success) return false;
     const sources = options.said ? { ...doc.sources, said: [...doc.sources.said, options.said] } : doc.sources;
     update({
       doc: { ...doc, cv, sources },
       changed: options.highlight ? changedBlocks(doc.cv, cv) : [],
+      removed: options.removed ? newId() : null,
       ...(options.quiet ? {} : { past: [...past, doc.cv].slice(-HISTORY), future: [] }),
     });
     return true;
@@ -163,6 +178,7 @@ export function createStore(storage: () => Storage | null) {
     update({
       doc: { ...doc, cv: target },
       changed: changedBlocks(doc.cv, target),
+      removed: null,
       past: from === "past" ? past.slice(0, -1) : [...past, doc.cv],
       future: from === "past" ? [doc.cv, ...future] : future.slice(1),
     });
@@ -203,7 +219,7 @@ export function createStore(storage: () => Storage | null) {
         typeof value === "string"
           ? typedText(path, typeof before === "string" ? before : "", value)
           : value.filter((v) => !(before as string[]).includes(v)).join(", ");
-      setCv(setAt(doc.cv, path, value), { said });
+      setCv(setAt(doc.cv, path, value), { said, removed: value.length === 0 });
     },
     /** Returns the id of the new item so the page can focus it. */
     addItem(section: ListSection): string | null {
@@ -219,7 +235,24 @@ export function createStore(storage: () => Storage | null) {
     },
     removeItem(section: ListSection, id: string) {
       const { doc } = get();
-      if (doc) setCv({ ...doc.cv, [section]: (doc.cv[section] as { id: string }[]).filter((item) => item.id !== id) });
+      if (doc) setCv({ ...doc.cv, [section]: (doc.cv[section] as { id: string }[]).filter((item) => item.id !== id) }, { removed: true });
+    },
+    /** Moves an item one place; false when it is already at the end. */
+    moveItem(section: ListSection, id: string, step: 1 | -1): boolean {
+      const { doc } = get();
+      if (!doc) return false;
+      const list = doc.cv[section] as { id: string }[];
+      const next = swap(list, list.findIndex((item) => item.id === id), step);
+      return next !== list && setCv(setAt(doc.cv, section, next));
+    },
+    /** The same for a line, e.g. "experience.<id>.bullets.2". */
+    moveLine(path: string, step: 1 | -1): boolean {
+      const { doc } = get();
+      const cut = path.lastIndexOf(".");
+      const list = doc && getAt(doc.cv, path.slice(0, cut));
+      if (!doc || !Array.isArray(list)) return false;
+      const next = swap(list, Number(path.slice(cut + 1)), step);
+      return next !== list && setCv(setAt(doc.cv, path.slice(0, cut), next));
     },
     showSection(section: SectionKey) {
       const { doc } = get();
@@ -236,7 +269,10 @@ export function createStore(storage: () => Storage | null) {
     },
     removeLine(path: string) {
       const { doc } = get();
-      if (doc) setCv(removeIndex(doc.cv, path), { quiet: getAt(doc.cv, path) === "" });
+      if (!doc) return;
+      const blank = getAt(doc.cv, path) === "";
+      // A line emptied by hand was already announced; taking away its blank row must not silence that.
+      setCv(removeIndex(doc.cv, path), { quiet: blank, removed: !blank || get().removed !== null });
     },
     /** `change` is applyOperations bound to the proposal; it throws when it no longer fits. */
     accept(change: (cv: Cv) => Cv) {
@@ -255,7 +291,7 @@ export function createStore(storage: () => Storage | null) {
     },
     discard(flag: Flag) {
       const { doc } = get();
-      if (doc) setCv(removeFact(doc.cv, flag.path, flag.value));
+      if (doc) setCv(removeFact(doc.cv, flag.path, flag.value), { removed: true });
     },
     say(text: string) {
       const { doc } = get();
@@ -279,6 +315,9 @@ export function createStore(storage: () => Storage | null) {
     replaceCv: (cv: Cv) => setCv(cv, { highlight: true }),
     clearChanged() {
       if (get().changed.length > 0) update({ changed: [] });
+    },
+    dismissRemoved() {
+      if (get().removed) update({ removed: null });
     },
     dismissUnreadable: () => update({ unreadable: false }),
   };
@@ -305,7 +344,8 @@ export const uiLang = {
       saved = window.localStorage.getItem(LANG_KEY);
     } catch {}
     const parsed = langSchema.safeParse(saved);
-    chosen = parsed.success ? parsed.data : navigator.language?.toLowerCase().startsWith("es") ? "es" : "en";
+    // The server already picked one from the browser's preferences; both have to agree.
+    chosen = parsed.success ? parsed.data : document.documentElement.lang.startsWith("es") ? "es" : "en";
     return chosen;
   },
   set(lang: Lang) {
@@ -313,6 +353,8 @@ export const uiLang = {
     try {
       window.localStorage.setItem(LANG_KEY, lang);
     } catch {}
+    // So the server can send the page in this language next time. It only holds "es" or "en".
+    document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
     langListeners.forEach((listener) => listener());
   },
   subscribe(listener: () => void) {

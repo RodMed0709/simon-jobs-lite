@@ -45,7 +45,7 @@ const cvs: Record<Lang, Cv> = {
     certifications: [],
     skills: [
       { id: "sample-skill-1", label: "Tienda", items: ["Corte de caja", "Inventarios", "Punto de venta"] },
-      { id: "sample-skill-2", label: "Computación", items: ["Excel", "Word"] },
+      { id: "sample-skill-2", label: "Computación", items: ["Hojas de cálculo", "Procesador de textos"] },
     ],
     languages: [
       { id: "sample-lang-1", name: "Español", level: "Nativo" },
@@ -94,7 +94,7 @@ const cvs: Record<Lang, Cv> = {
     certifications: [],
     skills: [
       { id: "sample-skill-1", label: "Store", items: ["Register closing", "Inventory", "Point of sale"] },
-      { id: "sample-skill-2", label: "Computer", items: ["Excel", "Word"] },
+      { id: "sample-skill-2", label: "Computer", items: ["Spreadsheets", "Word processing"] },
     ],
     languages: [
       { id: "sample-lang-1", name: "Spanish", level: "Native" },

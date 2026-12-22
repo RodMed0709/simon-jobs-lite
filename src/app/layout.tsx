@@ -1,27 +1,36 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque, IBM_Plex_Sans, Source_Serif_4 } from "next/font/google";
-import { es } from "@/i18n/es";
+import { IBM_Plex_Sans, Outfit, Source_Serif_4 } from "next/font/google";
+import { cookies, headers } from "next/headers";
+import { LangProvider } from "@/components/chrome";
+import { dictionaries } from "@/i18n";
+import { LANG_COOKIE, pickLang } from "@/i18n/pick";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["latin"], axes: ["wdth", "opsz"] });
-const body = Atkinson_Hyperlegible_Next({ variable: "--font-body", subsets: ["latin"] });
+const ui = Outfit({ variable: "--font-ui", subsets: ["latin"] });
 // The two families the exported files use, so the page looks like the download.
 const serif = Source_Serif_4({ variable: "--font-classic", subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], preload: false });
 const sans = IBM_Plex_Sans({ variable: "--font-modern", subsets: ["latin"], weight: ["300", "400", "500", "600"], preload: false });
 
-export const metadata: Metadata = {
-  title: es.title,
-  description: es.home.lead,
-  icons: { icon: { url: "/brand/simon.svg", type: "image/svg+xml" } },
-};
+async function visitLang() {
+  return pickLang((await cookies()).get(LANG_COOKIE)?.value, (await headers()).get("accept-language"));
+}
 
-export const viewport: Viewport = { themeColor: "#ffffff", interactiveWidget: "resizes-content" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = dictionaries[await visitLang()];
+  return { title: t.title, description: t.home.lead, icons: { icon: { url: "/brand/axolotl.svg", type: "image/svg+xml" } } };
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// Same value as --surface: the browser bar cannot read CSS variables.
+export const viewport: Viewport = { themeColor: "#f8f7f2", interactiveWidget: "resizes-content" };
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const lang = await visitLang();
   return (
     // Some browser extensions add attributes to <html> before React starts.
-    <html lang="es-MX" className={`${display.variable} ${body.variable} ${serif.variable} ${sans.variable}`} suppressHydrationWarning>
-      <body>{children}</body>
+    <html lang={lang === "es" ? "es-MX" : "en"} className={`${ui.variable} ${serif.variable} ${sans.variable}`} suppressHydrationWarning>
+      <body>
+        <LangProvider lang={lang}>{children}</LangProvider>
+      </body>
     </html>
   );
 }

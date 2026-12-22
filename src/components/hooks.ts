@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { dictionaries } from "@/i18n";
 import type { Lang } from "@/lib/cv/schema";
 import { loadingState, store, uiLang } from "@/lib/state/store";
@@ -9,7 +9,11 @@ export function useDoc() {
   return useSyncExternalStore(store.subscribe, store.get, () => loadingState);
 }
 
+/** The language the server chose for this visit; the first paint has to match its HTML. */
+export const ServerLang = createContext<Lang>("es");
+
 export function useUi() {
-  const lang = useSyncExternalStore<Lang>(uiLang.subscribe, uiLang.get, () => "es");
+  const first = useContext(ServerLang);
+  const lang = useSyncExternalStore<Lang>(uiLang.subscribe, uiLang.get, () => first);
   return { lang, t: dictionaries[lang] };
 }

@@ -25,7 +25,7 @@ suite("paths", () => {
 
   it("empties a short field and drops a list entry", () => {
     expect(getAt(removeFact(cv, `${job}.company`, "Súper El Colibrí"), `${job}.company`)).toBe("");
-    expect(getAt(removeFact(cv, "skills.sample-skill-2.items.0", "Excel"), "skills.sample-skill-2.items")).toEqual(["Word"]);
+    expect(getAt(removeFact(cv, "skills.sample-skill-2.items.0", "Hojas de cálculo"), "skills.sample-skill-2.items")).toEqual(["Procesador de textos"]);
   });
 
   it("tells prose from facts", () => {

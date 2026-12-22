@@ -13,15 +13,17 @@ import {
   isProposal,
   messageText,
   outgoing,
+  rejectCall,
   rewind,
   SAMPLE_CALL,
   shouldContinue,
+  visibleParts,
   type ChatMessage,
   type ProposalPart,
 } from "@/lib/state/chat";
 import { touchedBlocks } from "@/lib/state/preview";
 import { store, uiLang, type Doc } from "@/lib/state/store";
-import { Simon } from "../brand/simon";
+import { Axolotl } from "../brand/axolotl";
 import { Icon } from "../icons";
 import { ProposalCard } from "./proposal-card";
 
@@ -41,7 +43,7 @@ type Props = {
   /** The block the next message is about. */
   about: About | null;
   onAbout: (about: About | null) => void;
-  /** A message about a block was sent; null once Simón finished answering. */
+  /** A message about a block was sent; null once the axolotl finished answering. */
   onTalkingAbout: (block: string | null) => void;
   cheering: boolean;
   onAccepted: () => void;
@@ -105,7 +107,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
 
   useImperativeHandle(ref, () => ({
     polish(target) {
-      // Simón is still answering: leave it ready to send.
+      // the axolotl is still answering: leave it ready to send.
       if (busy || locked) onAbout(target);
       else send(t.chat.improveText, true, target);
     },
@@ -130,6 +132,13 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
     }
     setCut(false);
     void addToolOutput({ tool: "proposeChanges", toolCallId: part.toolCallId, output: { decision } });
+  }
+
+  /** Same proposal, another way: the open one is closed and the axolotl writes a new one. */
+  function redo(part: ProposalPart, text: string) {
+    if (busy || locked) return;
+    setMessages(rejectCall(messages, part.toolCallId));
+    send(text, true, null);
   }
 
   const log = useRef<HTMLDivElement>(null);
@@ -165,13 +174,14 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
       >
         {hello ? (
           <div className="says">
-            <Simon size={44} pose="wave" />
+            <Axolotl size={44} pose="wave" />
             <div className="says-body"><p>{hello}</p></div>
           </div>
         ) : null}
 
-        {messages.map((message) =>
-          message.role === "user" ? (
+        {messages.map((message) => {
+          const parts = visibleParts(message, busy && message === last);
+          return message.role === "user" ? (
             <div key={message.id} className={`note ${message.metadata?.quick ? "note-quick" : ""}`}>
               <span className="sr">{t.chat.you}: </span>
               {message.metadata?.about ? <small>{message.parts[0]?.type === "text" ? message.parts[0].text : null}</small> : null}
@@ -179,10 +189,11 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
             </div>
           ) : (
             <div key={message.id} className="says">
-              <Simon size={44} pose={message !== last ? "idle" : busy ? "write" : cheering ? "cheer" : message.parts.some(isPending) ? "point" : "idle"} />
+              <Axolotl size={44} pose={message !== last ? "idle" : busy ? "write" : cheering ? "cheer" : message.parts.some(isPending) ? "point" : "idle"} />
               <div className="says-body">
-                {message === last && !busy && !failure && isEmptyAnswer(message) ? <p>{t.proposal.broken}</p> : null}
-                {message.parts.map((part, i) =>
+                {message === last && !busy && !failure && isEmptyAnswer({ ...message, parts }) ? <p>{t.proposal.broken}</p> : null}
+                {status === "streaming" && message === last && !parts.some((part) => part.type === "text" || isProposal(part)) ? <span className="scribble" aria-hidden="true" /> : null}
+                {parts.map((part, i) =>
                   part.type === "text" ? (
                     <Prose key={i} text={part.text} />
                   ) : isProposal(part) ? (
@@ -190,11 +201,14 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
                       key={part.toolCallId}
                       part={part}
                       cv={doc.cv}
+                      sources={doc.sources}
                       t={t}
                       disabled={busy || locked}
                       stale={stale.includes(part.toolCallId)}
                       onAccept={() => isPending(part) && decide(part, "accepted")}
                       onReject={() => isPending(part) && decide(part, "rejected")}
+                      onAnother={() => redo(part, t.chat.anotherText)}
+                      onShorter={() => redo(part, t.chat.shorterText)}
                       onSee={() => {
                         if (part.state !== "output-available") return;
                         onOpenSheet();
@@ -205,25 +219,26 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
                 )}
               </div>
             </div>
-          ),
-        )}
+          );
+        })}
 
         {status === "submitted" ? (
           <div className="says">
-            <Simon size={44} pose="think" />
+            <Axolotl size={44} pose="think" />
             <div className="says-body"><span className="scribble" aria-hidden="true" /></div>
           </div>
         ) : null}
 
         {sampleDone && !busy && !failure ? (
           <div className="says">
-            <Simon size={44} pose="wave" />
+            <Axolotl size={44} pose="wave" />
             <div className="says-body"><p>{t.chat.sampleDone}</p></div>
           </div>
         ) : null}
 
         {failure ? (
           <div className="problem" role="alert">
+            <Axolotl size={44} pose="oops" />
             <p>{t.apiErrors[failure]}</p>
             {isLimit(failure) ? <p>{t.limitHelp}</p> : null}
             {isLimit(failure) || failure === "too_large" ? null : (
@@ -280,13 +295,15 @@ function Composer({ focused, t, busy, locked, onSend, onStop }: {
         submit();
       }}
     >
+      <label className="composer-label" htmlFor="say">{t.chat.write}</label>
+      <div className="composer-row">
       <div className="composer-grow" data-text={`${text} `}>
         <textarea
+          id="say"
           rows={1}
           autoFocus={focused}
           value={text}
           maxLength={6000}
-          aria-label={t.chat.placeholder}
           placeholder={t.chat.placeholder}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
@@ -304,6 +321,7 @@ function Composer({ focused, t, busy, locked, onSend, onStop }: {
       ) : (
         <button type="submit" className="send" aria-label={t.chat.send} title={t.chat.send} disabled={!text.trim() || locked}><Icon name="send" size={22} /></button>
       )}
+      </div>
     </form>
   );
 }

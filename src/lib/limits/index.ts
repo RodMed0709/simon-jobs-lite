@@ -9,7 +9,7 @@ export type LimitResult =
   | { ok: true }
   | { ok: false; error: Extract<ApiError, "limit_ip" | "limit_global" | "model_error">; status: 429 | 503 };
 
-export const IP_LIMITS: Record<LimitKind, number> = { chat: 40, import: 3, translate: 6 };
+export const IP_LIMITS: Record<LimitKind, number> = { chat: 40, import: 8, translate: 6 };
 export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 1500, import: 150, translate: 300 };
 
 const GLOBAL_VARIABLES: Record<LimitKind, string> = {
