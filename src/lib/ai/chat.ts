@@ -47,6 +47,25 @@ export function inflatedVerb(text: string, known: string): string | null {
   return null;
 }
 
+const HELPED = /(?<!\p{L})(ayud|apoy|colabor|particip|contribu|help|assist|support)/u;
+
+/**
+ * The bullet that lost its "helped to": "Ayudé a capacitar" must not come back as "Capacité",
+ * unless the person used that verb in the chat.
+ */
+export function lostHelp(before: string[], after: string[], said: string): string | null {
+  const helped = (bullets: string[]) => bullets.filter((bullet) => HELPED.test(plain(bullet))).length;
+  if (after.length < before.length || helped(after) >= helped(before)) return null;
+  const words = plain(said);
+  const old = new Set(before.map(plain));
+  return (
+    after.find((bullet) => {
+      const verb = plain(bullet).match(/\p{L}+/u)?.[0] ?? "";
+      return !old.has(plain(bullet)) && !HELPED.test(plain(bullet)) && !(verb.length > 3 && words.includes(verb.slice(0, 5)));
+    }) ?? null
+  );
+}
+
 const LISTS = {
   updateExperience: "experience",
   updateEducation: "education",
@@ -115,6 +134,11 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
     }
     if (content && "bullets" in content && content.bullets?.some((bullet) => !bullet.trim())) {
       return "The proposal has an empty bullet. Ask the person for what is missing.";
+    }
+    if (operation.op === "updateExperience" && operation.patch.bullets) {
+      const before = cv.experience.find(({ id }) => id === operation.id)?.bullets ?? [];
+      const lost = lostHelp(before, operation.patch.bullets, said);
+      if (lost) return `"${lost}" may drop that the person only helped. Keep "ayudé a" / "helped" in every bullet that had it.`;
     }
     if (operation.op === "addExperience") {
       const { role, start, bullets } = operation.item;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyCv, type Cv } from "../cv/schema";
-import { inflatedVerb, proposalGap } from "./chat";
+import { inflatedVerb, lostHelp, proposalGap } from "./chat";
 
 const cv: Cv = {
   ...emptyCv("es"),
@@ -30,5 +30,18 @@ describe("inflated verbs", () => {
     expect(inflatedVerb("Trabajé en Toledo con ledes", "")).toBeNull();
     expect(inflatedVerb("Led the team", "helped the team")).toBe("led");
     expect(inflatedVerb("Led the team", "I lead the team")).toBeNull();
+  });
+});
+
+describe("lost help", () => {
+  const before = ["Atendí caja", "Ayudé a capacitar a 3 compañeras"];
+  it("refuses a rewrite that takes the credit", () => {
+    expect(lostHelp(before, ["Atendí la caja", "Capacité a 3 compañeras"], "Polish the wording")).toMatch(/caja|Capacité/);
+    expect(lostHelp(["Helped train 3 people"], ["Trained 3 people"], "")).toBe("Trained 3 people");
+  });
+  it("accepts keeping it, removing the bullet, or the person's own words", () => {
+    expect(lostHelp(before, ["Atendí la caja", "Apoyé en la capacitación de 3 compañeras"], "")).toBeNull();
+    expect(lostHelp(before, ["Atendí la caja"], "quita lo de capacitar")).toBeNull();
+    expect(lostHelp(before, ["Atendí caja", "Capacité a 3 compañeras"], "en realidad yo las capacité sola")).toBeNull();
   });
 });

@@ -60,7 +60,7 @@ export function translateInstructions(to: Lang): string {
   return `You translate pieces of a CV into ${LANGUAGE[to]}${to === "es" ? " (but CV style: no \"tú\", write as the original does)" : ""}.
 
 - Return every item with its same key "k" and the translation in "t". One translation per item, never merged, split or left out.
-- Say exactly what the original says: no additions, no stronger verbs, no omissions. Use the wording a CV in that language would normally use, and keep the tense.
+- Say exactly what the original says: no additions, no stronger verbs, no omissions. Use the wording a CV in that language would normally use, and keep the tense. Bullets start with the verb, without "I": "Helped train 3 colleagues".
 - Copy numbers with the same digits and separators, and copy names of people, companies, schools, products, tools and certifications, emails and web addresses character by character.
 - If a piece is already in the target language, or is only a name, return it unchanged.
 
