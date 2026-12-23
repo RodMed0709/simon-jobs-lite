@@ -3,6 +3,8 @@
 import type { UIMessage } from "ai";
 import { cardSchemas, cardTools, type Ask, type Improvements, type Match, type Paths } from "../advice/schema";
 import type { ApiError } from "../cv/contracts";
+import type { Lang } from "../cv/schema";
+import type { Doc } from "./doc";
 import { proposalSchema, type Proposal, type ProposalOutcome } from "../cv/proposal";
 
 export type ChatMessage = UIMessage<
@@ -176,6 +178,11 @@ export function outgoing(messages: ChatMessage[], undone: string[] = []): ChatMe
     start--;
   }
   return clean.slice(start);
+}
+
+/** Everything /api/chat gets. */
+export function chatBody(messages: ChatMessage[], doc: Pick<Doc, "cv" | "undone"> | null, lang: Lang) {
+  return { messages: outgoing(messages, doc?.undone), cv: doc?.cv, lang };
 }
 
 export function messageText(message: ChatMessage): string {

@@ -81,9 +81,7 @@
   /* Two sizes: 16px keeps iOS from zooming in on every tap */
   .mat .sheet:not(.mini *) { --side: 22px; padding: 38px var(--side) 32px; font-size: 16px; min-height: 0; }
   .mat .sheet:not(.mini *) .cv-name { font-size: 1.8em; }
-  .mat .sheet:not(.mini *).sheet-editorial .cv-name { font-size: 2.6em; }
   .mat .sheet:not(.mini *) .contact { font-size: 1em; }
-  .mat .sheet:not(.mini *).sheet-color .sheet-head { margin-top: -43px; }
   .mat .sheet:not(.mini *) .section-body { margin-left: 0; }
   .mat .sheet:not(.mini *) .section-head { padding-left: 36px; }
   .mat .sheet:not(.mini *) .line:not(.line-sub, .line-pair) { flex-direction: column; }
@@ -99,7 +97,7 @@
   .section-head:has(> .marker) .grip { top: auto; bottom: 0; translate: none; }
   .section-body > .block:has(> .marker) { margin-top: 24px; }
   .is-sorting .section { padding-left: 14px; }
-  .block-tools, .sheet > .block > .block-tools, .sheet-color > .block > .block-tools { position: static; display: flex; justify-content: flex-end; opacity: 1; }
+  .block-tools, .sheet > .block > .block-tools { position: static; display: flex; justify-content: flex-end; opacity: 1; }
   .block-tools .ask { position: absolute; top: 0; right: -4px; }
   .field textarea, .field-copy { padding-block: 10px; }
   .field { min-width: 44px; min-height: 44px; }

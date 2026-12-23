@@ -1,7 +1,8 @@
-export type CvStyle = "classic" | "modern" | "minimal" | "editorial" | "color";
-export const cvStyles: readonly CvStyle[] = ["classic", "modern", "minimal", "editorial", "color"];
+export type CvStyle = "harvard" | "ats" | "tech" | "executive" | "photo";
+export const cvStyles: readonly CvStyle[] = ["harvard", "ats", "tech", "executive", "photo"];
+export const DEFAULT_STYLE: CvStyle = "harvard";
 
-/** Teal, wine, green, indigo. All pass 7:1 on white and 4.5:1 on the light tint behind the "color" header. */
+/** Teal, wine, green, indigo. All pass 7:1 on white. */
 export const cvAccents = ["#17566b", "#7a2e3a", "#2b5a3a", "#3b3f8c"] as const;
 export type CvAccent = (typeof cvAccents)[number];
 
@@ -10,16 +11,12 @@ export function safeAccent(color: string): CvAccent {
   return cvAccents.find((accent) => accent === color.toLowerCase()) ?? cvAccents[0];
 }
 
-/** "classic" and "minimal" are black and grey by design: the accent does nothing there. */
+/** The others are black by design: the accent does nothing there. */
 export function usesAccent(style: CvStyle): boolean {
-  return style !== "classic" && style !== "minimal";
+  return style === "executive" || style === "photo";
 }
 
-/** The accent mixed with white, for backgrounds. */
-export function tint(accent: CvAccent, amount: number): string {
-  const channel = (at: number) => {
-    const value = parseInt(accent.slice(at, at + 2), 16);
-    return Math.round(255 + (value - 255) * amount).toString(16).padStart(2, "0");
-  };
-  return `#${channel(1)}${channel(3)}${channel(5)}`;
-}
+/** Side of the photo on paper, in points: about 3.2 cm. */
+export const PHOTO_SIZE = 92;
+/** Corner radius of a photo with rounded corners, as a part of its side. */
+export const PHOTO_CORNER = 0.1;

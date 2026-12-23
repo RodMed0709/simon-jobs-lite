@@ -46,7 +46,6 @@
 .ask:hover { background: var(--marker); }
 .remove:hover { background: var(--peach-soft); color: var(--danger); }
 .sheet > .block > .block-tools { left: auto; right: -40px; top: 6px; }
-.sheet-color > .block > .block-tools { right: calc(-1 * var(--side) + 28px); top: 0; }
 .hidden-sections { margin: 26px 0 0; color: var(--ink-soft); font: 400 15px/1.5 var(--body); }
 
 .question { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 8px; padding: 10px 12px; background: var(--peach-soft); border-left: 5px solid var(--peach); color: var(--ink); font: 400 15.5px/1.4 var(--body); text-align: left; }

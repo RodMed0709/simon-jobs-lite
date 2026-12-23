@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import type { Ask } from "@/lib/advice/schema";
 import { applyOperations } from "@/lib/cv/operations";
-import { closeReplaced, failureOf, isProposal, outgoing, rewind, settle, shouldContinue, throwIfBlocked, type ChatMessage, type ProposalPart } from "@/lib/state/chat";
+import { chatBody, closeReplaced, failureOf, isProposal, rewind, settle, shouldContinue, throwIfBlocked, type ChatMessage, type ProposalPart } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
 import { store } from "@/lib/state/store";
 import { uiLang } from "@/lib/state/ui-lang";
@@ -31,7 +31,7 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
         fetch: async (input, init) => throwIfBlocked(await fetch(input, init)),
         prepareSendMessagesRequest: ({ messages }) => ({
           // Read when sending: the CV may have changed since the last render.
-          body: { messages: outgoing(messages, store.get().doc?.undone), cv: store.get().doc?.cv, lang: uiLang.get() },
+          body: chatBody(messages, store.get().doc, uiLang.get()),
         }),
       }),
   );

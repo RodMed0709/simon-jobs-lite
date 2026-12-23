@@ -9,7 +9,7 @@ import "./globals.css";
 const ui = Outfit({ variable: "--font-ui", subsets: ["latin"] });
 // The two families the exported files use, so the page looks like the download.
 const serif = Source_Serif_4({ variable: "--font-classic", subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], preload: false });
-const sans = IBM_Plex_Sans({ variable: "--font-modern", subsets: ["latin"], weight: ["300", "400", "500", "600"], preload: false });
+const sans = IBM_Plex_Sans({ variable: "--font-modern", subsets: ["latin"], weight: ["400", "600"], preload: false });
 
 async function visitLang() {
   return pickLang((await cookies()).get(LANG_COOKIE)?.value, (await headers()).get("accept-language"));

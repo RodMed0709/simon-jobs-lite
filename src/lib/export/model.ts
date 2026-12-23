@@ -11,6 +11,8 @@ export type CvModel = {
   sections: Section[];
 };
 export type Contact = { text: string; href?: string };
+/** Between two contact details, in every format. */
+export const CONTACT_SEPARATOR = "  |  ";
 export type Entry = { title: string; subtitle: string; place: string; dates: string; paragraphs: string[]; bullets: string[] };
 export type Section = { key: SectionRef; heading: string } & (
   | { kind: "text"; paragraphs: string[] }

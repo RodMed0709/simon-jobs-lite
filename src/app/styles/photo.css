@@ -1,0 +1,56 @@
+/* The photo of the CV: its place on the page, the dialog to adjust it, and the lines under the style picker. */
+
+/* 123px on an 816px page is the 92 points it has on paper */
+.sheet-photo { --photo: 123px; }
+.sheet-photo .sheet-head { position: relative; min-height: var(--photo); padding-right: calc(var(--photo) + 30px); }
+.photo { position: absolute; top: 0; right: 0; width: var(--photo); font: 400 13px/1.35 var(--body); text-align: center; }
+.photo-done, .photo-empty, .mini-photo { width: var(--photo); height: var(--photo); padding: 0; overflow: hidden; border-radius: 10%; }
+.is-circle, .mini-photo { border-radius: var(--radius-round); }
+.photo-done { display: block; border: 0; background: none; }
+.photo-done img { display: block; width: 100%; height: 100%; }
+.photo-done:hover { box-shadow: 0 0 0 3px var(--marker); }
+.photo-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px dashed var(--edge); background: var(--green-soft); color: var(--ink); font: inherit; }
+.photo-empty strong { color: var(--green); font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.photo-empty:hover, .photo.is-over .photo-empty { border-color: var(--green); background: var(--marker); }
+.photo.is-over .photo-done { box-shadow: 0 0 0 4px var(--marker); }
+.photo-note { margin: 5px -14px 0; color: var(--ink-soft); }
+.photo-note:empty, .photo-note[hidden] { display: none; }
+.photo-note.is-bad { padding: 6px 8px; background: var(--peach); color: var(--ink); }
+/* The note is taller than the header: the first section waits for it */
+.sheet-photo .sheet-head:has(.photo-empty, .is-bad) { min-height: 225px; }
+.mini-photo { position: absolute; top: 0; right: 0; display: grid; place-items: center; background: #cfd6d2; color: #7d8782; }
+.mini-photo img { width: 100%; height: 100%; }
+
+.photo-frame { position: relative; width: min(280px, 100%); aspect-ratio: 1; margin: 6px auto 10px; overflow: hidden; background: var(--ink); cursor: grab; touch-action: none; user-select: none; }
+.photo-frame:active { cursor: grabbing; }
+.photo-frame img { position: absolute; max-width: none; pointer-events: none; }
+/* What the shape leaves out is dimmed, not hidden */
+.photo-frame::after { content: ""; position: absolute; inset: 0; border-radius: 10%; box-shadow: 0 0 0 200px rgb(27 33 29 / 0.6); pointer-events: none; }
+.photo-frame.is-circle { border-radius: 0; }
+.photo-frame.is-circle::after { border-radius: var(--radius-round); }
+.dialog .photo-hint { color: var(--ink-soft); font-size: 15px; }
+.dialog .photo-zoom { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 6px; }
+.photo-zoom input { flex: 1; min-width: 0; height: 44px; accent-color: var(--green); }
+.photo-more { display: flex; flex-wrap: wrap; gap: 0 20px; margin-bottom: 8px; }
+.photo-more .link { min-height: 44px; color: var(--green); }
+.dialog .photo-error:not(:empty) { margin-bottom: 10px; padding: 8px 12px; background: var(--peach); }
+
+/* The text may take two lines but never widens the picker, which shares its row */
+.tools .styles { flex: 1 1 380px; min-width: 0; }
+.style-why { flex: 0 0 100%; margin: 0; color: var(--ink-soft); font-size: 14.5px; line-height: 1.35; text-align: center; }
+.style-why .link { margin-left: 8px; color: var(--green); }
+
+@media (max-width: 960px) {
+  .sheet-photo .sheet-head { min-height: 0; }
+  .mat .sheet-photo:not(.mini *) .sheet-head { padding-right: 0; }
+  .sheet-photo .sheet-head:has(.photo-empty, .is-bad) { min-height: 0; }
+  .photo { position: static; align-self: center; width: min(100%, 300px); margin-bottom: 12px; font-size: 14px; }
+  .photo-done, .photo-empty { margin: 0 auto; }
+  .photo-note { margin-inline: 0; }
+  .mat .contact > :not(:first-child, .add)::before { content: none; }
+  /* The five fit side by side, with the reason under them */
+  .tools .styles.is-open { --mini: 58px; --mini-scale: 0.071; flex-wrap: wrap; justify-content: center; overflow-x: visible; }
+  .styles.is-open .style { padding-inline: 3px; font-size: 13.5px; }
+  .styles.is-open .accents { grid-template-columns: repeat(4, auto); margin: 4px 0 0; }
+  .style-why { padding: 6px 8px 0; font-size: 15px; }
+}

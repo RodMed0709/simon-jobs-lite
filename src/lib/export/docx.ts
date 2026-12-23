@@ -4,18 +4,23 @@ import {
   Document,
   ExternalHyperlink,
   HeadingLevel,
+  HorizontalPositionAlign,
+  HorizontalPositionRelativeFrom,
+  ImageRun,
   LevelFormat,
   Packer,
-  ShadingType,
   Paragraph,
   TabStopType,
   TextRun,
+  TextWrappingType,
+  VerticalPositionRelativeFrom,
   type IParagraphOptions,
   type ParagraphChild,
 } from "docx";
 import type { Cv } from "../cv/schema";
-import { buildModel, type CvModel, type Entry, type Section } from "./model";
-import { tint, type CvAccent, type CvStyle } from "./styles";
+import { buildModel, CONTACT_SEPARATOR, type CvModel, type Entry, type Section } from "./model";
+import type { ExportPhoto } from "./photo";
+import { PHOTO_SIZE, type CvAccent, type CvStyle } from "./styles";
 
 /** Distances in twentieths of a point; font sizes in half points. */
 const PAGE = { width: 12240, height: 15840 };
@@ -26,80 +31,71 @@ type Theme = {
   /** Name and headings; the body font when left out. */
   headingFont?: string;
   size: number;
-  margin: number;
+  margin: { side: number; top: number };
   center?: boolean;
-  /** Left indent of everything under a section heading. */
-  indent: number;
   line: number;
-  sectionGap: number;
-  name: { size: number; bold: boolean; color: string };
-  headline: { size: number; italics: boolean; color: string };
-  heading: { size: number; bold: boolean; color: string };
+  /** Before a section heading, before an entry and after every line. */
+  gap: { section: number; entry: number; line: number };
+  name: { size: number; bold: boolean };
+  headline: { size: number; color: string };
+  contact: number;
+  heading: { size: number; color: string };
   headingBorder?: IParagraphOptions["border"];
-  title: { size: number };
-  subtitle: { italics: boolean; color: string };
+  title: number;
+  subtitle: { italics: boolean };
   place: { italics: boolean; color: string };
   dates: { size: number; color: string };
-  bullet: string;
-  /** Background of the name, headline and contact. */
-  headerFill?: string;
-  headerRule?: boolean;
+  /** Line under the name and contact. */
+  headerRule?: string;
 };
 
 const ink = "1B1B1B";
 const grey = "5A5A5A";
-const hex = (color: string) => color.slice(1).toUpperCase();
+const rule = (size: number, color: string, space = 1): IParagraphOptions["border"] => ({ bottom: { style: BorderStyle.SINGLE, size, space, color } });
 
-/** Fonts that ship with Word on Windows and Mac: the file stays small and looks the same on both. */
+/** The sizes of pdf-theme.ts, with fonts that ship with Word on Windows and Mac: the file stays small and looks the same on both. */
 function docxTheme(style: CvStyle, accentColor: CvAccent): Theme {
-  const accent = hex(accentColor);
+  const accent = accentColor.slice(1).toUpperCase();
   switch (style) {
-    case "classic":
+    case "harvard":
       return {
-        font: "Georgia", size: 20, margin: 1240, center: true, indent: 0, line: 264, sectionGap: 260,
-        name: { size: 48, bold: false, color: ink }, headline: { size: 23, italics: true, color: "444444" },
-        heading: { size: 24, bold: true, color: ink },
-        headingBorder: { bottom: { style: BorderStyle.SINGLE, size: 5, space: 2, color: "8A8A8A" } },
-        title: { size: 21 }, subtitle: { italics: true, color: ink }, place: { italics: true, color: ink },
-        dates: { size: 19, color: ink }, bullet: ink,
+        font: "Cambria", size: 21, margin: { side: 1200, top: 960 }, center: true, line: 262, gap: { section: 200, entry: 120, line: 50 },
+        name: { size: 40, bold: true }, headline: { size: 21, color: "000000" }, contact: 19,
+        heading: { size: 24, color: "000000" }, headingBorder: rule(6, "000000"),
+        title: 21, subtitle: { italics: true }, place: { italics: true, color: "000000" }, dates: { size: 21, color: "000000" },
       };
-    case "modern":
+    case "ats":
       return {
-        font: "Calibri", size: 21, margin: 1080, indent: 0, line: 264, sectionGap: 260,
-        name: { size: 52, bold: true, color: ink }, headline: { size: 25, italics: false, color: accent },
-        heading: { size: 25, bold: true, color: accent },
-        title: { size: 22 }, subtitle: { italics: false, color: ink }, place: { italics: false, color: grey },
-        dates: { size: 20, color: grey }, bullet: accent,
+        font: "Calibri", size: 21, margin: { side: 1160, top: 1000 }, line: 264, gap: { section: 250, entry: 140, line: 50 },
+        name: { size: 40, bold: true }, headline: { size: 24, color: "000000" }, contact: 21,
+        heading: { size: 26, color: "000000" },
+        title: 21, subtitle: { italics: false }, place: { italics: false, color: "000000" }, dates: { size: 21, color: "000000" },
       };
-    case "minimal":
+    case "tech":
       return {
-        font: "Calibri", headingFont: "Calibri Light", size: 20, margin: 1760, indent: 0, line: 288, sectionGap: 420,
-        name: { size: 38, bold: false, color: ink }, headline: { size: 22, italics: false, color: grey },
-        heading: { size: 21, bold: false, color: grey },
-        title: { size: 20 }, subtitle: { italics: false, color: ink }, place: { italics: false, color: ink },
-        dates: { size: 20, color: grey }, bullet: grey,
+        font: "Calibri", size: 19, margin: { side: 800, top: 680 }, line: 245, gap: { section: 130, entry: 80, line: 24 },
+        name: { size: 36, bold: true }, headline: { size: 21, color: ink }, contact: 18,
+        heading: { size: 21, color: ink }, headingBorder: rule(5, "8A8A8A"),
+        title: 19, subtitle: { italics: false }, place: { italics: false, color: grey }, dates: { size: 19, color: grey },
       };
-    case "editorial":
+    case "executive":
       return {
-        font: "Calibri", headingFont: "Georgia", size: 20, margin: 1040, indent: 2240, line: 264, sectionGap: 280,
-        name: { size: 76, bold: false, color: ink }, headline: { size: 27, italics: true, color: accent },
-        heading: { size: 27, bold: false, color: accent },
-        title: { size: 21 }, subtitle: { italics: false, color: ink }, place: { italics: false, color: grey },
-        dates: { size: 19, color: grey }, bullet: accent, headerRule: true,
+        font: "Calibri", headingFont: "Cambria", size: 21, margin: { side: 1360, top: 1200 }, line: 283, gap: { section: 290, entry: 200, line: 70 },
+        name: { size: 56, bold: false }, headline: { size: 25, color: accent }, contact: 20,
+        heading: { size: 27, color: accent },
+        title: 22, subtitle: { italics: false }, place: { italics: false, color: grey }, dates: { size: 20, color: grey }, headerRule: accent,
       };
-    case "color":
+    case "photo":
       return {
-        font: "Calibri", size: 21, margin: 1080, indent: 0, line: 264, sectionGap: 280,
-        name: { size: 56, bold: true, color: accent }, headline: { size: 25, italics: false, color: ink },
-        heading: { size: 25, bold: true, color: ink },
-        headingBorder: { left: { style: BorderStyle.SINGLE, size: 28, space: 6, color: accent } },
-        title: { size: 22 }, subtitle: { italics: false, color: accent }, place: { italics: false, color: grey },
-        dates: { size: 20, color: grey }, bullet: accent, headerFill: hex(tint(accentColor, 0.13)),
+        font: "Calibri", size: 20, margin: { side: 1080, top: 920 }, line: 264, gap: { section: 210, entry: 120, line: 50 },
+        name: { size: 46, bold: true }, headline: { size: 25, color: accent }, contact: 19,
+        heading: { size: 25, color: accent }, headingBorder: rule(5, "B9B9B9"),
+        title: 21, subtitle: { italics: false }, place: { italics: false, color: grey }, dates: { size: 19, color: grey },
       };
   }
 }
 
-export async function renderDocx(cv: Cv, style: CvStyle, accent: CvAccent): Promise<Blob> {
+export async function renderDocx(cv: Cv, style: CvStyle, accent: CvAccent, photo?: ExportPhoto): Promise<Blob> {
   const theme = docxTheme(style, accent);
   const model = buildModel(cv);
   const headingFont = theme.headingFont ?? theme.font;
@@ -113,31 +109,30 @@ export async function renderDocx(cv: Cv, style: CvStyle, accent: CvAccent): Prom
       default: {
         document: {
           run: { font: theme.font, size: theme.size, color: ink, language: { value: model.lang === "es" ? "es-MX" : "en-US" } },
-          paragraph: { spacing: { after: 50, line: theme.line } },
+          paragraph: { spacing: { after: theme.gap.line, line: theme.line } },
         },
-        title: { run: { ...theme.name, font: headingFont }, paragraph: { alignment: align, spacing: { after: 40, line: 240 }, keepNext: true } },
+        title: { run: { ...theme.name, color: ink, font: headingFont }, paragraph: { alignment: align, spacing: { after: 40, line: 240 }, keepNext: true } },
         heading1: {
-          run: { ...theme.heading, font: headingFont },
-          paragraph: { spacing: { before: theme.sectionGap, after: 100 }, keepNext: true, keepLines: true },
+          run: { ...theme.heading, bold: true, font: headingFont },
+          paragraph: { spacing: { before: theme.gap.section, after: 90 }, keepNext: true, keepLines: true },
         },
         heading2: {
-          run: { ...theme.title, font: style === "editorial" ? headingFont : theme.font, bold: true, color: ink },
-          paragraph: { indent: { left: theme.indent }, spacing: { before: 140, after: 20 }, keepNext: true, keepLines: true },
+          run: { size: theme.title, font: theme.font, bold: true, color: ink },
+          paragraph: { spacing: { before: theme.gap.entry, after: 20 }, keepNext: true, keepLines: true },
         },
         hyperlink: { run: { color: ink, underline: { type: "none" } } },
       },
       paragraphStyles: [
         {
           id: "CvHeadline", name: "CV Headline", basedOn: "Normal", next: "Normal",
-          run: { ...theme.headline, font: headingFont }, paragraph: { alignment: align, spacing: { after: 80 } },
+          run: theme.headline, paragraph: { alignment: align, spacing: { after: 80 } },
         },
         {
           id: "CvText", name: "CV Text", basedOn: "Normal", next: "CvText",
-          paragraph: { indent: { left: theme.indent } },
         },
         {
           id: "CvContact", name: "CV Contact", basedOn: "Normal", next: "Normal",
-          run: { size: 19 }, paragraph: { alignment: align, spacing: { after: 80 } },
+          run: { size: theme.contact }, paragraph: { alignment: align, spacing: { after: 80 } },
         },
       ],
     },
@@ -146,43 +141,66 @@ export async function renderDocx(cv: Cv, style: CvStyle, accent: CvAccent): Prom
         reference: BULLETS,
         levels: [{
           level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT,
-          style: { paragraph: { indent: { left: theme.indent + 260, hanging: 220 } }, run: { color: theme.bullet, font: theme.font } },
+          style: { paragraph: { indent: { left: 260, hanging: 220 } }, run: { font: theme.font } },
         }],
       }],
     },
     sections: [{
       properties: {
-        page: { size: PAGE, margin: { top: 1000, bottom: 1000, left: theme.margin, right: theme.margin } },
+        page: { size: PAGE, margin: { top: theme.margin.top, bottom: theme.margin.top, left: theme.margin.side, right: theme.margin.side } },
       },
-      children: [...header(model, theme), ...model.sections.flatMap((section) => sectionParagraphs(section, theme))],
+      children: [...header(model, theme, style === "photo" ? photo : undefined), ...model.sections.flatMap((section) => sectionParagraphs(section, theme))],
     }],
   });
   return Packer.toBlob(document);
 }
 
-function header({ name, headline, contact }: CvModel, theme: Theme): Paragraph[] {
-  const out: Paragraph[] = [];
-  const fill = theme.headerFill;
-  // Same border on every line, so Word draws them as one block; the border is the padding around the text.
-  const edge = { style: BorderStyle.SINGLE, size: 4, space: 10, color: fill };
-  const block: Partial<IParagraphOptions> = fill
-    ? { shading: { type: ShadingType.CLEAR, fill }, border: { top: edge, bottom: edge, left: edge, right: edge } }
-    : {};
-  const rule: Partial<IParagraphOptions> = theme.headerRule
-    ? { border: { bottom: { style: BorderStyle.SINGLE, size: 12, space: 8, color: ink } } }
-    : {};
-  if (name) out.push(new Paragraph({ ...block, heading: HeadingLevel.TITLE, children: [new TextRun(name)] }));
-  if (headline) out.push(new Paragraph({ ...block, style: "CvHeadline", children: [new TextRun(headline)] }));
+function header({ name, headline, contact }: CvModel, theme: Theme, photo?: ExportPhoto): Paragraph[] {
+  const lines: IParagraphOptions[] = [];
+  if (name) lines.push({ heading: HeadingLevel.TITLE, children: [new TextRun(name)] });
+  if (headline) lines.push({ style: "CvHeadline", children: [new TextRun(headline)] });
   if (contact.length) {
     const children = contact.flatMap((c, i): ParagraphChild[] => [
-      ...(i > 0 ? [new TextRun("  |  ")] : []),
+      ...(i > 0 ? [new TextRun(CONTACT_SEPARATOR)] : []),
       c.href
         ? new ExternalHyperlink({ link: c.href, children: [new TextRun({ text: c.text, style: "Hyperlink" })] })
         : new TextRun(c.text),
     ]);
-    out.push(new Paragraph({ ...block, ...rule, style: "CvContact", children }));
+    lines.push({ style: "CvContact", border: theme.headerRule ? rule(10, theme.headerRule, 8) : undefined, children });
   }
-  return out;
+  if (!photo) return lines.map((line) => new Paragraph(line));
+  if (lines.length === 0) lines.push({ children: [] });
+  return lines.map((line, i) => new Paragraph({
+    ...line,
+    // The photo floats at the right margin: the text leaves it room, and the last line pushes the first section below it.
+    indent: { right: (PHOTO_SIZE + 20) * 20 },
+    ...(i === lines.length - 1 ? { spacing: { after: photoSpace({ name, headline, contact }) } } : {}),
+    children: i === 0 ? [photoRun(photo, name), ...(line.children ?? [])] : line.children,
+  }));
+}
+
+/** Twentieths of a point left under a short header so nothing starts beside the photo. A line holds about 60 letters there. */
+function photoSpace({ name, headline, contact }: Pick<CvModel, "name" | "headline" | "contact">): number {
+  const wrapped = (text: string, letters: number, height: number) => Math.ceil(text.length / letters) * height;
+  const text = wrapped(name, 32, 30) + wrapped(headline, 58, 21) + wrapped(contact.map((c) => c.text).join(CONTACT_SEPARATOR), 78, 15);
+  return Math.max(80, (PHOTO_SIZE + 6 - text) * 20);
+}
+
+function photoRun(photo: ExportPhoto, name: string): ImageRun {
+  const [head, data] = photo.src.split(",");
+  const side = Math.round((PHOTO_SIZE * 96) / 72);
+  return new ImageRun({
+    // Word cannot round a picture from here, so it comes already cut, as a PNG.
+    type: head.includes("png") ? "png" : "jpg",
+    data: Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0)),
+    transformation: { width: side, height: side },
+    altText: { name: "Photo", title: name, description: name },
+    floating: {
+      horizontalPosition: { relative: HorizontalPositionRelativeFrom.MARGIN, align: HorizontalPositionAlign.RIGHT },
+      verticalPosition: { relative: VerticalPositionRelativeFrom.MARGIN, offset: 0 },
+      wrap: { type: TextWrappingType.NONE },
+    },
+  });
 }
 
 function sectionParagraphs(section: Section, theme: Theme): Paragraph[] {
@@ -246,7 +264,7 @@ function entryParagraphs(entry: Entry, theme: Theme): Paragraph[] {
 }
 
 function datesTab(theme: Theme): Pick<IParagraphOptions, "tabStops"> {
-  return { tabStops: [{ type: TabStopType.RIGHT, position: PAGE.width - theme.margin * 2 }] };
+  return { tabStops: [{ type: TabStopType.RIGHT, position: PAGE.width - theme.margin.side * 2 }] };
 }
 
 /** Dates sit at the right margin, or on their own line when the text leaves no room for them. */
