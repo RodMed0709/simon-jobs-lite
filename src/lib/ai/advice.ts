@@ -151,6 +151,8 @@ function overreach(operation: Operation, cv: Cv, said: string): string | null {
           ? cv.custom.flatMap(({ entries }) => entries).find(({ id }) => id === operation.id)
           : null;
   if (!before) return null;
+  const bullets = "bullets" in operation.patch ? operation.patch.bullets : undefined;
+  if (bullets && "bullets" in before && bullets.length < before.bullets.length) return "Do not leave any bullet out: send all of them and only change the order or the wording.";
   for (const field of ["headline", "role", "company", "title", "subtitle"] as const) {
     const [old, next] = [before, operation.patch].map((value) => (value as Record<string, unknown>)[field]);
     if (typeof next === "string" && next !== old && !plain(said).includes(plain(next))) return `Do not change "${old}" to "${next}": titles and employers stay as the person wrote them.`;

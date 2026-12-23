@@ -85,3 +85,4 @@
 .slip .slip-actions .btn-plain { border-color: var(--main); }
 /* Its answers stay in sight however long it is */
 .slip:has(.btn-accept) .slip-actions { position: sticky; bottom: -20px; z-index: 1; padding: 10px 0; background: var(--paper); }
+.stopped-sample { font-size: 14px; color: var(--ink-soft); }

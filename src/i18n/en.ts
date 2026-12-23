@@ -12,14 +12,14 @@ export const en: Dictionary = {
 
   home: {
     headline: ["Update your resume", "by chatting."],
-    lead: "A free resume editor you talk to. Tell the pencil what changed, or paste the job you want, and it proposes the edit. Anything you didn't say gets stopped or marked.",
+    lead: "Every job wants a different resume, and yours is probably out of date. Say what changed or paste a job post, and approve every edit. Free, no account.",
     drop: "Drop your resume here",
     dropHint: "PDF or Word (.docx), up to 5 MB",
     choose: "Upload my resume",
     scratch: "Write my resume from scratch",
     sample: "Try it with a sample resume",
     scratchHint: "Don't have one? The pencil asks you step by step.",
-    sampleHint: "Upload nothing, just see how it works.",
+    sampleHint: "See the page stop a made-up number.",
     privacy: ["Your resume is saved only in this browser", "To edit it, the text is sent to an AI", "No account needed"],
     reading: "Reading the file…",
     sorting: "Sorting out your resume. This can take half a minute.",
@@ -39,8 +39,8 @@ export const en: Dictionary = {
   },
 
   pitch: {
-    problem: "Every job asks for a different resume. Almost nobody has the time.",
-    problemText: "You find a good opening, open your old file and it is two jobs behind. Rewriting it takes the evening, so you send the same one again.",
+    problem: "Every job asks for a different resume. Few people tailor it every time.",
+    problemText: "You find a good opening, open your old file and it is two jobs behind. So you send the old one again.",
     numbers: [
       ["58%", "of job seekers say tailoring their resume to a job gets better results."],
       ["17%", "do it every time. A common reason: it takes too much time."],
@@ -49,8 +49,8 @@ export const en: Dictionary = {
     benefits: "What you get, for free",
     benefitList: [
       ["Up to date in a chat", "Say \"I got promoted in March\". The pencil adds the new job, closes the old one and the page stays tidy."],
-      ["Nothing made up", "What the pencil writes is checked against your file and your words. What has no backing is stopped or marked."],
-      ["Ready for each opening", "Paste the job post. You see what you already have, what is missing, and changes that only use your real experience."],
+      ["Made-up facts get caught", "Code checks what the pencil writes against your file and your words. It can miss things, so you have the last word."],
+      ["Ready for each opening", "Paste the job post. You see what you already have, what is missing, and changes that start from your real experience."],
       ["Yours to take", "Download it in PDF or Word, in English or Spanish. No account and no watermark."],
     ],
     compare: "Why not just ask an AI chat?",
@@ -88,6 +88,8 @@ export const en: Dictionary = {
     too_large: "That's too much text at once. Try with less.",
     bad_request: "Something in the request went wrong. Reload the page and try again.",
     model_error: "The AI couldn't answer this time. Trying again usually fixes it.",
+    blocked: "The site's firewall stopped that text because it looks like code. Write it without symbols such as < and >.",
+    interrupted: "The page closed before the answer came.",
     network: "The connection dropped. Check your internet and try again.",
   },
   limitHelp: "Your resume is still here: you can edit it by hand on the page and download it.",
@@ -209,12 +211,14 @@ export const en: Dictionary = {
     broken: "I couldn't come up with a good proposal. Ask me again with a bit more detail.",
     adds: "Added",
     removes: "Removed",
+    moved: "Moved",
     order: "New order",
     empty: "empty",
   },
 
   stopped: {
     title: "The page stopped a first version",
+    sample: "Example: we wrote this version to show you. The check that stops it is the real one.",
     wrote: (line) => `The AI had written: “${line}”`,
     unsupported: (value) => `But “${value}” isn't in your file or in anything you wrote.`,
     claim: (value) => `But “${value}” says more than you told it.`,

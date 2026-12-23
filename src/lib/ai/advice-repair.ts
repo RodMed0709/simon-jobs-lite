@@ -9,6 +9,7 @@ import { plain } from "../text";
 import type { ChatInput } from "./chat-request";
 import { currentAsk, isAfterMatch, namesOutside, outsideGap, OWN_REASON, skillFromElsewhere } from "./advice";
 import { proposalGap } from "./proposal-rules";
+import { lostBullet } from "./wording";
 
 const YEARS = /(?:(?:m[aá]s de|over|more than|about|unos|casi|almost|nearly)\s+)?\d+\+?\s*(?:a[nñ]os|years?)(?:\s+(?:de|of)\s+(?:experiencia|experience))?/gi;
 const EXPERIENCE: Record<Lang, string> = { es: "experiencia", en: "experience" };
@@ -40,8 +41,12 @@ export function repairAsked(input: string, { cv, messages, lang }: ChatInput, sa
       return { ...operation, patch: { ...operation.patch, items: [...items, ...before.filter((item) => !kept.has(plain(item)))] } };
     }
     if (operation.op === "updateExperience") {
-      const { bullets } = operation.patch;
-      return bullets ? { ...operation, patch: { bullets } } : operation;
+      if (!operation.patch.bullets) return operation;
+      const bullets = [...operation.patch.bullets];
+      const before = cv.experience.find(({ id }) => id === operation.id)?.bullets ?? [];
+      // What it left out goes back at the end.
+      for (let lost = lostBullet(before, bullets, ""); lost; lost = lostBullet(before, bullets, "")) bullets.push(lost);
+      return { ...operation, patch: { bullets } };
     }
     return operation;
   };

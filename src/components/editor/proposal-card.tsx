@@ -3,7 +3,7 @@ import type { Dictionary } from "@/i18n";
 import type { Sources } from "@/lib/cv/contracts";
 import { proposalSchema, type Operation } from "@/lib/cv/proposal";
 import type { Cv } from "@/lib/cv/schema";
-import type { ProposalPart } from "@/lib/state/chat";
+import { SAMPLE_CALL, type ProposalPart } from "@/lib/state/chat";
 import { describe, type Change, type ChangeGroup, type Piece } from "@/lib/state/preview";
 import { review } from "@/lib/state/review";
 import type { Stopped } from "@/lib/state/stopped";
@@ -59,6 +59,7 @@ export function ProposalCard({ part, cv, sources, t, disabled, stale, undone, st
           <p className="stopped-title"><Icon name="lock" size={18} /> <strong>{t.stopped.title}</strong></p>
           {stopped.line ? <p>{t.stopped.wrote(stopped.line)}</p> : null}
           <p>{t.stopped[stopped.kind](stopped.value)}</p>
+          {part.toolCallId.startsWith(SAMPLE_CALL) ? <p className="stopped-sample">{t.stopped.sample}</p> : null}
         </div>
       ) : null}
       <p className="slip-title">{t.proposal.title}</p>
@@ -114,6 +115,17 @@ function Beware({ cv, sources, operations, t }: { cv: Cv; sources: Sources; oper
 }
 
 function Row({ change, t, named }: { change: Change; t: Dictionary; named: boolean }) {
+  if (change.moved) {
+    return (
+      <dl className="diff">
+        {named ? <div className="diff-name">{t.fields[change.field]}</div> : null}
+        <div>
+          <dt>{t.proposal.moved}</dt>
+          <dd><Text pieces={change.after} as="ins" /></dd>
+        </div>
+      </dl>
+    );
+  }
   return (
     <dl className="diff">
       {named ? <div className="diff-name">{t.fields[change.field]}</div> : null}

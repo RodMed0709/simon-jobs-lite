@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import type { Ask } from "@/lib/advice/schema";
 import { applyOperations } from "@/lib/cv/operations";
-import { closeReplaced, failureOf, isProposal, outgoing, rewind, settle, shouldContinue, type ChatMessage, type ProposalPart } from "@/lib/state/chat";
+import { closeReplaced, failureOf, isProposal, outgoing, rewind, settle, shouldContinue, throwIfBlocked, type ChatMessage, type ProposalPart } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
 import { store } from "@/lib/state/store";
 import { uiLang } from "@/lib/state/ui-lang";
@@ -28,6 +28,7 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
     () =>
       new DefaultChatTransport<ChatMessage>({
         api: "/api/chat",
+        fetch: async (input, init) => throwIfBlocked(await fetch(input, init)),
         prepareSendMessagesRequest: ({ messages }) => ({
           // Read when sending: the CV may have changed since the last render.
           body: { messages: outgoing(messages, store.get().doc?.undone), cv: store.get().doc?.cv, lang: uiLang.get() },
@@ -36,6 +37,8 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
   );
   /** The stream closed politely but halfway. */
   const [cut, setCut] = useState(false);
+  /** The page was closed or reloaded before the answer came. */
+  const [interrupted, setInterrupted] = useState(() => doc.messages.at(-1)?.role === "user");
   const [stale, setStale] = useState<string[]>([]);
   const { messages, status, error, sendMessage, setMessages, addToolOutput, stop } = useChat<ChatMessage>({
     id: doc.id,
@@ -43,12 +46,16 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
     transport,
     throttle: 50,
     sendAutomaticallyWhen: shouldContinue,
+    // A blocked message would block every one after it: it leaves the talk.
+    onError: (problem) => {
+      if (failureOf(problem) === "blocked") setMessages((all) => (all.at(-1)?.role === "user" ? all.slice(0, -1) : all));
+    },
     onFinish: ({ isAbort, isError, finishReason }) => {
       if (!isAbort && !isError && finishReason === undefined) setCut(true);
     },
   });
   const busy = status === "submitted" || status === "streaming";
-  const failure = busy ? null : error ? failureOf(error) : cut ? "network" : null;
+  const failure = busy ? null : error ? failureOf(error) : cut ? "network" : interrupted ? "interrupted" : null;
 
   // Not on every token: when the person speaks, decides, or an answer ends.
   useEffect(() => {
@@ -70,6 +77,7 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
   function send(text: string, isQuick = false, target = about, replaces?: string, ask?: Ask) {
     if (busy || locked) return;
     setCut(false);
+    setInterrupted(false);
     // Words that go with an ask are ours, an ad or a wish: they back nothing.
     if (!isQuick && !ask) store.say(text);
     // The name of the block travels as its own part: only what the person typed counts as said.
@@ -83,6 +91,7 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
 
   function retry() {
     setCut(false);
+    setInterrupted(false);
     setMessages(rewind(messages));
     void sendMessage();
   }

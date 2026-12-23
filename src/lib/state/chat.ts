@@ -27,7 +27,7 @@ export type CardPart = Extract<ChatPart, { type: "tool-matchJob" | "tool-suggest
 /** Tool calls written by us for the sample CV. They never trigger a request. */
 export const SAMPLE_CALL = "sample-";
 
-export type ChatFailure = ApiError | "network";
+export type ChatFailure = ApiError | "network" | "blocked" | "interrupted";
 const apiErrors: ApiError[] = ["limit_ip", "limit_global", "too_large", "bad_request", "model_error"];
 
 export function isProposal(part: ChatPart): part is ProposalPart {
@@ -182,9 +182,18 @@ export function messageText(message: ChatMessage): string {
   return visibleParts(message).map((part) => (part.type === "text" ? part.text : "")).filter(Boolean).join("\n").trim();
 }
 
+export const BLOCKED = "blocked";
+
+/** The firewall in front of the site answers 403 with a page of its own when a text looks like an attack, such as a script tag. */
+export async function throwIfBlocked(response: Response): Promise<Response> {
+  if (response.status === 403 && !(await response.clone().text()).includes('"error"')) throw new Error(BLOCKED);
+  return response;
+}
+
 /** Works for fetch failures, JSON error bodies and errors sent in the middle of a stream. */
 export function failureOf(error: unknown): ChatFailure {
   const text = error instanceof Error ? error.message : String(error);
+  if (text === BLOCKED) return "blocked";
   const code = apiErrors.find((known) => text.includes(known));
   if (code) return code;
   if (error instanceof TypeError || /network|failed to fetch|load failed|input stream/i.test(text)) return "network";

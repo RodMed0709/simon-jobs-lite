@@ -1,6 +1,7 @@
 /** Calls to /api/import and /api/translate from the browser. The chat has its own transport in use-cv-chat.ts. */
 
 import type { ImportRequest, ImportResponse, TranslateRequest, TranslateResponse } from "../cv/contracts";
+import { throwIfBlocked } from "./chat";
 import { cvSchema, type Cv } from "../cv/schema";
 
 /** Errors carry the ApiError code in the message; `failureOf` reads it. */
@@ -11,6 +12,7 @@ async function post(url: string, body: ImportRequest | TranslateRequest, signal?
     body: JSON.stringify(body),
     signal,
   });
+  await throwIfBlocked(response);
   if (!response.ok) throw new Error(await response.text());
   const { cv, kept = 0 } = (await response.json()) as ImportResponse & Partial<TranslateResponse>;
   const parsed = cvSchema.safeParse(cv);

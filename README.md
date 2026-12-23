@@ -15,7 +15,7 @@ It is for people whose resume is out of date and who find it hard to write about
 ## Try it in 2 minutes
 
 1. Open https://simonjobslite.com and choose **Try it with a sample resume**. No file and no account.
-2. The first card shows a version the page stopped, because it said "raised sales by 25%" and nobody gave that figure. The sample's talk is written by us; the check that finds the figure is the real one. Accept the good proposal below it.
+2. The first card shows a version the page stopped, because it said "cut cloud costs by 25%" and nobody gave that figure. The sample's talk is written by us; the check that finds the figure is the real one. Accept the good proposal below it.
 3. Write "put skills before experience" or "add a Volunteering section". From here on the AI answers.
 4. Choose **Match a job post** and paste any ad. What you don't have is never written as if you did.
 5. Open **Download resume**, then **See what changed**: each change next to the words of yours it came from.

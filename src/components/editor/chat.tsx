@@ -141,7 +141,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
             <Pencil size={44} pose="oops" />
             <p>{t.apiErrors[failure]}</p>
             {isLimit(failure) ? <p>{t.limitHelp}</p> : null}
-            {isLimit(failure) || failure === "too_large" ? null : (
+            {isLimit(failure) || failure === "too_large" || failure === "blocked" ? null : (
               <button type="button" className="btn btn-small btn-plain" onClick={retry}>{t.retry}</button>
             )}
           </div>

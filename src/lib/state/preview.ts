@@ -6,7 +6,7 @@ import { describeStructure, step, structureBlocks, type SectionName } from "./pr
 
 export type Piece = { text: string; changed: boolean };
 /** One before/after pair. `field` is a key of the dictionary's `fields`. */
-export type Change = { field: string; before: Piece[]; after: Piece[] };
+export type Change = { field: string; before: Piece[]; after: Piece[]; /** The same line in another place. */ moved?: true };
 /** `item` names what the changes belong to, e.g. the job; null for the header, the summary and the order. */
 export type ChangeGroup = {
   kind: "add" | "update" | "remove" | "order" | "newSection" | "hide" | "show";
@@ -69,8 +69,9 @@ function diffLines(field: string, before: string[], after: string[]): Change[] {
   let i = 0;
   let j = 0;
   for (const [nextI, nextJ] of pairs) {
-    const gone = before.slice(i, nextI);
-    const added = after.slice(j, nextJ);
+    const gone = before.slice(i, nextI).filter((line) => !after.includes(line));
+    const added = after.slice(j, nextJ).filter((line) => !before.includes(line));
+    for (const line of after.slice(j, nextJ)) if (before.includes(line)) changes.push({ field, before: [], after: [{ text: line, changed: false }], moved: true });
     for (let k = 0; k < Math.max(gone.length, added.length); k++) {
       changes.push({ field, ...diffWords(gone[k] ?? "", added[k] ?? "") });
     }

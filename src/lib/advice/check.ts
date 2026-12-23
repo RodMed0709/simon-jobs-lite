@@ -33,6 +33,14 @@ function yearsWorked(cv: Cv, now: Date): number {
   return (isCurrent ? now.getFullYear() : Math.max(...years)) - Math.min(...years);
 }
 
+/** "Mar 2019 - Present": the dates that the count comes from. */
+function span(cv: Cv): string {
+  const year = (date: string) => Number(date.match(/(?:19|20)\d{2}/)?.[0] ?? 0);
+  const dated = cv.experience.filter(({ start }) => year(start) > 0).sort((a, b) => year(a.start) - year(b.start));
+  const last = dated.find(({ end }) => end && !/\d/.test(end)) ?? [...dated].sort((a, b) => year(b.end) - year(a.end))[0];
+  return dated.length > 0 ? `${dated[0].start} - ${last.end}` : "";
+}
+
 /** Every tool and figure is known. In "PhD or MSc in AI" one of the two is enough, as long as the quote or the CV backs that one. */
 function isCovered(what: string, quote: string, known: string): boolean {
   if (!missingWord(concreteWords(what), known)) return true;
@@ -53,6 +61,9 @@ export function checkMatch(match: Match, cv: Cv, said: string, now = new Date())
     const years = Number(item.what.match(YEARS)?.[1] ?? 0);
     const rest = item.what.replace(YEARS, " ");
     const proven = isQuoted(cv, item.quote) && years <= yearsWorked(cv, now) && isCovered(rest, item.quote, known);
+    // Dates show how long the person has worked, not how long with one tool.
+    const isSaid = YEARS.test(item.quote);
+    if (proven && years > 0 && !isSaid) return concreteWords(rest).length > 0 ? { ...item, status: "ask", quote: "" } : { ...item, quote: span(cv) };
     return proven ? item : { ...item, status: "ask", quote: "" };
   });
   const order = { have: 0, ask: 1, missing: 2 };

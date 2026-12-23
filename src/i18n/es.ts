@@ -10,14 +10,14 @@ export const es = {
 
   home: {
     headline: ["Pon tu CV al día", "platicando."],
-    lead: "Un editor de CV gratis al que le platicas. Cuéntale al lápiz qué cambió, o pega la vacante que quieres, y te propone el cambio. Lo que no dijiste, lo frena o lo marca.",
+    lead: "Cada vacante pide un CV distinto, y el tuyo seguro está atrasado. Cuenta qué cambió o pega la vacante, y aprueba cada cambio. Gratis y sin cuenta.",
     drop: "Suelta aquí tu CV",
     dropHint: "PDF o Word (.docx), máximo 5 MB",
     choose: "Subir mi CV",
     scratch: "Crear mi CV desde cero",
     sample: "Probar con un CV de ejemplo",
     scratchHint: "¿No tienes uno? El lápiz te va preguntando.",
-    sampleHint: "Sin subir nada, para ver cómo funciona.",
+    sampleHint: "Mira cómo la página frena una cifra inventada.",
     privacy: ["Tu CV se guarda solo en este navegador", "Para editarlo, el texto se envía a una IA", "No necesitas crear una cuenta"],
     reading: "Leyendo el archivo…",
     sorting: "Acomodando tu CV. Puede tardar medio minuto.",
@@ -37,8 +37,8 @@ export const es = {
   },
 
   pitch: {
-    problem: "Cada vacante pide un CV distinto. Casi nadie tiene tiempo.",
-    problemText: "Encuentras una buena vacante, abres tu archivo de siempre y le faltan dos trabajos. Rehacerlo te toma toda la tarde, así que mandas el mismo otra vez.",
+    problem: "Cada vacante pide un CV distinto. Pocos lo adaptan siempre.",
+    problemText: "Encuentras una buena vacante, abres tu archivo de siempre y le faltan dos trabajos. Así que mandas el viejo otra vez.",
     numbers: [
       ["58%", "de quienes buscan trabajo dice que adaptar el CV a la vacante da mejores resultados."],
       ["17%", "lo hace siempre. Una razón común: toma demasiado tiempo."],
@@ -47,8 +47,8 @@ export const es = {
     benefits: "Lo que te llevas, gratis",
     benefitList: [
       ["Al día con una plática", "Di \"me ascendieron en marzo\". El lápiz agrega el puesto nuevo, cierra el anterior y la hoja queda ordenada."],
-      ["Nada inventado", "Lo que escribe el lápiz se revisa contra tu archivo y tus palabras. Lo que no tiene respaldo se frena o se marca."],
-      ["Listo para cada vacante", "Pega la vacante. Ves qué ya tienes, qué te falta y cambios que solo usan tu experiencia real."],
+      ["Atrapa lo inventado", "El código revisa lo que escribe el lápiz contra tu archivo y tus palabras. Puede escapársele algo, así que tú tienes la última palabra."],
+      ["Listo para cada vacante", "Pega la vacante. Ves qué ya tienes, qué te falta y cambios que parten de tu experiencia real."],
       ["Es tuyo", "Descárgalo en PDF o Word, en español o inglés. Sin cuenta y sin marca de agua."],
     ],
     compare: "¿Por qué no pedírselo a un chat de IA?",
@@ -86,6 +86,8 @@ export const es = {
     too_large: "Es demasiado texto para una sola vez. Prueba con menos.",
     bad_request: "Algo en la solicitud no salió bien. Recarga la página e inténtalo otra vez.",
     model_error: "La IA no pudo responder esta vez. Suele arreglarse al intentar de nuevo.",
+    blocked: "El firewall del sitio frenó ese texto porque parece código. Escríbelo sin símbolos como < y >.",
+    interrupted: "La página se cerró antes de que llegara la respuesta.",
     network: "Se cortó la conexión. Revisa tu internet e inténtalo de nuevo.",
   },
   limitHelp: "Tu CV sigue aquí: puedes editarlo a mano en la hoja y descargarlo.",
@@ -208,12 +210,14 @@ export const es = {
     broken: "No me salió una buena propuesta. Pídemelo otra vez, con un poco más de detalle.",
     adds: "Se agrega",
     removes: "Se quita",
+    moved: "Movido",
     order: "Nuevo orden",
     empty: "vacío",
   },
 
   stopped: {
     title: "La página frenó una primera versión",
+    sample: "Ejemplo: esta versión la escribimos nosotros para mostrártelo. La revisión que la frena es la real.",
     wrote: (line: string) => `La IA había escrito: “${line}”`,
     unsupported: (value: string) => `Pero “${value}” no viene en tu archivo ni en lo que escribiste.`,
     claim: (value: string) => `Pero “${value}” dice más de lo que tú contaste.`,

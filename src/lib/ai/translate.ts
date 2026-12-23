@@ -6,6 +6,7 @@ import { cvSchema, langSchema, type Cv, type Lang, type SectionKey } from "../cv
 import { dataJson, MODEL_TIMEOUT_MS, RequestError } from "./http";
 import { isCurrent } from "../cv/place";
 import { translateInstructions } from "./prompts";
+import { inventedRank, inventedSize } from "./scale";
 import { inflatesTranslation } from "./wording";
 
 // One request may take several calls to the model, so this is half of what the chat accepts.
@@ -22,7 +23,7 @@ export function parseTranslateRequest(body: unknown): { cv: Cv; to: Lang } {
   return parsed.data;
 }
 
-type Field = { now?: true; text: string; max: number; set: (value: string) => void };
+type Field = { now?: true; isTitle?: true; text: string; max: number; set: (value: string) => void };
 
 /**
  * The only texts the model sees. Ids, names, companies, schools, certifications, places and contact
@@ -38,10 +39,16 @@ function translatableFields(cv: Cv): Field[] {
   const addList = (list: string[], max: number, now?: true) =>
     list.forEach((_, i) => add(list as unknown as Record<string, string>, String(i), max, now));
 
-  add(cv.person, "headline", 160);
+  const addTitle = (target: Record<string, string>, key: string) => {
+    const count = fields.length;
+    add(target, key, 160);
+    if (fields.length > count) fields[count].isTitle = true;
+  };
+
+  addTitle(cv.person as unknown as Record<string, string>, "headline");
   add(cv, "summary", 1500);
   for (const job of cv.experience) {
-    add(job, "role", 160);
+    addTitle(job as unknown as Record<string, string>, "role");
     addList(job.bullets, 600, isCurrent(job) || undefined);
   }
   for (const item of cv.education) {
@@ -183,6 +190,11 @@ export async function translateCv(
           if (!sent.has(k) || !pending.has(k)) continue;
           if (!keepsFacts(fields[k].text, t, fields[k].max, names)) {
             notes.set(k, "A number, name or address changed. Copy them exactly.");
+            continue;
+          }
+          const wrong = (fields[k].isTitle && (inventedRank(t, fields[k].text) ?? inventedRank(fields[k].text, t))) || inventedSize(t, fields[k].text);
+          if (wrong) {
+            notes.set(k, `"${wrong}" is not the same in both. Keep ranks such as Staff, Senior or Principal exactly as they are.`);
             continue;
           }
           if (inflatesTranslation(fields[k].text, t)) {

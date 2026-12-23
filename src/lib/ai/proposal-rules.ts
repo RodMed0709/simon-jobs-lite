@@ -5,6 +5,7 @@ import type { Cv } from "../cv/schema";
 import { plain, strings } from "../text";
 import { copiedDuty, jobLeftOpen, overwritesJob } from "./promotion";
 import { inventedLevel } from "./language-level";
+import { inventedRank, inventedSize, stutter } from "./scale";
 import { structureGap } from "./structure-rules";
 import { inflatedBullet, lostBullet, inflatedVerb, inventedTask, lostHelp, lostSense, takesCredit } from "./wording";
 
@@ -108,6 +109,8 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
       return "The proposal has a placeholder. Ask the person for that fact.";
     }
     for (const text of texts) {
+      const size = inventedSize(text, known);
+      if (size) return `Nobody said "${size}". Leave the size out.`;
       for (const [percentage, digits] of text.matchAll(/(\d+(?:[.,]\d+)?)\s?%/g)) {
         if (!isKnown(digits.replace(".", "\\."))) return `Nobody gave the figure ${percentage}. Never invent figures.`;
       }
@@ -119,6 +122,11 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
     }
     const years = operation.op === "setSummary" ? operation.value.match(YEARS) : null;
     if (years && !saysYears(years[1], known)) return `Nobody said "${years[0]}". Do not count years of experience: leave the figure out.`;
+    const title = operation.op === "setPerson" ? operation.patch.headline : operation.op === "addExperience" ? operation.item.role : operation.op === "updateExperience" ? operation.patch.role : operation.op === "setSummary" ? operation.value : null;
+    const rank = title ? inventedRank(title, known) : null;
+    if (rank) return `Nobody said "${rank}". Keep the title as the person gave it.`;
+    const twice = operation.op === "setSummary" ? stutter(operation.value) : null;
+    if (twice) return `The summary says "${twice}" twice in a few words. Write that sentence again, in correct grammar.`;
     const content = "item" in operation ? operation.item : "patch" in operation ? operation.patch : null;
     const before = operation.op === "updateExperience" ? (cv.experience.find(({ id }) => id === operation.id)?.bullets ?? []) : [];
     const verb =
