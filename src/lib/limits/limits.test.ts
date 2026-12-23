@@ -153,7 +153,7 @@ describe("daily budget", () => {
     expect(results.at(-1)).toMatchObject({ ok: false, error: "limit_global" });
   });
   it("gives back what the model did not use", async () => {
-    vi.stubEnv("DAILY_BUDGET_USD", "0.06");
+    vi.stubEnv("DAILY_BUDGET_USD", "0.07");
     const store = new MemoryLimitStore(() => NOW.getTime());
     for (let i = 1; i <= 8; i++) {
       const result = await checkLimit(address(i), "chat", body, { store, now: NOW });

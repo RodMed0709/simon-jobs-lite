@@ -8,7 +8,7 @@ const INPUT_PRICE = 1.1;
 const OUTPUT_PRICE = 5.5;
 
 /** Instructions, tool definition and wrappers that go with every call. */
-const FIXED_INPUT_TOKENS = 6000;
+const FIXED_INPUT_TOKENS = 8000;
 /** Real text is nearer 4 bytes per token; 2 leaves room for accents, JSON and other alphabets. */
 const BYTES_PER_TOKEN = 2;
 
