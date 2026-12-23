@@ -78,7 +78,8 @@ function changesNothing(operation: Operation, cv: Cv): boolean {
  * Small models sometimes propose before they have the facts, whatever the instructions say.
  */
 export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | null {
-  const known = `${JSON.stringify(cv)}\n${said}`;
+  // Ids are ours: their digits back nothing.
+  const known = `${JSON.stringify(cv, (key, value) => (key === "id" ? undefined : value))}\n${said}`;
   const isKnown = (digits: string) => new RegExp(`(?<!\\d)${digits}(?!\\d)`).test(known);
 
   if (LEAKED_MARKUP.test(proposal.reason)) return "The reason has code in it. Write one plain sentence.";

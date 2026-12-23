@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import type { ApiError } from "../cv/contracts";
-import { ipBucket, parseViewerAddress, VIEWER_ADDRESS_HEADER } from "./ip";
+import { ipBucket, ipNetwork, parseViewerAddress, VIEWER_ADDRESS_HEADER } from "./ip";
 import { DynamoLimitStore, MemoryLimitStore, type LimitStore } from "./store";
 
 export type LimitKind = "chat" | "import" | "translate";
@@ -22,6 +22,8 @@ const IP_VARIABLES: Record<LimitKind, string> = {
   import: "LIMIT_IP_IMPORT",
   translate: "LIMIT_IP_TRANSLATE",
 };
+/** A home or an office may share an IPv6 /48, so it gets a few times what one address does. */
+const NETWORK_FACTOR = 3;
 const DAY_SECONDS = 24 * 60 * 60;
 const MIN_SECRET_LENGTH = 32;
 
@@ -94,11 +96,15 @@ export async function checkLimit(
   const day = dayFormat.format(now);
   const expiresAt = Math.floor(now.getTime() / 1000) + DAY_SECONDS;
   // The day is part of the hash, so one address cannot be followed from day to day.
-  const hash = createHmac("sha256", secret).update(`${day}|${ipBucket(ip)}`).digest("hex");
+  const hash = (value: string) => createHmac("sha256", secret).update(`${day}|${value}`).digest("hex");
+  const network = ipNetwork(ip);
 
   try {
     // The address goes first: someone over their own limit must not use up everyone's.
-    if (!(await store.increment(`ip#${kind}#${day}#${hash}`, maxPerIp, expiresAt))) {
+    if (!(await store.increment(`ip#${kind}#${day}#${hash(ipBucket(ip))}`, maxPerIp, expiresAt))) {
+      return { ok: false, error: "limit_ip", status: 429 };
+    }
+    if (network && !(await store.increment(`net#${kind}#${day}#${hash(network)}`, maxPerIp * NETWORK_FACTOR, expiresAt))) {
       return { ok: false, error: "limit_ip", status: 429 };
     }
     if (!(await store.increment(`global#${kind}#${day}`, max, expiresAt))) {

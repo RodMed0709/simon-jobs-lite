@@ -19,7 +19,7 @@ import { Sheet } from "./sheet";
 import { Toolbar, type Panel } from "./toolbar";
 
 export function Editor() {
-  const { doc, status } = useDoc();
+  const { doc, status, synced } = useDoc();
   const { t } = useUi();
   const router = useRouter();
   const [erasing, setErasing] = useState(false);
@@ -63,7 +63,7 @@ export function Editor() {
       </header>
 
       {doc ? (
-        <Desk key={doc.id} doc={doc} slot={slot} />
+        <Desk key={`${doc.id}-${synced}`} doc={doc} slot={slot} />
       ) : (
         <main id="cv" className="nothing">
           <Axolotl size={120} pose={status === "loading" ? "write" : "think"} />

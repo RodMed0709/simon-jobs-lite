@@ -11,7 +11,7 @@ const update = (field: string, value: unknown) => [{ op: "updateExperience", id:
 
 describe("review", () => {
   test("a proposal that changes nothing raises nothing, not even old doubts", () => {
-    expect(review(cv, sources, update("role", job.role))).toEqual({ unsupported: [], lost: [], lines: [], skills: [] });
+    expect(review(cv, sources, update("role", job.role))).toEqual({ unsupported: [], lost: [], lines: [], skills: [], unmentioned: [] });
   });
   test("marks new facts nobody gave", () => {
     const found = review(cv, sources, update("bullets", [...job.bullets, "Reduje mermas 87%"]));

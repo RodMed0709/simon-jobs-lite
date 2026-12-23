@@ -84,16 +84,39 @@ describe("mending instead of giving up", () => {
   });
 });
 
+describe("found by the review", () => {
+  it("lets the person take out a bullet, whatever words the others share", () => {
+    const before = ["Ayudé con el inventario de la tienda", "Atendí clientes en la tienda"];
+    expect(lostHelp(before, [before[1]], "quita el punto del inventario")).toBeNull();
+    expect(lostHelp(["Provided customer support"], ["Answered customer calls"], "")).toBeNull();
+  });
+  it("does not take 'ayudé a capacitar' in the chat as having done it alone", () => {
+    expect(lostHelp(["Ayudé a capacitar a 3"], ["Capacité a 3"], "ayudé a capacitar gente")).not.toBeNull();
+  });
+  it.each([["Led a team of 4", "dirigí un equipo de 4"], ["Managed orders", "gestioné pedidos"], ["Trato directamente con clientes", ""], ["Worked directly with clients", ""]])(
+    "accepts %s after '%s'", (text, said) => expect(inflatedVerb(text, said)).toBeNull());
+  it.each(["Encabecé el turno", "Leading the shift", "Headed the shift", "Responsable de la tienda", "Fui jefa de la tienda", "Dupliqué las ventas"])(
+    "refuses %s", (text) => expect(inflatedVerb(text, "trabajé en la tienda")).not.toBeNull());
+  it("does not back a figure with the digits of an id", () => {
+    const odd = { ...cv, experience: [{ ...cv.experience[0], id: "a-40-b" }] };
+    const value = { reason: "x", operations: [{ op: "setSummary" as const, value: "Bajé la merma 40%" }] };
+    expect(proposalGap(value, odd, "")).toMatch(/40%/);
+  });
+});
+
 describe("inflated translations", () => {
   it.each([
     ["Hago el rol de guardias de 5 técnicos", "Supervise 5 technicians on shift rotations"],
     ["Llevé el control del almacén", "Managed the warehouse"],
     ["Ayudé a capacitar a 3 personas", "Trained 3 people"],
+    ["Trabajé con el equipo", "Headed the team"],
   ])("refuses %s as %s", (source, translated) => expect(inflatesTranslation(source, translated)).toBe(true));
   it.each([
     ["Coordiné a 5 técnicos", "Managed 5 technicians"],
     ["Encargada de turno", "Shift manager"],
     ["Llevé el control del almacén", "Kept track of the warehouse"],
     ["Apoyé en caja", "Supported checkout"],
+    ["Technical Support Specialist", "Especialista en soporte técnico"],
+    ["Control de inventarios", "Inventory management"],
   ])("accepts %s as %s", (source, translated) => expect(inflatesTranslation(source, translated)).toBe(false));
 });

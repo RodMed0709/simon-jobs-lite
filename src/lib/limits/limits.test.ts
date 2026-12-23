@@ -58,6 +58,14 @@ describe("checkLimit", () => {
     expect(await checkLimit(request("203.0.113.9:1"), "import", { store, now: NOW })).toMatchObject({ status: 503 });
   });
 
+  it("counts an IPv6 /48 as a whole too", async () => {
+    vi.stubEnv("LIMIT_IP_IMPORT", "1");
+    const store = new MemoryLimitStore(() => NOW.getTime());
+    const from = (subnet: number) => checkLimit(request(`2001:db8:1:${subnet}::1:443`), "import", { store, now: NOW });
+    for (let i = 1; i <= 3; i++) expect(await from(i)).toEqual({ ok: true });
+    expect(await from(4)).toMatchObject({ error: "limit_ip" });
+  });
+
   it("starts again the next day in Mexico City", async () => {
     const store = new MemoryLimitStore(() => NOW.getTime());
     for (let i = 0; i < IP_LIMITS.import; i++) await checkLimit(request(), "import", { store, now: new Date("2026-12-23T05:59:00Z") });

@@ -14,11 +14,17 @@ export type Review = {
   lines: string[];
   /** Skills the person never mentioned. */
   skills: string[];
+  /** Names, places, languages, levels and tools the person never mentioned. */
+  unmentioned: string[];
 };
 
-const nothing: Review = { unsupported: [], lost: [], lines: [], skills: [] };
+const nothing: Review = { unsupported: [], lost: [], lines: [], skills: [], unmentioned: [] };
 
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+function strings(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  return value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
+}
 const figures = (text: string) => text.match(/\$?\d+(?:[.,:/]\d+)*\s?%?/g)?.map((figure) => figure.trim()) ?? [];
 
 /** Every fact as many times as it appears: moving one from a job to another is not losing it. */
@@ -51,6 +57,22 @@ function missing(before: string[], after: string[]): string[] {
   });
 }
 
+/** Texts that no other check looks at, because they are neither a figure, a date nor an employer. */
+const loose = (cv: Cv) => [
+  cv.person.name,
+  cv.person.location,
+  ...cv.experience.map((e) => e.location),
+  ...cv.languages.flatMap((l) => [l.name, l.level]),
+];
+
+const MONTH = /^(?:January|February|March|April|May|June|July|August|September|October|November|December)$/;
+
+/** "SAP", "Salesforce": names written with a capital in the middle of a sentence. */
+const properNames = (cv: Cv) =>
+  [cv.summary, ...cv.experience.flatMap((e) => e.bullets)].flatMap((text) =>
+    [...text.matchAll(/(?<=[\p{L}\p{N},;)] )\p{Lu}[\p{L}\p{N}+#]+/gu)].map(([name]) => name).filter((name) => !MONTH.test(name)),
+  );
+
 /** What the person should know before accepting. Compares the CV with how it would end up. */
 export function review(cv: Cv, sources: Sources, operations: Operation[]): Review {
   let after: Cv;
@@ -76,7 +98,11 @@ export function review(cv: Cv, sources: Sources, operations: Operation[]): Revie
   const said = plain([sources.file, ...sources.said, ...sources.confirmed].join("\n"));
   const skillsOf = (value: Cv) => value.skills.flatMap((group) => group.items);
 
+  const words = (text: string) => plain(text).match(/[\p{L}\p{N}+#]+/gu) ?? [];
+  const mentioned = new Set(words([said, ...strings({ ...cv, sectionOrder: [] })].join(" ")));
+
   return {
+    unmentioned: [...new Set([...missing(loose(after), loose(cv)), ...properNames(after)])].filter((text) => words(text).some((one) => !mentioned.has(one))),
     unsupported: findUnsupported(after, sources).filter((flag) => !known.has(key(flag))),
     lost: [...new Set(missing(facts(cv), facts(after)))].filter((fact) => !replaced.has(plain(fact)) && !lines.some((line) => line.includes(fact))),
     lines,

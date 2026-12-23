@@ -5,7 +5,8 @@ import { dataJson, MODEL_TIMEOUT_MS, RequestError } from "./http";
 import { translateInstructions } from "./prompts";
 import { inflatesTranslation } from "./wording";
 
-const MAX_CV_CHARS = 60_000;
+// One request may take several calls to the model, so this is half of what the chat accepts.
+const MAX_CV_CHARS = 30_000;
 const CHUNK_CHARS = 6000;
 export const MAX_TRANSLATE_OUTPUT_TOKENS = 4000;
 

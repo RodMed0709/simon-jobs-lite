@@ -5,6 +5,8 @@ export type PdfTextItem = { str: string; transform: number[]; width: number; hei
 type Segment = { text: string; x0: number; x1: number; y: number; size: number };
 
 const MIN_COLUMN_LINES = 4;
+/** A page of a CV has a few hundred runs. Past this, looking for columns would freeze the tab. */
+const MAX_COLUMN_SEGMENTS = 800;
 
 /** Rebuilds the lines of a page, reading a two-column page one column at a time. */
 export function layoutPage(items: PdfTextItem[]): string {
@@ -67,7 +69,7 @@ function readingOrder(segments: Segment[]): string[] {
 
 /** The x where the right column starts, or null when the page reads as one column. */
 function findGutter(segments: Segment[]): number | null {
-  if (segments.length < MIN_COLUMN_LINES * 2) return null;
+  if (segments.length < MIN_COLUMN_LINES * 2 || segments.length > MAX_COLUMN_SEGMENTS) return null;
   const minX = Math.min(...segments.map((s) => s.x0));
   const maxX = Math.max(...segments.map((s) => s.x1));
   const width = maxX - minX;

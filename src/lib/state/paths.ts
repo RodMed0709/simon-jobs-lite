@@ -72,7 +72,9 @@ export function removeFact(cv: Cv, path: string, value: string): Cv {
   let next = "";
   if (isProse(path)) {
     const sentences = current.match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]*\s*/g) ?? [current];
-    const kept = sentences.filter((sentence) => !sentence.includes(value));
+    // "5" is not in "15 años" nor in "1,500".
+    const whole = new RegExp(`(?<![\\p{L}\\p{N}]|\\d[.,])${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}]|[.,]\\d)`, "u");
+    const kept = sentences.filter((sentence) => !whole.test(sentence));
     next = kept.length === sentences.length ? "" : kept.join("").trim();
   }
   if (next === "" && /\.\d+$/.test(path)) return removeIndex(cv, path);

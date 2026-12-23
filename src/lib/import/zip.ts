@@ -31,10 +31,30 @@ export function listZip(bytes: Uint8Array): ZipEntry[] {
   }
 }
 
-export async function readZipText(bytes: Uint8Array, entry: ZipEntry): Promise<string> {
+function packedData(bytes: Uint8Array, entry: ZipEntry): Uint8Array<ArrayBuffer> {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const start = entry.offset + 30 + view.getUint16(entry.offset + 26, true) + view.getUint16(entry.offset + 28, true);
-  const data = bytes.slice(start, start + entry.packed);
-  if (entry.method === 0) return new TextDecoder().decode(data);
-  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  return bytes.slice(start, start + entry.packed);
+}
+
+const inflate = (data: Uint8Array<ArrayBuffer>) => new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+
+export async function readZipText(bytes: Uint8Array, entry: ZipEntry): Promise<string> {
+  const data = packedData(bytes, entry);
+  return entry.method === 0 ? new TextDecoder().decode(data) : new Response(inflate(data)).text();
+}
+
+/** Unpacks without keeping anything, and stops at the limit: the size a ZIP declares can be a lie. */
+export async function checkUnpackedSize(bytes: Uint8Array, entries: ZipEntry[], limit: number): Promise<void> {
+  let total = 0;
+  for (const entry of entries) {
+    if (entry.method === 0) {
+      total += entry.packed;
+    } else {
+      const reader = inflate(packedData(bytes, entry)).getReader();
+      for (let part = await reader.read(); !part.done && total <= limit; part = await reader.read()) total += part.value.length;
+      await reader.cancel().catch(() => {});
+    }
+    if (total > limit) throw new ImportError("too_large");
+  }
 }

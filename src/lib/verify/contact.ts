@@ -59,7 +59,8 @@ export function indexContact(source: string): ContactIndex {
     for (let i = 0; i < groups.length; i++) {
       for (let j = i + 1; j <= groups.length; j++) {
         const digits = groups.slice(i, j).join("");
-        if (digits.length >= 10 && digits.length <= 13) phones.push({ digits, plus: plus && i === 0 });
+        if (digits.length > 13) break;
+        if (digits.length >= 10) phones.push({ digits, plus: plus && i === 0 });
       }
     }
   }

@@ -85,6 +85,7 @@ function Beware({ cv, sources, operations, t }: { cv: Cv; sources: Sources; oper
     ...found.lines.map(t.proposal.lostLine),
     ...found.lost.map(t.proposal.lost),
     ...found.skills.filter((skill) => !found.unsupported.some((flag) => flag.value === skill)).map(t.proposal.skill),
+    ...found.unmentioned.filter((text) => !found.unsupported.some((flag) => flag.value === text)).map(t.proposal.unsupported),
   ];
   if (lines.length === 0) return null;
   return (

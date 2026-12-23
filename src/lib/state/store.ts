@@ -33,6 +33,8 @@ export type State = {
   saving: "ok" | "failed";
   /** Set while the last step was the person deleting something: the page offers to undo it. */
   removed: string | null;
+  /** Goes up when another tab saved, so the chat starts from what that tab left. */
+  synced: number;
   /** Something was stored but could not be read. */
   unreadable: boolean;
 };
@@ -114,6 +116,7 @@ const loading: State = {
   changed: [],
   saving: "ok",
   removed: null,
+  synced: 0,
   unreadable: false,
 };
 
@@ -332,7 +335,7 @@ export function createStore(storage: () => Storage | null) {
     sync(raw: string | null) {
       const doc = raw === null ? null : parseDoc(raw);
       if (raw !== null && !doc) return;
-      state = { ...loading, status: doc ? "ready" : "empty", doc };
+      state = { ...loading, status: doc ? "ready" : "empty", doc, synced: state.synced + 1 };
       loaded = true;
       listeners.forEach((listener) => listener());
     },

@@ -1,6 +1,6 @@
 import mammoth from "mammoth";
 import { ImportError } from "./errors";
-import { listZip, readZipText, type ZipEntry } from "./zip";
+import { checkUnpackedSize, listZip, readZipText, type ZipEntry } from "./zip";
 
 /** A small file can unpack into gigabytes. No real CV has this much XML. */
 const MAX_XML_BYTES = 40 * 1024 * 1024;
@@ -9,10 +9,9 @@ export async function readDocx(bytes: Uint8Array): Promise<string> {
   const entries = listZip(bytes);
   if (!entries.some((e) => /^word\/document\d*\.xml$/.test(e.name))) throw new ImportError("unsupported");
   if (entries.some((e) => e.encrypted)) throw new ImportError("encrypted");
-  const xmlBytes = entries.filter((e) => /\.(xml|rels)$/.test(e.name)).reduce((sum, e) => sum + e.size, 0);
-  if (xmlBytes > MAX_XML_BYTES) throw new ImportError("too_large");
 
   try {
+    await checkUnpackedSize(bytes, entries.filter((e) => /\.(xml|rels)$/.test(e.name)), MAX_XML_BYTES);
     const arrayBuffer = bytes.slice().buffer;
     // The browser build reads `arrayBuffer`, the Node build (tests) reads `buffer`.
     const input = { arrayBuffer, buffer: arrayBuffer } as unknown as { arrayBuffer: ArrayBuffer };
@@ -24,6 +23,7 @@ export async function readDocx(bytes: Uint8Array): Promise<string> {
     const footers = await readParts(bytes, entries, /^word\/footer\d*\.xml$/);
     return [...headers, htmlToText(value), ...footers].join("\n\n");
   } catch (cause) {
+    if (cause instanceof ImportError) throw cause;
     throw new ImportError("corrupt", { cause });
   }
 }

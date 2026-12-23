@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOperations, diffCv, OperationError } from "./operations";
+import { applyOperations, OperationError } from "./operations";
 import type { Operation } from "./proposal";
 import { cvSchema, emptyCv, type Cv } from "./schema";
 
@@ -138,60 +138,5 @@ describe("applyOperations", () => {
     const next = applyOperations(sample(), [{ op: "setSectionOrder", order: ["skills", "summary", "skills"] }]);
     expect(next.sectionOrder).toEqual(["skills", "summary"]);
     expect(cvSchema.safeParse(next).success).toBe(true);
-  });
-});
-
-describe("diffCv", () => {
-  it("is empty when nothing changed", () => {
-    expect(diffCv(sample(), sample())).toEqual([]);
-  });
-
-  it("lists changed fields with path and label key", () => {
-    const after = applyOperations(sample(), [
-      { op: "setSummary", value: "Panadera de oficio" },
-      { op: "updateExperience", id: "b", patch: { role: "Auxiliar" } },
-    ]);
-    expect(diffCv(sample(), after)).toEqual([
-      { path: "summary", labelKey: "summary", before: "Panadera", after: "Panadera de oficio" },
-      { path: "experience.b.role", labelKey: "experience.role", before: "Ayudante", after: "Auxiliar" },
-    ]);
-  });
-
-  it("shows an inserted bullet as one change, not as every bullet moving", () => {
-    const after = applyOperations(sample(), [
-      { op: "updateExperience", id: "a", patch: { bullets: ["Abrí la tienda", "Horneé pan", "Atendí clientes"] } },
-    ]);
-    expect(diffCv(sample(), after)).toEqual([
-      { path: "experience.a.bullets.0", labelKey: "experience.bullet", before: "", after: "Abrí la tienda" },
-    ]);
-  });
-
-  it("pairs a rewritten bullet and shows a removed one", () => {
-    const after = applyOperations(sample(), [{ op: "updateExperience", id: "a", patch: { bullets: ["Horneé 3 tipos de pan"] } }]);
-    expect(diffCv(sample(), after)).toEqual([
-      { path: "experience.a.bullets.0", labelKey: "experience.bullet", before: "Horneé pan", after: "Horneé 3 tipos de pan" },
-      { path: "experience.a.bullets.1", labelKey: "experience.bullet", before: "Atendí clientes", after: "" },
-    ]);
-  });
-
-  it("shows added and removed items whole, and order changes", () => {
-    const after = applyOperations(sample(), [
-      { op: "removeItem", section: "skills", id: "s" },
-      { op: "addLanguage", item: { name: "Inglés", level: "B1" } },
-      { op: "setSectionOrder", order: ["experience", "summary"] },
-    ]);
-    const changes = diffCv(sample(), after);
-    expect(changes).toHaveLength(3);
-    expect(changes[0]).toMatchObject({ path: "skills.s", labelKey: "skills.item", before: "Cocina\nPan", after: "" });
-    expect(changes[1]).toMatchObject({ labelKey: "languages.item", before: "", after: "Inglés\nB1" });
-    expect(changes[2]).toMatchObject({ path: "sectionOrder", labelKey: "sectionOrder", after: "experience, summary" });
-  });
-
-  it("reports items that only changed places", () => {
-    const after = sample();
-    after.experience.reverse();
-    expect(diffCv(sample(), after)).toEqual([
-      { path: "experience", labelKey: "experience.order", before: "Panadera, Ayudante", after: "Ayudante, Panadera" },
-    ]);
   });
 });

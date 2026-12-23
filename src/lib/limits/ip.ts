@@ -14,6 +14,12 @@ export function parseViewerAddress(value: string | null): string | null {
   return isIP(ip) ? ip : null;
 }
 
+/** The /48 around an IPv6 address: someone with many /64 prefixes shares this one. Null for IPv4. */
+export function ipNetwork(ip: string): string | null {
+  const bucket = ipBucket(ip);
+  return bucket.endsWith("/64") ? `${bucket.split(":").slice(0, 3).join(":")}::/48` : null;
+}
+
 /** One person usually holds a whole IPv6 /64, so IPv6 addresses are grouped by that prefix. */
 export function ipBucket(ip: string): string {
   if (isIP(ip) !== 6) return ip;
