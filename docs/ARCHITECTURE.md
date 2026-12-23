@@ -8,13 +8,14 @@ The code says `cv` where the page says "resume".
 
 | Folder | What is there |
 |---|---|
-| `src/app` | Two pages (`/`, `/editor`) and three routes (`/api/chat`, `/api/import`, `/api/translate`) |
+| `src/app` | Two pages (`/`, `/editor`) and four routes (`/api/chat`, `/api/import`, `/api/translate`, and `/api/jobs`, which uses no AI) |
 | `src/app/styles` | CSS by area. `tokens.css` has the design variables; `responsive.css` loads last because it overrides the rest |
 | `src/components/home` | The front page: upload a file, start from scratch, see the example |
 | `src/components/editor` | The editor. `desk.tsx` joins the chat (`chat.tsx`) and the page (`sheet.tsx`) |
 | `src/lib/cv` | The resume (`schema.ts`), the operations a proposal can have (`proposal.ts`) and how they are applied (`operations.ts`) |
 | `src/lib/ai` | Server only: what the model receives and what is refused from its answers |
 | `src/lib/advice` | The three advice buttons: what they send, their cards, and the checks on quotes and on words of a job ad. Shared by browser and server |
+| `src/lib/jobs` | Finding openings: the sites we ask, the words taken from the resume and the ranking. No AI. See [JOBS.md](JOBS.md) |
 | `src/lib/verify` | Compares facts in the resume with their sources. No AI |
 | `src/lib/state` | Browser only: the saved document, the store with undo, and what the chat and proposal cards show |
 | `src/lib/import`, `src/lib/export` | Reading PDF and DOCX, and creating them, in the browser |
