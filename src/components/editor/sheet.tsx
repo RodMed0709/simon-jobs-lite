@@ -5,7 +5,7 @@ import type { Dictionary } from "@/i18n";
 import type { Flag } from "@/lib/cv/contracts";
 import { itemDestinations } from "@/lib/cv/destinations";
 import type { Cv, SectionRef } from "@/lib/cv/schema";
-import { hiddenSections, listOf } from "@/lib/cv/sections";
+import { hiddenSections } from "@/lib/cv/sections";
 import { getAt } from "@/lib/state/paths";
 import type { CvStyle } from "@/lib/export/styles";
 import { store } from "@/lib/state/store";
@@ -14,7 +14,7 @@ import { Icon } from "../icons";
 import { AddSection } from "./add-section";
 import { Block } from "./block";
 import { Editable, focusField } from "./editable";
-import { MoveTo } from "./move-to";
+import { focusMoved, MoveTo } from "./move-to";
 import { Moves } from "./moves";
 import { Questions } from "./questions";
 import { sectionNamer } from "./section-name";
@@ -68,8 +68,7 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, 
           onPick={(ref) => {
             if (!store.moveItemTo(id, ref as SectionRef)) return;
             setMoved(t.structure.movedTo(name, nameOf(ref)));
-            // Its old place is gone, and the focus with it.
-            requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-block="${CSS.escape(`${listOf(ref as SectionRef)}.${id}`)}"] .ask`)?.focus());
+            focusMoved(id);
           }}
         />
       </Moves>

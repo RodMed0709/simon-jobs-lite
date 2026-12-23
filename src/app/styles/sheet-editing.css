@@ -25,7 +25,7 @@
 .section.is-proposed > .section-head { box-shadow: -14px 0 0 var(--paper), -19px 0 0 var(--main); }
 .marker { position: absolute; bottom: calc(100% - 3px); right: 26px; z-index: 2; display: flex; align-items: flex-end; gap: 2px; pointer-events: none; }
 .marker .mascot { margin-bottom: 3px; animation: arrive var(--slow) ease-out; }
-.section-head > .marker { bottom: 1px; right: 152px; }
+.section-head > .marker { bottom: 1px; right: 204px; }
 @keyframes rise { from { translate: 0 100%; } }
 @keyframes arrive { from { translate: 0 -18px; opacity: 0; } }
 .tag { padding: 1px 8px; background: var(--main); color: var(--on-main); font: 700 13px/1.5 var(--body); white-space: nowrap; }

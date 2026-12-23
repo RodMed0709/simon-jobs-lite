@@ -4,7 +4,7 @@ import { bulletDestinations } from "@/lib/cv/destinations";
 import { store } from "@/lib/state/store";
 import { Icon } from "../icons";
 import { Editable, focusField } from "./editable";
-import { MoveTo } from "./move-to";
+import { focusMoved, MoveTo } from "./move-to";
 import { Moves } from "./moves";
 import type { SheetKit } from "./sheet-sections";
 
@@ -37,7 +37,9 @@ export function Bullets({ cv, base, id, bullets, kit, children }: { cv: Cv; base
                     title={t.structure.moveTo}
                     places={places}
                     onPick={(key) => {
-                      if (store.moveBulletTo(id, bullet, key)) announce(t.structure.movedTo(name, places.find((place) => place.key === key)!.name));
+                      if (!store.moveBulletTo(id, bullet, key)) return;
+                      announce(t.structure.movedTo(name, places.find((place) => place.key === key)!.name));
+                      focusMoved(key);
                     }}
                   />
                 ) : null}

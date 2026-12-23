@@ -3,6 +3,14 @@ import { Icon } from "../icons";
 
 type Place = { key: string; name: string };
 
+/** After a move the old place is gone, and the focus with it: it follows to the item, or to the section that got it. */
+export function focusMoved(id: string) {
+  requestAnimationFrame(() => {
+    const name = CSS.escape(id);
+    document.querySelector<HTMLElement>(`[data-block$=".${name}"] .ask, [data-section="${name}"] .grip`)?.focus();
+  });
+}
+
 /** A button with the list of places something can go to. Nothing shows when there is none. */
 export function MoveTo({ label, title, places, onPick }: { label: string; title: string; places: Place[]; onPick: (key: string) => void }) {
   const [open, setOpen] = useState(false);

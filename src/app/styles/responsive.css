@@ -31,7 +31,7 @@
   .accents button { width: 44px; }
   .tool, .erase, .block-tools button { min-width: 44px; min-height: 44px; }
   .grip { width: 44px; height: 44px; }
-  .section-head .h2 { flex: 1; min-width: 0; }
+  .section-head .h2 { flex: 1 1 40%; min-width: 0; }
   .quiet { opacity: 1; }
   .block-tools .move-menu button, .moves .move-menu button { min-height: 44px; }
   .bullets .move-menu { right: 0; left: auto; }
@@ -89,7 +89,7 @@
   .grip { left: -12px; }
   /* The label goes on its own row: next to the title it would cover it, or the arrows */
   .section-head:has(> .marker) { flex-wrap: wrap; }
-  .section-head:has(> .marker) .h2 { flex: 1; }
+  .section-head:has(> .marker) .h2 { flex: 1 1 40%; }
   .section-head > .marker { position: static; order: -1; width: 100%; justify-content: flex-end; }
   .section-head:has(> .marker) .grip { top: auto; bottom: 0; translate: none; }
   .section-body > .block:has(> .marker) { margin-top: 24px; }
@@ -97,7 +97,7 @@
   .block-tools, .sheet > .block > .block-tools, .sheet-color > .block > .block-tools { position: static; display: flex; justify-content: flex-end; opacity: 1; }
   .block-tools .ask { position: absolute; top: 0; right: -4px; }
   .field textarea, .field-copy { padding-block: 10px; }
-  .field { min-height: 44px; }
+  .field { min-width: 44px; min-height: 44px; }
   .bullets li::before { top: 10px; }
   /* Titles wrap here: leave the pencil a place of his own above the block */
   .section-body > .block:has(> .marker .mascot) { margin-top: 48px; }
