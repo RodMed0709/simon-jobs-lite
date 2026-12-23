@@ -12,6 +12,14 @@ Update your resume (CV) by chatting. Tell the pencil what changed at work, read 
 
 It is for people whose resume is out of date and who find it hard to write about their own work. The page and the resume work in Spanish and English.
 
+## Try it in 2 minutes
+
+1. Open https://simonjobslite.com and choose **Try it with a sample resume**. No file and no account.
+2. The first card shows a version the page stopped, because it said "raised sales by 25%" and nobody gave that figure. The sample's talk is written by us; the check that finds the figure is the real one. Accept the good proposal below it.
+3. Write "put skills before experience" or "add a Volunteering section". From here on the AI answers.
+4. Choose **Match a job post** and paste any ad. What you don't have is never written as if you did.
+5. Open **Download resume**, then **See what changed**: each change next to the words of yours it came from.
+
 ## Online with one command: AWS Amplify Gen 3
 
 ![A terminal runs aws amplifygen3 deploy and the site is online 42 seconds later](docs/amplify-deploy.gif)
@@ -56,7 +64,17 @@ Language models like to improve a resume by adding to it. Here the model cannot 
 4. **Nothing goes missing in silence.** Lines of the uploaded file that did not fit in the resume are listed so the person can add them ([`omitted.ts`](src/lib/state/omitted.ts)).
 5. **The person decides.** Accepting applies every operation or none ([`operations.ts`](src/lib/cv/operations.ts)), and there is undo. A fact without a source stays marked on the page until someone confirms or removes it, and the app warns again before the download.
 
-Steps 2 to 4 use no AI, so they give the same answer every time and can be tested.
+Steps 2 to 4 use no AI, so they give the same answer every time and can be tested. When a first version is refused over a fact, the card says what it was and why.
+
+How often does it work? 60 real requests on 23 December 2026, in Spanish and English, with resumes full of words that are easy to lose:
+
+| | |
+|---|---|
+| The model changed the meaning | 17 of 60 |
+| Stopped by the code | 16 |
+| Reached the person | 1: "over 5 years of retail experience", which nobody said. Refused since then |
+
+Details, false alarms and the other tests are in [`evals/`](evals/README.md).
 
 ## Advice
 

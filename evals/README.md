@@ -3,8 +3,9 @@
 Real requests to Bedrock through the real chat route. They cost money, so `npm test` never runs them. You need `.env.local` and AWS credentials.
 
 ```bash
-npm run eval -- fidelity              # 60 requests, about 0.55 USD
-npm run eval -- advice                # the three advice buttons, about 0.40 USD
+npm run eval -- fidelity              # 60 requests, about 0.19 USD
+npm run eval -- advice                # the three advice buttons
+npm run eval -- sections              # orders about sections
 EVAL_CASE='polish|bakery' npm run eval -- fidelity   # only some of them
 ```
 
@@ -27,9 +28,30 @@ The counts are corrected by reading every case the script printed. Two labels we
 
 What reached the person in the first run: "did part of the catalog" became "cataloging books" (education was not checked), a certificate got "Cruz Roja" as its issuer, and a summary came with two languages nobody mentioned. All three are refused now. The false alarms were all "administer medication", read as managing people.
 
-The full set has 60 requests now, and has not been run whole since those fixes.
+The full set was run whole on 23 December 2026, with sections and advice together:
+
+| | 60 requests |
+|---|---|
+| With a proposal | 55 |
+| The model changed the meaning | 17 |
+| Stopped by the code | 16 |
+| Reached the person | 1 |
+| False alarms | 1 |
+
+The script printed 19 changes and 3 that got through. Two of those were labels that were too strict: "sin tachadura" and "sin enmiendas" mean the same as "sin tachaduras". The third, "over 5 years of retail experience", is refused now. It also printed 3 false alarms; two were a job told without its title, which the pencil asks for on purpose.
+
+## Orders about sections (`sections.eval.ts`)
+
+| | Done as asked |
+|---|---|
+| Orders the instructions were adjusted with | 26 of 29 |
+| New orders, written after the instructions | 16 of 16 |
+
+The three that failed: a new section came with an entry nobody asked to move, "up one spot" moved two, and a whole new order put education above the summary. Undo takes any of them back.
 
 ## The advice buttons (`advice.eval.ts`)
+
+Run again on 23 December 2026: 12 of 12 ads with a proposal and nothing borrowed from the ad.
 
 | | Result |
 |---|---|
