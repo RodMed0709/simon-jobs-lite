@@ -5,14 +5,15 @@ import { ipBucket, ipNetwork, parseViewerAddress, VIEWER_ADDRESS_HEADER } from "
 import { costOf, highestCost, usd, type Usage } from "./cost";
 import { DynamoLimitStore, MemoryLimitStore, type LimitStore } from "./store";
 
-export type LimitKind = "chat" | "import" | "translate";
+/** "jobs" asks job sites and not the AI: it is counted, but takes no money. */
+export type LimitKind = "chat" | "import" | "translate" | "jobs";
 export type LimitResult =
   /** Call `settle` with what the model really used, to give back the rest of the money set aside. */
   | { ok: true; settle: (usage: Usage[]) => Promise<void> }
   | { ok: false; error: Extract<ApiError, "limit_ip" | "limit_global" | "model_error">; status: 429 | 503 };
 
-export const IP_LIMITS: Record<LimitKind, number> = { chat: 400, import: 30, translate: 30 };
-export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 7000, import: 1500, translate: 1500 };
+export const IP_LIMITS: Record<LimitKind, number> = { chat: 400, import: 30, translate: 30, jobs: 100 };
+export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 7000, import: 1500, translate: 1500, jobs: 3000 };
 
 /** Dollars of AI a day: for the whole site, and for one address so nobody can use up everyone's. */
 export const DAILY_BUDGET_USD = 15;
@@ -22,11 +23,13 @@ const GLOBAL_VARIABLES: Record<LimitKind, string> = {
   chat: "LIMIT_GLOBAL_CHAT",
   import: "LIMIT_GLOBAL_IMPORT",
   translate: "LIMIT_GLOBAL_TRANSLATE",
+  jobs: "LIMIT_GLOBAL_JOBS",
 };
 const IP_VARIABLES: Record<LimitKind, string> = {
   chat: "LIMIT_IP_CHAT",
   import: "LIMIT_IP_IMPORT",
   translate: "LIMIT_IP_TRANSLATE",
+  jobs: "LIMIT_IP_JOBS",
 };
 /** A home or an office may share an IPv6 /48, so it gets a few times what one address does. */
 const NETWORK_FACTOR = 3;
@@ -134,6 +137,8 @@ export async function checkLimit(
     if (!(await store.increment(`global#${kind}#${day}`, max, expiresAt))) {
       return { ok: false, error: "limit_global", status: 429 };
     }
+
+    if (kind === "jobs") return { ok: true, settle: async () => {} };
 
     const cost = highestCost(kind, body);
     const ipSpent = `ip#usd#${day}#${hash(ipBucket(ip))}`;

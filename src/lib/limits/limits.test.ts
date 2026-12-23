@@ -112,6 +112,17 @@ describe("checkLimit", () => {
     expect(await checkLimit(request(), "chat", {}, { store })).toEqual(denied);
   });
 
+  it("counts job searches without touching the money for the AI", async () => {
+    vi.stubEnv("LIMIT_IP_JOBS", "2");
+    const keys: string[] = [];
+    const memory = new MemoryLimitStore();
+    const store = { increment: (key: string, ...rest: [number, number, number?]) => (keys.push(key), memory.increment(key, ...rest)) };
+    const ask = () => checkLimit(request(), "jobs", {}, { store });
+    expect([(await ask()).ok, (await ask()).ok]).toEqual([true, true]);
+    expect(await ask()).toMatchObject({ ok: false, error: "limit_ip" });
+    expect(keys.filter((key) => key.includes("usd"))).toEqual([]);
+  });
+
   it("works in development without any setting", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("LIMITS_SECRET", "");
