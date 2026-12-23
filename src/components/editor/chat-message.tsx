@@ -2,6 +2,7 @@ import type { Dictionary } from "@/i18n";
 import { isEmptyAnswer, isCard, isPending, isProposal, isShown, visibleParts, type ChatMessage } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
 import { touchedBlocks } from "@/lib/state/preview";
+import { whyStopped } from "@/lib/state/stopped";
 import { Pencil } from "../brand/pencil";
 import { AdviceCard, type CardActions } from "./advice-cards";
 import { Prose } from "./prose";
@@ -56,6 +57,7 @@ export function Message({ message, isLast, doc, t, chat, disabled, cheering, onO
             <ProposalCard
               key={part.toolCallId}
               part={part}
+              stopped={isPending(part) ? whyStopped(message, part.toolCallId, doc.cv, doc.sources) : null}
               undone={doc.undone.includes(part.toolCallId)}
               cv={doc.cv}
               sources={doc.sources}

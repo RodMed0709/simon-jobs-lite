@@ -8,9 +8,11 @@ type Props = {
   disabled: boolean;
   onToggle: () => void;
   onPick: (ext: "pdf" | "docx") => void;
+  /** Missing while there is nothing to tell. */
+  onReceipt?: () => void;
 };
 
-export function DownloadMenu({ t, open, disabled, onToggle, onPick }: Props) {
+export function DownloadMenu({ t, open, disabled, onToggle, onPick, onReceipt }: Props) {
   const button = useRef<HTMLButtonElement>(null);
 
   /** The menu is about to go away with the focus in it. */
@@ -43,6 +45,7 @@ export function DownloadMenu({ t, open, disabled, onToggle, onPick }: Props) {
         <div id="downloads" className="download-menu" role="group" aria-label={t.sheet.download}>
           <button type="button" className="btn btn-plain" autoFocus onClick={() => pick("pdf")}>{t.sheet.pdf}</button>
           <button type="button" className="btn btn-plain" onClick={() => pick("docx")}>{t.sheet.word}</button>
+          {onReceipt ? <button type="button" className="link" onClick={onReceipt}>{t.receipt.open}</button> : null}
         </div>
       ) : null}
     </div>

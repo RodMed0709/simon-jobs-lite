@@ -1,5 +1,6 @@
 /** The made-up CV and talk behind "See an example". Opening it does not call the AI. */
 
+import type { Proposal } from "../cv/proposal";
 import type { Cv, Lang } from "../cv/schema";
 import { SAMPLE_CALL, type ChatMessage } from "./chat";
 import { newDoc, type Doc } from "./doc";
@@ -129,29 +130,43 @@ function fileText(cv: Cv): string {
 const talk = {
   es: {
     said: "Me ascendieron a subgerenta en marzo de 2026. Ahora tengo a mi cargo a 14 personas y hago los pedidos a proveedores.",
-    reply: "Felicidades, Ana. Lo puse como un puesto aparte para que se note el ascenso.",
     reason: "Agrego tu puesto de subgerenta y cierro el anterior en marzo de 2026.",
     role: "Subgerenta",
     month: "Marzo 2026",
     now: "Actual",
     bullets: ["Tengo a mi cargo a 14 personas.", "Hago los pedidos a proveedores."],
+    invented: ["Tengo a mi cargo a 14 personas y aumenté 25% las ventas.", "Hago los pedidos a proveedores."],
   },
   en: {
     said: "I got promoted to assistant manager in March 2026. I'm now in charge of 14 people and I place the supplier orders.",
-    reply: "Congratulations, Anna. I made it a separate job so the promotion stands out.",
     reason: "I add your assistant manager job and close the previous one in March 2026.",
     role: "Assistant Manager",
     month: "March 2026",
     now: "Present",
     bullets: ["In charge of 14 people.", "Place the supplier orders."],
+    invented: ["In charge of 14 people and raised sales by 25%.", "Place the supplier orders."],
   },
 };
 
-/** Works without the AI: the proposal is already waiting for an answer. */
+/**
+ * Works without the AI: the proposal is already waiting for an answer. Before it goes one with a made-up figure,
+ * written by us too, so the page has something to stop. The check that finds it is the real one.
+ */
 export function sampleDoc(lang: Lang): Doc {
   const cv = cvs[lang];
   const t = talk[lang];
   const job = cv.experience[0];
+  const promotion = (bullets: string[]): Proposal => ({
+    reason: t.reason,
+    operations: [
+      {
+        op: "addExperience",
+        index: 0,
+        item: { role: t.role, company: job.company, location: job.location, start: t.month, end: t.now, bullets },
+      },
+      { op: "updateExperience", id: job.id, patch: { end: t.month } },
+    ],
+  });
   const messages: ChatMessage[] = [
     { id: "sample-1", role: "user", parts: [{ type: "text", text: t.said }] },
     {
@@ -159,23 +174,9 @@ export function sampleDoc(lang: Lang): Doc {
       role: "assistant",
       parts: [
         { type: "step-start" },
-        { type: "text", text: t.reply },
-        {
-          type: "tool-proposeChanges",
-          toolCallId: `${SAMPLE_CALL}promotion`,
-          state: "input-available",
-          input: {
-            reason: t.reason,
-            operations: [
-              {
-                op: "addExperience",
-                index: 0,
-                item: { role: t.role, company: job.company, location: job.location, start: t.month, end: t.now, bullets: t.bullets },
-              },
-              { op: "updateExperience", id: job.id, patch: { end: t.month } },
-            ],
-          },
-        },
+        { type: "tool-proposeChanges", toolCallId: `${SAMPLE_CALL}invented`, state: "output-error", input: promotion(t.invented), errorText: "" },
+        { type: "step-start" },
+        { type: "tool-proposeChanges", toolCallId: `${SAMPLE_CALL}promotion`, state: "input-available", input: promotion(t.bullets) },
       ],
     },
   ];

@@ -182,6 +182,22 @@ export const es = {
     empty: "vacío",
   },
 
+  stopped: {
+    title: "La página frenó una primera versión",
+    wrote: (line: string) => `La IA había escrito: “${line}”`,
+    unsupported: (value: string) => `Pero “${value}” no viene en tu archivo ni en lo que escribiste.`,
+    claim: (value: string) => `Pero “${value}” dice más de lo que tú contaste.`,
+    lost: (value: string) => `La IA había quitado “${value}”, que ya estaba en tu CV.`,
+  },
+
+  receipt: {
+    open: "Ver qué cambió",
+    title: "Qué cambió y de dónde salió",
+    from: (words: string) => `Porque escribiste: “${words}”`,
+    toCheck: (n: number) => (n === 1 ? "Queda 1 dato por revisar en la hoja." : `Quedan ${n} datos por revisar en la hoja.`),
+    allBacked: "Las cifras, fechas y nombres que la página revisa vienen de tu archivo, de lo que escribiste o de lo que confirmaste.",
+  },
+
   sheet: {
     label: "Tu CV",
     help: "Toca cualquier texto para cambiarlo, o toca al lápiz junto a un bloque para preguntarle por él.",

@@ -31,3 +31,9 @@ describe("proposal checks", () => {
     expect(repairProposal("{", emptyCv("es"), "")).toBeNull();
   });
 });
+
+it("does not count years of experience on its own", () => {
+  const gap = (value: string, said = "") => proposalGap({ reason: "x", operations: [{ op: "setSummary", value }] }, sampleCv(), said);
+  expect(gap("Supervisora con más de 17 años de experiencia.")).toMatch("17 años");
+  expect(gap("Supervisora con 17 años de experiencia.", "Llevo 17 años en tiendas")).toBeNull();
+});

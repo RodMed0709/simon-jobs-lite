@@ -165,7 +165,7 @@ describe("facts without backing", () => {
   it.each(["es", "en"] as const)("the sample asks about exactly one figure and its proposal applies (%s)", (lang) => {
     const doc = sampleDoc(lang);
     expect(findUnsupported(doc.cv, doc.sources).map((f) => f.value)).toEqual(["30%"]);
-    const call = doc.messages[1].parts.find((part) => part.type === "tool-proposeChanges");
+    const call = doc.messages[1].parts.findLast((part) => part.type === "tool-proposeChanges");
     if (call?.type !== "tool-proposeChanges" || call.state !== "input-available") throw new Error("no proposal");
     const after = applyOperations(doc.cv, call.input.operations);
     expect(after.experience).toHaveLength(3);

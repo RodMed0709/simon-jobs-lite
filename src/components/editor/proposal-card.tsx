@@ -6,6 +6,7 @@ import type { Cv } from "@/lib/cv/schema";
 import type { ProposalPart } from "@/lib/state/chat";
 import { describe, type Change, type ChangeGroup, type Piece } from "@/lib/state/preview";
 import { review } from "@/lib/state/review";
+import type { Stopped } from "@/lib/state/stopped";
 import { Icon } from "../icons";
 import { sectionNamer } from "./section-name";
 
@@ -17,6 +18,7 @@ type Props = {
   disabled: boolean;
   stale: boolean;
   undone: boolean;
+  stopped: Stopped | null;
   onAccept: () => void;
   onReject: () => void;
   onSee: () => void;
@@ -24,7 +26,7 @@ type Props = {
   onShorter: () => void;
 };
 
-export function ProposalCard({ part, cv, sources, t, disabled, stale, undone, onAccept, onReject, onSee, onAnother, onShorter }: Props) {
+export function ProposalCard({ part, cv, sources, t, disabled, stale, undone, stopped, onAccept, onReject, onSee, onAnother, onShorter }: Props) {
   const parsed = proposalSchema.safeParse(part.input);
 
   if (part.state === "input-streaming") return <p className="slip slip-draft">{t.chat.preparing}…</p>;
@@ -52,6 +54,13 @@ export function ProposalCard({ part, cv, sources, t, disabled, stale, undone, on
   const groups = describe(cv, operations, sectionNamer(t));
   return (
     <div className="slip" data-proposal={part.toolCallId} role="group" aria-label={t.proposal.title}>
+      {stopped ? (
+        <div className="stopped">
+          <p className="stopped-title"><Icon name="lock" size={18} /> <strong>{t.stopped.title}</strong></p>
+          {stopped.line ? <p>{t.stopped.wrote(stopped.line)}</p> : null}
+          <p>{t.stopped[stopped.kind](stopped.value)}</p>
+        </div>
+      ) : null}
       <p className="slip-title">{t.proposal.title}</p>
       <p className="slip-reason">{reason}</p>
       {groups.map((group, i) => (

@@ -27,7 +27,7 @@ it("drops a place said twice and steps that change nothing", () => {
 });
 
 it("keeps last what was asked to go last, whatever is added after it", () => {
-  const steps = [{ op: "addSection", title: "Publicaciones", position: "last" }, { op: "addSection", title: "Intereses", after: "Publicaciones" }];
+  const steps = [{ op: "addSection", title: "Publicaciones", entries: [], position: "last" }, { op: "addSection", title: "Intereses", entries: [], after: "Publicaciones" }];
   expect(proposalGap({ reason: "", operations: steps as never }, cv, "")).toMatch("last");
   const after = applyOperations(cv, repaired(...steps));
   expect(after.custom.map(({ id }) => `custom.${id}`).reverse()).toEqual(after.sectionOrder.slice(-2));

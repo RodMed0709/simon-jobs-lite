@@ -183,6 +183,22 @@ export const en: Dictionary = {
     empty: "empty",
   },
 
+  stopped: {
+    title: "The page stopped a first version",
+    wrote: (line) => `The AI had written: “${line}”`,
+    unsupported: (value) => `But “${value}” isn't in your file or in anything you wrote.`,
+    claim: (value) => `But “${value}” says more than you told it.`,
+    lost: (value) => `The AI had dropped “${value}”, which was already on your resume.`,
+  },
+
+  receipt: {
+    open: "See what changed",
+    title: "What changed and where it came from",
+    from: (words) => `Because you wrote: “${words}”`,
+    toCheck: (n) => (n === 1 ? "There is 1 detail left to check on the page." : `There are ${n} details left to check on the page.`),
+    allBacked: "The figures, dates and names the page checks come from your file, from what you wrote or from what you confirmed.",
+  },
+
   sheet: {
     label: "Your resume",
     help: "Click any text to change it, or click the pencil next to a block to ask about it.",

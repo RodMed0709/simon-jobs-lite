@@ -24,7 +24,7 @@ describe("review", () => {
 });
 
 test("only the good proposal stays after a refused one", () => {
-  const good = messages.flatMap((m) => m.parts).find((part) => part.type === "tool-proposeChanges")!;
+  const good = messages.flatMap((m) => m.parts).findLast((part) => part.type === "tool-proposeChanges")!;
   const bad = { ...good, toolCallId: "bad", state: "output-error", errorText: "no" };
   const answer = (parts: unknown[]) => ({ id: "a", role: "assistant", parts }) as ChatMessage;
   const text = (value: string) => ({ type: "text", text: value });
@@ -32,7 +32,7 @@ test("only the good proposal stays after a refused one", () => {
   expect(visibleParts(answer([text("one"), bad, text("Let me")]), true)).toEqual([]);
   expect(visibleParts(answer([text("one"), bad, text("Since when?")]))).toEqual([text("Since when?")]);
   expect(visibleParts(answer([text("one"), good]))).toHaveLength(2);
-  const closed = settle(messages, good.toolCallId, "rejected").flatMap((m) => m.parts).find((part) => part.type === "tool-proposeChanges");
+  const closed = settle(messages, good.toolCallId, "rejected").flatMap((m) => m.parts).findLast((part) => part.type === "tool-proposeChanges");
   expect(closed).toMatchObject({ state: "output-available", output: { decision: "rejected" } });
 });
 

@@ -3,12 +3,14 @@ import type { Flag } from "@/lib/cv/contracts";
 import { pendingProposals } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
 import { touchedBlocks } from "@/lib/state/preview";
+import { receipt } from "@/lib/state/receipt";
 import { store } from "@/lib/state/store";
 import { findUnsupported } from "@/lib/verify";
 import { Pencil } from "../brand/pencil";
 import { useDoc, useUi } from "../hooks";
 import { Chat, type ChatHandle } from "./chat";
 import { Progress } from "./progress";
+import { Receipt } from "./receipt";
 import { Sheet } from "./sheet";
 import { TabBar, type Tab } from "./tab-bar";
 import { Toolbar, type Panel } from "./toolbar";
@@ -32,6 +34,9 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
   /** When the last file was downloaded, while the notice about it is up. */
   const [downloaded, setDownloaded] = useState<number | null>(null);
 
+  const [showingReceipt, setShowingReceipt] = useState(false);
+  const changes = useMemo(() => receipt(doc.messages, doc.undone), [doc.messages, doc.undone]);
+
   const flags = useMemo<Flag[]>(() => findUnsupported(doc.cv, doc.sources), [doc.cv, doc.sources]);
   const proposed = useMemo(
     () => pendingProposals(doc.messages).flatMap((part) => touchedBlocks(doc.cv, part.input.operations)),
@@ -53,7 +58,7 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
 
   useEffect(() => {
     if (!downloaded) return;
-    const timer = setTimeout(() => setDownloaded(null), 5000);
+    const timer = setTimeout(() => setDownloaded(null), 9000);
     return () => clearTimeout(timer);
   }, [downloaded]);
 
@@ -117,6 +122,7 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
             setTranslating={setTranslating}
             showFlags={showFlags}
             onDownloaded={() => setDownloaded(Date.now())}
+            onReceipt={changes.length > 0 ? () => setShowingReceipt(true) : undefined}
             panel={panel}
             setPanel={(next) => {
               // On a phone its notices and questions are on the CV tab.
@@ -160,9 +166,11 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
           <p className="toast" key={downloaded}>
             <Pencil size={40} pose="cheer" />
             {t.sheet.downloaded}
+            {changes.length > 0 ? <button type="button" className="link" onClick={() => setShowingReceipt(true)}>{t.receipt.open}</button> : null}
           </p>
         ) : null}
       </div>
+      {showingReceipt ? <Receipt lines={changes} toCheck={flags.length} t={t} onClose={() => setShowingReceipt(false)} /> : null}
       <TabBar
         t={t}
         tab={tab}

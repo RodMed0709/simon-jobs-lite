@@ -71,6 +71,11 @@ function budgetFrom(variable: string, fallback: number): number | null {
   return /^\d{1,5}(\.\d{1,2})?$/.test(value) ? usd(Number(value)) : null;
 }
 
+/** Without a table and a secret, production answers no request. */
+export function limitsReady(production = process.env.NODE_ENV === "production"): boolean {
+  return defaultStore(production) !== null && hashSecret(production) !== null;
+}
+
 const dayFormat = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Mexico_City",
   year: "numeric",

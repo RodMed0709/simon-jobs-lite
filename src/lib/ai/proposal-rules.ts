@@ -107,6 +107,8 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
         }
       }
     }
+    const years = operation.op === "setSummary" ? operation.value.match(/(\d+)\s*\+?\s*(?:años|years)/i) : null;
+    if (years && !isKnown(years[1])) return `Nobody said "${years[0]}". Do not count years of experience: leave the figure out.`;
     const content = "item" in operation ? operation.item : "patch" in operation ? operation.patch : null;
     const before = operation.op === "updateExperience" ? (cv.experience.find(({ id }) => id === operation.id)?.bullets ?? []) : [];
     const verb =

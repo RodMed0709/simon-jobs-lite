@@ -12,6 +12,10 @@
 .slip del { color: var(--removed); text-decoration-color: var(--peach); }
 .slip ins { background: var(--marker); text-decoration: none; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0 2px; }
 .slip em { color: var(--ink-soft); }
+.stopped { margin: 0 0 14px; padding: 10px 12px; background: var(--peach-soft); border-left: 4px solid var(--peach); font-size: 15px; }
+.stopped p + p { margin-top: 3px; }
+.stopped-title { display: flex; align-items: center; gap: 6px; }
+.stopped-title svg { flex: none; }
 .slip-title { font: 700 18px/1.2 var(--display); }
 .slip .slip-reason { margin-top: 4px; }
 .slip-group { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--edge-soft); }

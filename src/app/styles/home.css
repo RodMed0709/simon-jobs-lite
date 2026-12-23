@@ -92,3 +92,10 @@
 @media (min-width: 961px) {
   .hero { align-items: center; }
 }
+/* On a short laptop screen every way in fits without scrolling */
+@media (min-width: 961px) and (max-height: 860px) {
+  .hero { padding-block: 16px 36px; }
+  .drop { min-height: 290px; padding-top: 40px; }
+  .drop-lines { display: none; }
+  .other-ways { margin-top: 32px; }
+}

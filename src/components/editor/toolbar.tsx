@@ -21,6 +21,7 @@ type Props = {
   setTranslating: (value: boolean) => void;
   showFlags: () => void;
   onDownloaded: () => void;
+  onReceipt?: () => void;
   /** On a phone these open from the bottom bar and rise over it. */
   panel: Panel;
   setPanel: (panel: Panel) => void;
@@ -29,7 +30,7 @@ type Props = {
 };
 export type Panel = "style" | "download" | null;
 
-export function Toolbar({ doc, state, t, flags, translating, setTranslating, showFlags, onDownloaded, panel, setPanel, slot }: Props) {
+export function Toolbar({ doc, state, t, flags, translating, setTranslating, showFlags, onDownloaded, onReceipt, panel, setPanel, slot }: Props) {
   const { notice, dismissNotice, preparing, translate, download } = useCvFiles(doc, t, setTranslating, onDownloaded);
   const [asking, setAsking] = useState<"pdf" | "docx" | null>(null);
 
@@ -76,6 +77,10 @@ export function Toolbar({ doc, state, t, flags, translating, setTranslating, sho
               disabled={preparing || translating}
               onToggle={() => setPanel(panel === "download" ? null : "download")}
               onPick={ask}
+              onReceipt={onReceipt && (() => {
+                setPanel(null);
+                onReceipt();
+              })}
             />,
             slot,
           )
