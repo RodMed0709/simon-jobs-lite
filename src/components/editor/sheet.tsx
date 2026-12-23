@@ -12,6 +12,7 @@ import type { CvStyle } from "@/lib/export/styles";
 import { store } from "@/lib/state/store";
 import type { Pose } from "../brand/pencil";
 import { Icon } from "../icons";
+import { AddButton } from "./add-button";
 import { AddSection } from "./add-section";
 import { Block } from "./block";
 import { DragGrip } from "./drag-grip";
@@ -23,6 +24,8 @@ import { Questions } from "./questions";
 import { sectionNamer } from "./section-name";
 import { SheetSection } from "./sheet-section";
 import type { SheetKit } from "./sheet-sections";
+import type { ShineKit } from "./shine";
+import { useActive } from "./use-active";
 import { useDrag } from "./use-drag";
 import { useSectionOrder } from "./use-section-order";
 
@@ -39,6 +42,8 @@ type Props = {
   before: Cv | null;
   /** Where the pencil stands on the page and what he is doing there. */
   helper: { block: string; pose: Pose } | null;
+  /** Writing a line well, on the line itself. */
+  shine: ShineKit;
   onAsk: (block: string, name: string) => void;
   onPolish: (block: string, name: string, text?: string) => void;
 };
@@ -47,11 +52,12 @@ type Props = {
 const MARKER_STAYS = 4000;
 
 /** The CV on screen, where every text is also a field. The exported files have their own layout in lib/export. */
-export function Sheet({ cv, style, accent, t, flags, proposed, changed, before, helper, onAsk, onPolish }: Props) {
+export function Sheet({ cv, style, accent, t, flags, proposed, changed, before, helper, shine, onAsk, onPolish }: Props) {
   /** The last move, for screen readers. */
   const [moved, setMoved] = useState("");
   const { list, dragged, slot, grip, move, offset } = useSectionOrder(cv, t, setMoved);
   const page = useRef<HTMLElement>(null);
+  const { active, leaveLine, follow } = useActive();
   const { start, held, line, label } = useDrag(page, t, setMoved);
 
   const marks = useMemo(() => (before ? changedTexts(before, cv) : {}), [before, cv]);
@@ -114,7 +120,7 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, before, 
   );
   /** For a block with nothing written yet: its section, "custom.<id>" or a fixed one. */
   const blockName = (key: string) => nameOf(key.replace(/\.(?:entries\.)?[^.]+$/, ""));
-  const block = (key: string, children: ReactNode, name?: string) => (
+  const block = (key: string, children: ReactNode, name?: string, actions?: ReactNode) => (
     <Block
       key={key}
       id={key}
@@ -124,6 +130,9 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, before, 
       name={name || blockName(key)}
       pose={helper?.block === key ? helper.pose : null}
       held={held?.line === undefined && held !== null && key.endsWith(`.${held.id}`)}
+      active={active.block === key}
+      line={active.block === key && active.line !== null ? active.at : null}
+      actions={actions}
       grip={itemGrip(key, name || blockName(key))}
       onAsk={onAsk}
       onPolish={onPolish}
@@ -133,13 +142,14 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, before, 
     </Block>
   );
   const notes = (...paths: string[]) => <Questions flags={paths.flatMap(at)} t={t} />;
-  const kit: SheetKit = { t, at, field, block, notes, nameOf, announce: setMoved, onPolish, onGrab: start, held };
+  const kit: SheetKit = { t, at, field, block, notes, nameOf, announce: setMoved, onPolish, onGrab: start, held, active, leaveLine, shine };
   const { person } = cv;
   const hidden = hiddenSections(cv);
 
   return (
     <JustChanged value={marks}>
-    <article ref={page} className={`paper sheet sheet-${style} ${held ? "is-moving" : ""}`} style={{ "--accent": accent } as CSSProperties} aria-label={t.sheet.label}>
+    <div className="page">
+    <article ref={page} {...follow} className={`paper sheet sheet-${style} ${held ? "is-moving" : ""}`} style={{ "--accent": accent } as CSSProperties} aria-label={t.sheet.label}>
       {block(
         "person",
         <header className="sheet-head">
@@ -153,22 +163,20 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, before, 
             {person.links.map((link, i) => (
               <Editable key={i} path={`person.links.${i}`} value={link} label={t.fields.links} max={200} listItem flags={at(`person.links.${i}`)} />
             ))}
-            {person.links.length < 6 ? (
-              <button
-                type="button"
-                className="add add-small"
-                onClick={() => {
-                  const last = person.links.length;
-                  if (store.addLine("person.links", last - 1)) focusField(`person.links.${last}`);
-                }}
-              >
-                <Icon name="plus" size={14} />
-                {t.sheet.addLink}
-              </button>
-            ) : null}
           </div>
           {notes("person")}
         </header>,
+        undefined,
+        person.links.length < 6 ? (
+          <AddButton
+            onClick={() => {
+              const last = store.linesAt("person.links");
+              if (store.addLine("person.links", last - 1)) focusField(`person.links.${last}`);
+            }}
+          >
+            {t.sheet.addLink}
+          </AddButton>
+        ) : null,
       )}
 
       <div ref={list} className={`sections ${dragged ? "is-sorting" : ""}`}>
@@ -192,22 +200,24 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, before, 
       </div>
       <p id="grip-hint" hidden>{t.sheet.moveHint}</p>
       <p className="sr" role="status">{moved}</p>
-
+      {line ? <span className="drop-line" style={line} aria-hidden="true" /> : null}
+      {held ? <span ref={label} className="drag-name" aria-hidden="true">{held.name}</span> : null}
+    </article>
+    <div className="page-end">
+      <AddSection cv={cv} t={t} />
       {hidden.length > 0 ? (
-        <p className="hidden-sections">
-          {t.sheet.bring}
+        <div className="hidden-sections" role="group" aria-label={t.sheet.bring}>
+          <span aria-hidden="true">{t.sheet.bring}</span>
           {hidden.map((key) => (
-            <button key={key} type="button" className="add add-small" onClick={() => store.showSection(key)}>
+            <button key={key} type="button" className="quiet" onClick={() => store.showSection(key)}>
               <Icon name="plus" size={14} />
               {nameOf(key)}
             </button>
           ))}
-        </p>
+        </div>
       ) : null}
-      <AddSection cv={cv} t={t} />
-      {line ? <span className="drop-line" style={line} aria-hidden="true" /> : null}
-      {held ? <span ref={label} className="drag-name" aria-hidden="true">{held.name}</span> : null}
-    </article>
+    </div>
+    </div>
     </JustChanged>
   );
 }

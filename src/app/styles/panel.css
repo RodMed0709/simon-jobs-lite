@@ -1,4 +1,4 @@
-/* The page's side of the editor: sections, page and tools. One above the other, with the tools at the right from 1100px and the sections at the left from 1240px. */
+/* The page's side of the editor: sections, page and tools. One above the other, with the tools at the right from 1100px and the sections at the left from 1760px. Before that their place goes to the margin of the page. */
 
 .work { min-width: 0; min-height: 0; display: grid; grid-template: "tools" auto "outline" auto "notices" auto "mat" minmax(0, 1fr) / minmax(0, 1fr); background: var(--page); }
 .work .tools { grid-area: tools; margin: 0; padding-inline: 12px; }
@@ -14,9 +14,8 @@
 .outline button:focus-visible { outline-offset: -3px; }
 .outline [aria-current] { color: var(--ink); font-weight: 700; box-shadow: inset 0 -4px var(--marker); }
 
-/* What the CV lacks and how to edit it, in as few lines as they fit */
+/* What the CV lacks, in as few lines as it fits */
 .mat-top { max-width: 816px; margin: 8px auto 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; color: var(--ink-soft); font-size: 14.5px; }
-.mat-top .mat-help { margin: 0; font-size: inherit; }
 .mat-top .progress { flex: 1 1 100%; max-width: none; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: inherit; }
 .mat-top .progress-bar { flex: none; width: 104px; }
 .mat-top .progress p { flex: 1; margin: 0; align-items: center; }
@@ -35,20 +34,25 @@
   .work .style-why { flex: none; padding: 0 2px; font-size: 14px; }
   .work .accents { margin: 4px 0 0; }
 }
+/* The margin of the page is as wide as it can be without taking anything from the page. See margin.css. */
 @media (min-width: 1240px) {
-  .work { --outline: 100px; grid-template: "outline notices tools" auto "outline mat tools" minmax(0, 1fr) / var(--outline) minmax(0, 1fr) var(--tools); }
-  .outline { min-height: 0; border: 0; border-right: 1px solid var(--rule); }
-  .outline ul { flex-direction: column; max-height: 100%; padding: 8px 0; overflow: hidden auto; scrollbar-width: thin; }
-  .outline button { width: 100%; max-width: none; min-height: 40px; padding: 6px 4px 6px 11px; font-size: 14px; line-height: 1.2; text-align: left; white-space: normal; overflow-wrap: break-word; }
-  .outline [aria-current] { box-shadow: inset 5px 0 var(--marker); }
+  .work { --tools: 96px; }
+  .work .mat { padding: 0 138px 48px 6px; }
 }
-@media (min-width: 1400px) {
-  .work { --outline: 124px; --tools: 128px; }
-  .outline button { padding-left: 14px; font-size: 15px; }
+@media (min-width: 1440px) {
+  .work { --tools: 100px; }
+  .work .mat { padding: 0 168px 48px 8px; }
 }
 @media (min-width: 1600px) {
-  .work { --outline: 170px; --tools: 160px; }
-  .work .mat { padding-inline: 24px; }
+  .work { --tools: 160px; }
+  .work .mat { padding: 0 200px 48px 24px; }
+}
+@media (min-width: 1760px) {
+  .work { --outline: 170px; grid-template: "outline notices tools" auto "outline mat tools" minmax(0, 1fr) / var(--outline) minmax(0, 1fr) var(--tools); }
+  .outline { min-height: 0; border: 0; border-right: 1px solid var(--rule); }
+  .outline ul { flex-direction: column; max-height: 100%; padding: 8px 0; overflow: hidden auto; scrollbar-width: thin; }
+  .outline button { width: 100%; max-width: none; min-height: 40px; padding: 6px 4px 6px 14px; font-size: 15px; line-height: 1.2; text-align: left; white-space: normal; overflow-wrap: break-word; }
+  .outline [aria-current] { box-shadow: inset 5px 0 var(--marker); }
 }
 
 @media (max-width: 960px) {

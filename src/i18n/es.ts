@@ -281,7 +281,6 @@ export const es = {
 
   sheet: {
     label: "Tu CV",
-    help: "Toca cualquier texto para cambiarlo, arrastra los puntitos para mover las cosas y usa “Pregúntale al lápiz” para que te ayude con una parte.",
     removed: "Eliminado",
     downloaded: "Listo, tu archivo se descargó.",
     itemUp: (name: string) => `Subir ${name}`,
@@ -325,6 +324,33 @@ export const es = {
     bring: "Secciones ocultas:",
   },
 
+  shine: {
+    go: "Embellecer",
+    goOf: (name: string) => `Embellecer: ${name}`,
+    about: "Escríbelo como te salga y el lápiz lo redacta bien",
+    sent: (line: string) => `Embellece esta línea: “${line}”`,
+    writing: "Redactándolo bien…",
+    ready: "Nueva versión de esta línea",
+    before: "Antes:",
+    keep: "Me la quedo",
+    back: "Regresar",
+    send: "Escríbelo con esto",
+    leave: "Dejarla como estaba",
+    failed: "No pude redactarla sin agregar cosas que no dijiste. Intenta otra vez o cuéntame un poco más.",
+  },
+  margin: {
+    tools: (name: string) => `Herramientas de ${name}`,
+  },
+  hold: {
+    hint: "Mantén presionado para borrar",
+    describe: "Mantén presionado hasta que se llene para borrar. Si solo presionas una vez, primero te pregunta.",
+    ask: (name: string) => `¿${name}?`,
+    text: "Puedes recuperarlo con Deshacer.",
+    go: "Sí, borrar",
+    tip: "Para saltarte esta pregunta, mantén presionado el botón hasta que se llene de rojo.",
+    photo: "Tu foto se borra de este navegador. Para usarla otra vez, súbela de nuevo.",
+    line: (n: number) => `Quitar logro ${n}`,
+  },
   outline: {
     label: "Las secciones de tu currículum",
     person: "Contacto",

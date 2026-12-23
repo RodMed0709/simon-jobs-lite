@@ -280,6 +280,12 @@ export function createStore(storage: () => Storage | null) {
       if (!doc || !Array.isArray(list)) return false;
       return setCv(setAt(doc.cv, path, [...list.slice(0, after + 1), "", ...list.slice(after + 1)]), { quiet: true });
     },
+    /** How many lines a plain list has right now. */
+    linesAt(path: string): number {
+      const { doc } = get();
+      const list = doc && getAt(doc.cv, path);
+      return Array.isArray(list) ? list.length : 0;
+    },
     removeLine(path: string) {
       const { doc } = get();
       if (!doc) return;

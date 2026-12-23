@@ -1,12 +1,13 @@
 "use client";
 
-import { useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Dictionary } from "@/i18n";
 import { looksLikeJobAd } from "@/lib/advice/job-ad";
 import type { Ask } from "@/lib/advice/schema";
 import { isLimit, isPending, isProposal, isShown, leftOpen, messageText, pendingProposals, SAMPLE_CALL } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
 import { examplesFor } from "@/lib/state/examples";
+import { store } from "@/lib/state/store";
 import { uiLang } from "@/lib/state/ui-lang";
 import { Pencil } from "../brand/pencil";
 import { Icon } from "../icons";
@@ -26,6 +27,10 @@ export type ChatHandle = {
   /** Sends a message about a block. Without `text` it asks for better wording. */
   polish: (about: About, text?: string) => void;
   focus: () => void;
+  /** Asks for one line of the page to be written well. */
+  shine: (about: About, ask: Extract<Ask, { kind: "shine" }>) => void;
+  /** The decision was made on the page. */
+  decide: (toolCallId: string, decision: "accepted" | "rejected") => void;
 };
 
 type Props = {
@@ -43,6 +48,8 @@ type Props = {
   onAbout: (about: About | null) => void;
   /** A message about a block was sent; null once the pencil finished answering. */
   onTalkingAbout: (block: string | null) => void;
+  /** The pencil started or finished answering. */
+  onBusy: (busy: boolean) => void;
   cheering: boolean;
   /** With the blocks that changed. */
   onAccepted: (blocks: string[]) => void;
@@ -52,9 +59,11 @@ const quick = ["promoted", "newJob", "certificate", "polish", "next"] as const;
 const quickAbout = ["improve", "missing", "question"] as const;
 
 /** Mounted with the doc id as key: another CV is another talk. */
-export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, onTalkingAbout, cheering, onAccepted }: Props) {
+export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, onTalkingAbout, onBusy, cheering, onAccepted }: Props) {
   const chat = useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAccepted });
   const { messages, status, busy, failure, send, retry, stop } = chat;
+
+  useEffect(() => onBusy(busy), [busy, onBusy]);
 
   const composer = useRef<ComposerHandle>(null);
   /** The dialog for a job ad, with what was pasted in the box to write in, if that is how it opened. */
@@ -72,6 +81,14 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
       else send(text, true, target);
     },
     focus: () => composer.current?.focus(),
+    shine(target, what) {
+      if (what.answer) store.say(what.answer);
+      send(what.answer ?? t.shine.sent(what.text), true, target, undefined, what);
+    },
+    decide(id, decision) {
+      const part = pendingProposals(messages).find(({ toolCallId }) => toolCallId === id);
+      if (part) chat.decide(part, decision, true);
+    },
   }));
 
   const last = messages.at(-1);

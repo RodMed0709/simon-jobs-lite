@@ -282,7 +282,6 @@ export const fr: Dictionary = {
 
   sheet: {
     label: "Ton CV",
-    help: "Clique sur un texte pour le changer, fais glisser les points pour déplacer les éléments, et utilise « Demander au crayon » pour avoir de l'aide sur une partie.",
     removed: "Supprimé",
     downloaded: "C'est fait, ton fichier est téléchargé.",
     itemUp: (name) => `Monter ${name}`,
@@ -326,6 +325,33 @@ export const fr: Dictionary = {
     bring: "Rubriques masquées :",
   },
 
+  shine: {
+    go: "Embellir",
+    goOf: (name) => `Embellir : ${name}`,
+    about: "Note-le à ta façon et le crayon le rédige bien",
+    sent: (line) => `Embellis cette ligne : « ${line} »`,
+    writing: "Je le rédige bien…",
+    ready: "Nouvelle version de cette ligne",
+    before: "Avant :",
+    keep: "La garder",
+    back: "Revenir en arrière",
+    send: "Rédiger avec ça",
+    leave: "Laisser comme avant",
+    failed: "Je n'ai pas pu la rédiger sans ajouter des choses que tu n'as pas dites. Réessaie ou donne un peu plus de détails.",
+  },
+  margin: {
+    tools: (name) => `Outils pour ${name}`,
+  },
+  hold: {
+    hint: "Maintiens pour effacer",
+    describe: "Maintiens jusqu'à ce que le bouton se remplisse pour effacer. Un simple appui demande d'abord.",
+    ask: (name) => `${name} ?`,
+    text: "Tu peux le récupérer avec Annuler.",
+    go: "Oui, effacer",
+    tip: "Pour éviter cette question, maintiens le bouton jusqu'à ce qu'il se remplisse de rouge.",
+    photo: "Ta photo est effacée de ce navigateur. Pour la réutiliser, importe-la à nouveau.",
+    line: (n) => `Supprimer le résultat ${n}`,
+  },
   outline: {
     label: "Les rubriques de ton CV",
     person: "Contact",

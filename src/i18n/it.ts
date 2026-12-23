@@ -282,7 +282,6 @@ export const it: Dictionary = {
 
   sheet: {
     label: "Il tuo CV",
-    help: "Fai clic su un testo per cambiarlo, trascina i puntini per spostare le parti e usa “Chiedi alla matita” per avere aiuto con una parte.",
     removed: "Eliminato",
     downloaded: "Fatto, il file è stato scaricato.",
     itemUp: (name) => `Sposta su ${name}`,
@@ -326,6 +325,33 @@ export const it: Dictionary = {
     bring: "Sezioni nascoste:",
   },
 
+  shine: {
+    go: "Abbellisci",
+    goOf: (name) => `Abbellisci: ${name}`,
+    about: "Annotalo a modo tuo e la matita lo scrive bene",
+    sent: (line) => `Abbellisci questa riga: «${line}»`,
+    writing: "Lo scrivo bene…",
+    ready: "Nuova versione di questa riga",
+    before: "Prima:",
+    keep: "Tienila",
+    back: "Torna indietro",
+    send: "Scrivila con questo",
+    leave: "Lascia com'era",
+    failed: "Non sono riuscita a scriverla senza aggiungere cose che non hai detto. Riprova o aggiungi qualche dettaglio.",
+  },
+  margin: {
+    tools: (name) => `Strumenti per ${name}`,
+  },
+  hold: {
+    hint: "Tieni premuto per eliminare",
+    describe: "Tieni premuto finché il pulsante si riempie per eliminare. Con un tocco breve chiede prima.",
+    ask: (name) => `${name}?`,
+    text: "Puoi recuperarlo con Annulla.",
+    go: "Sì, elimina",
+    tip: "Per saltare questa domanda, tieni premuto il pulsante finché si riempie di rosso.",
+    photo: "La tua foto viene eliminata da questo browser. Per usarla di nuovo, caricala un'altra volta.",
+    line: (n) => `Rimuovi risultato ${n}`,
+  },
   outline: {
     label: "Le sezioni del tuo CV",
     person: "Contatti",

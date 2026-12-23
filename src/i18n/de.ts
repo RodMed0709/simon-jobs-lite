@@ -282,7 +282,6 @@ export const de: Dictionary = {
 
   sheet: {
     label: "Dein Lebenslauf",
-    help: "Klick auf einen Text, um ihn zu ändern, zieh an den Punkten, um etwas zu verschieben, und nutze „Stift fragen“, wenn du bei einem Teil Hilfe willst.",
     removed: "Gelöscht",
     downloaded: "Fertig, deine Datei ist heruntergeladen.",
     itemUp: (name) => `${name} nach oben`,
@@ -326,6 +325,33 @@ export const de: Dictionary = {
     bring: "Ausgeblendete Abschnitte:",
   },
 
+  shine: {
+    go: "Aufpolieren",
+    goOf: (name) => `Aufpolieren: ${name}`,
+    about: "Notiere es auf deine Art, und der Stift formuliert es gut",
+    sent: (line) => `Poliere diese Zeile auf: „${line}“`,
+    writing: "Ich formuliere es gut…",
+    ready: "Neue Version dieser Zeile",
+    before: "Vorher:",
+    keep: "Behalten",
+    back: "Zurück zur alten",
+    send: "Damit formulieren",
+    leave: "So lassen, wie es war",
+    failed: "Ich konnte diese Zeile nicht formulieren, ohne etwas zu ergänzen, das du nicht gesagt hast. Versuch es noch einmal oder gib etwas mehr an.",
+  },
+  margin: {
+    tools: (name) => `Werkzeuge für ${name}`,
+  },
+  hold: {
+    hint: "Zum Löschen gedrückt halten",
+    describe: "Gedrückt halten, bis sich die Taste füllt, um zu löschen. Bei kurzem Drücken wird erst gefragt.",
+    ask: (name) => `${name}?`,
+    text: "Mit Rückgängig holst du es zurück.",
+    go: "Ja, löschen",
+    tip: "Um diese Frage zu überspringen, halte die Taste, bis sie sich rot füllt.",
+    photo: "Dein Foto wird aus diesem Browser gelöscht. Um es wieder zu verwenden, lade es neu hoch.",
+    line: (n) => `Erfolg ${n} löschen`,
+  },
   outline: {
     label: "Die Abschnitte deines Lebenslaufs",
     person: "Kontakt",

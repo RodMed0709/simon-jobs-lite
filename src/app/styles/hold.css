@@ -1,0 +1,15 @@
+/* Hold to erase: red comes in from the left while the button is held, and goes back faster than it came. */
+
+.hold { position: relative; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* The same button again, in white over red. What moves is the edge that uncovers it, so the letters change as it passes. */
+.hold-fill { position: absolute; inset: 0; display: inherit; align-items: inherit; justify-content: inherit; place-items: inherit; gap: inherit; padding: inherit; overflow: hidden; border-radius: inherit; background: var(--danger); color: var(--on-danger); text-decoration: none; clip-path: inset(0 100% 0 0); transition: clip-path 160ms ease-out; pointer-events: none; }
+.is-holding .hold-fill { clip-path: inset(0); transition: clip-path var(--hold) linear; }
+.is-holding { animation: press var(--fast) ease-out forwards; }
+@keyframes press { to { scale: 0.97; } }
+.hold-tip { color: var(--ink-soft); font-size: 15px; }
+
+/* Nothing slides: the button turns light red while it waits, and only what it holds goes away */
+@media (prefers-reduced-motion: reduce) {
+  .hold-fill { display: none !important; }
+  .hold.is-holding { background: var(--peach); color: var(--ink); }
+}

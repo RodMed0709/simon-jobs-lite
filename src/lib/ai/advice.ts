@@ -10,6 +10,7 @@ import { plain, strings } from "../text";
 import { nameGap } from "./names";
 import { asksForPresent } from "./present";
 import { heirs } from "./wording";
+import { canBeWritten, needsAnswer, shineGap } from "./shine";
 
 const parts = (messages: UIMessage[]) => messages.flatMap((message) => message.parts);
 
@@ -18,6 +19,10 @@ function askIn(part: UIMessage["parts"][number]): Ask | null {
   const parsed = askSchema.safeParse((part as { data?: unknown }).data);
   return parsed.success ? parsed.data : null;
 }
+
+/** The rough lines and answers that "Make it shine" sends are the person's own words, though a button sends them. */
+export const wordsInAsk = (message: UIMessage): string[] =>
+  message.parts.map(askIn).flatMap((ask) => (ask?.kind === "shine" ? [ask.text, ...(ask.answer ? [ask.answer] : [])] : []));
 
 /** True for messages sent by a button: their words are ours, not the person's. */
 export const isAsk = (message: UIMessage) => message.parts.some((part) => part.type === "data-ask");
@@ -36,6 +41,7 @@ const FORCED = { job: "matchJob", improve: "suggestImprovements", career: "showP
 /** A small model may answer a button with a question. Forcing the tool makes the card certain. */
 export function toolFor(messages: UIMessage[]) {
   const ask = currentAsk(messages);
+  if (ask?.kind === "shine") return needsAnswer(ask) ? ("none" as const) : canBeWritten(ask) ? { type: "tool" as const, toolName: "proposeChanges" as const } : ("auto" as const);
   const toolName: CardTool | "proposeChanges" | null = isAfterMatch(messages) ? "proposeChanges" : ask && ask.kind !== "fix" ? FORCED[ask.kind] : null;
   return toolName ? { type: "tool" as const, toolName } : ("auto" as const);
 }
@@ -269,6 +275,9 @@ export function claimGap({ reason, operations }: Proposal, cv: Cv, said: string,
 
 /** What is wrong with a proposal when the talk has an ad or advice in it. */
 export function outsideGap(proposal: Proposal, cv: Cv, said: string, messages: UIMessage[]): string | null {
-  const isOurs = isAfterMatch(messages) || currentAsk(messages) !== null;
+  const ask = currentAsk(messages);
+  const isOurs = isAfterMatch(messages) || ask !== null;
+  const beyond = ask?.kind === "shine" ? shineGap(proposal.operations, cv, ask) : null;
+  if (beyond) return beyond;
   return claimGap(proposal, cv, said, messages) ?? (isOurs ? (proposal.operations.map((operation) => nameGap(operation, cv)).find(Boolean) ?? null) : null);
 }

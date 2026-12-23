@@ -1,0 +1,22 @@
+/* "Make it shine": its button beside the line in use, and the new version in the place of the line. */
+
+.shine-go { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 2px 9px; border: 1.5px solid var(--wood); border-radius: var(--radius); background: var(--marker); color: var(--ink); font: 700 14.5px/1.2 var(--body); text-align: left; }
+.shine-go:hover:not(:disabled) { border-color: var(--ink); }
+.shine-go:hover:not(:disabled) svg { rotate: -14deg; }
+.shine-go svg { flex: none; transition: rotate var(--fast); }
+.shine-go:disabled { opacity: 0.55; }
+/* The line steps aside for its new version */
+.bullets li:has(> .shine-ready) > .field { display: none; }
+.shine { margin: 4px 0 8px; padding: 10px 12px; border-left: 5px solid var(--wood); background: var(--yellow-soft); color: var(--ink); font: 400 15px/1.4 var(--body); text-align: left; }
+.shine p { margin: 0; overflow-wrap: anywhere; }
+.shine-wait { display: flex; align-items: center; gap: 10px; }
+.shine-ready { padding: 0; border: 0; background: none; }
+.shine-ready .shine-new { display: inline; padding: 1px 3px; background: var(--marker); font: inherit; font-family: var(--cv-font, inherit); -webkit-box-decoration-break: clone; box-decoration-break: clone; animation: shine-in var(--slow) ease-out; }
+@keyframes shine-in { from { opacity: 0; } }
+.shine-ready .shine-old { margin-top: 5px; padding: 0 3px; color: var(--ink-soft); font-size: 14px; }
+.shine-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.shine label { display: block; font-weight: 600; }
+.shine input { width: 100%; min-height: 40px; margin-top: 6px; padding: 6px 10px; border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--paper); font-size: 16px; }
+@media (max-width: 1239px) {
+  .shine-go { min-height: 44px; margin-right: auto; }
+}

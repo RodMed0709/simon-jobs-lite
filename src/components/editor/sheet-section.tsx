@@ -1,11 +1,14 @@
 import type { ButtonHTMLAttributes, CSSProperties } from "react";
 import type { Cv, SectionRef } from "@/lib/cv/schema";
 import { customOf, defaultHeadings, isFixed } from "@/lib/cv/sections";
+import { itemsOf } from "@/lib/cv/structure";
 import { store } from "@/lib/state/store";
 import type { Pose } from "../brand/pencil";
 import { Icon } from "../icons";
+import { AddButton } from "./add-button";
 import { Marker } from "./block";
 import { Editable, focusField } from "./editable";
+import { HoldButton } from "./hold-button";
 import { customContent, sectionContent, type SheetKit } from "./sheet-sections";
 
 type Props = {
@@ -31,13 +34,14 @@ export function SheetSection({ cv, section, index, kit, proposed, changed, pose,
   const path = isFixed(section) ? `headings.${section}` : `${section}.title`;
   // The summary is a block itself and carries its own marks.
   const isBlock = section === "summary";
+  const isEmpty = !isBlock && itemsOf(cv, section).length === 0;
   const text = isBlock ? undefined : proposed ? t.sheet.proposed : changed ? t.sheet.changed : undefined;
 
   return (
     <section
       data-section={section}
       data-block={isBlock ? undefined : section}
-      className={`section ${proposed && !isBlock ? "is-proposed" : ""} ${dragged ? "is-dragged" : ""}`}
+      className={`section ${proposed && !isBlock ? "is-proposed" : ""} ${dragged ? "is-dragged" : ""} ${isEmpty ? "is-empty" : ""} ${kit.active.section === section ? "is-active" : ""}`}
       style={style}
       aria-label={name}
     >
@@ -61,27 +65,24 @@ export function SheetSection({ cv, section, index, kit, proposed, changed, pose,
       <div className="section-body">
         {kit.notes(path)}
         {isFixed(section) ? sectionContent[section](cv, kit) : custom ? customContent(cv, custom, kit) : null}
-        <div className="section-foot">
+        <div className="section-tools" role="group" aria-label={t.margin.tools(name)}>
           {section !== "summary" ? (
-            <button
-              type="button"
-              className="add"
+            <AddButton
               onClick={() => {
                 const id = store.addItem(section);
                 if (id) focusField(isFixed(section) ? `${section}.${id}` : `${section}.entries.${id}`);
               }}
             >
-              <Icon name="plus" size={16} />
               {isFixed(section) ? t.add[section] : t.structure.addEntry}
-            </button>
+            </AddButton>
           ) : null}
-          <button type="button" className="add add-small quiet" aria-label={t.structure.hideOf(name)} onClick={() => store.hideSection(section)}>
+          <button type="button" className="quiet" aria-label={t.structure.hideOf(name)} onClick={() => store.hideSection(section)}>
             {t.structure.hide}
           </button>
           {custom ? (
-            <button type="button" className="add add-small quiet" aria-label={t.structure.removeOf(name)} onClick={() => store.removeSection(section)}>
+            <HoldButton t={t} className="quiet" label={t.structure.removeOf(name)} onErase={() => store.removeSection(section)}>
               {t.structure.remove}
-            </button>
+            </HoldButton>
           ) : null}
         </div>
       </div>

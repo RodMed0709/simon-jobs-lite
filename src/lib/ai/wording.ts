@@ -24,6 +24,8 @@ const COORDINATE = either("coordin", "koordin|coorden(?:ei|ou|ar|ando|acao|o(?!\
 const CHARGE = either("jef[ae]|gerent|encargad|responsable (?:de|del)|a cargo|responsible for|in charge|head of|boss",
   "responsable d'|en charge de|chef(?:fe)? (?:de (?!cuisine|partie)|d')|verantwort|zustandig|chefe(?!\\p{L})|responsavel|encarregad|responsabile|capo(?!\\p{L})|incaricat",
 );
+// In Mexico "llevaba al equipo" or "traia un grupo" is being in charge of it.
+const CARRIED = "(?:llev|tra[ij])\\p{L}*\\s+(?:al?|el|la|un|una|mi)\\s+(?:equipo|grupo|cuadrilla|personal|gente)";
 const MULTIPLY = either("duplique|duplico|triplique|triplico|doubled|tripled|quadrupled", "(?:ai|a|avons|ont) (?:double|triple)(?!\\p{L})|verdoppel|verdreifach|dup?liquei|duplicou|dobr(?:ei|ou)|triplicou|raddoppiat|triplicat[oa]");
 
 /**
@@ -31,11 +33,11 @@ const MULTIPLY = either("duplique|duplico|triplique|triplico|doubled|tripled|qua
  * bring one in on its own: "helped with inventory" must not come back as "managed inventory".
  */
 const CLAIMS: { claim: RegExp; backed: RegExp }[] = [
-  { claim: word(LEAD), backed: word(`${LEAD}|${CHARGE}|manag`) },
+  { claim: word(LEAD), backed: word(`${LEAD}|${CHARGE}|${CARRIED}|manag`) },
   { claim: word(MANAGE), backed: word(`${MANAGE}|management|manej|dirig|dirij|supervis|gestao|gestione|leit|${CHARGE}`) },
   { claim: word(SUPERVISE), backed: word(`${SUPERVISE}|${CHARGE}|manag`) },
   { claim: word(COORDINATE), backed: word(COORDINATE) },
-  { claim: word(CHARGE), backed: word(`${CHARGE}|${LEAD}|${SUPERVISE}|manag`) },
+  { claim: word(CHARGE), backed: word(`${CHARGE}|${LEAD}|${SUPERVISE}|${CARRIED}|manag`) },
   { claim: word(MULTIPLY), backed: word(`${MULTIPLY}|dobl|double|triple|duplic|triplic|doppel|dobr|doppi`) },
 ];
 

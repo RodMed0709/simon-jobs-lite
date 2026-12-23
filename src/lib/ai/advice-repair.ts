@@ -10,6 +10,7 @@ import type { ChatInput } from "./chat-request";
 import { bulletFromElsewhere, bulletFromNowhere, claimGap, currentAsk, isAfterMatch, namesOutside, outsideGap, OWN_REASON, skillFromElsewhere } from "./advice";
 import { bulletsBefore, keepNames, keepSummaryNames } from "./names";
 import { proposalGap } from "./proposal-rules";
+import { onlyLine } from "./shine";
 import { lostBullet } from "./wording";
 
 const YEARS = /(?:(?:m[aá]s de|over|more than|about|unos|casi|almost|nearly|plus de|environ|pr[eè]s de|[uü]ber|mehr als|rund|mais de|cerca de|pi[uù] di|oltre|circa)\s+)?\d+\+?\s*(?:a[nñ]os|years?|ans|ann[eé]es|jahren?|anni)(?:\s+(?:de |of |d['’]|di )?(?:experi[eê]ncia|exp[eé]rience|\p{L}*erfahrung|esperienza))?/giu;
@@ -29,6 +30,13 @@ export function repairAsked(input: string, { cv, messages, lang }: ChatInput, sa
     return null;
   }
   if (!parsed.success) return null;
+
+  const ask = currentAsk(messages);
+  if (ask?.kind === "shine") {
+    const only = onlyLine(parsed.data.operations, cv, ask);
+    const proposal = only && { reason: parsed.data.reason, operations: [only] };
+    return proposal && !proposalGap(proposal, cv, said) && !outsideGap(proposal, cv, said, messages) ? JSON.stringify(proposal) : null;
+  }
 
   const gap = (operation: Operation, reason = "x") => {
     const proposal: Proposal = { reason, operations: [operation] };

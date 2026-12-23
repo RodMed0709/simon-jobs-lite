@@ -282,7 +282,6 @@ export const en: Dictionary = {
 
   sheet: {
     label: "Your resume",
-    help: "Click any text to change it, drag the dots to move things, and use “Ask the pencil” to get help with a part.",
     removed: "Deleted",
     downloaded: "Done, your file was downloaded.",
     itemUp: (name) => `Move ${name} up`,
@@ -326,6 +325,33 @@ export const en: Dictionary = {
     bring: "Hidden sections:",
   },
 
+  shine: {
+    go: "Make it shine",
+    goOf: (name) => `Make it shine: ${name}`,
+    about: "Jot it down your way and the pencil writes it well",
+    sent: (line) => `Make this line shine: “${line}”`,
+    writing: "Writing it well…",
+    ready: "New version of this line",
+    before: "Before:",
+    keep: "Keep it",
+    back: "Go back",
+    send: "Write it with this",
+    leave: "Leave it as it was",
+    failed: "I couldn't write this one without adding things you didn't say. Try again or add a bit more detail.",
+  },
+  margin: {
+    tools: (name) => `Tools for ${name}`,
+  },
+  hold: {
+    hint: "Hold to erase",
+    describe: "Hold until it fills up to erase. A single press asks first.",
+    ask: (name) => `${name}?`,
+    text: "You can bring it back with Undo.",
+    go: "Yes, erase it",
+    tip: "To skip this question, hold the button until it fills with red.",
+    photo: "Your photo is erased from this browser. To use it again, upload it.",
+    line: (n) => `Remove achievement ${n}`,
+  },
   outline: {
     label: "The sections of your resume",
     person: "Contact",

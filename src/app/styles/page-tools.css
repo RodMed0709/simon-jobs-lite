@@ -19,7 +19,7 @@
 .block:hover > .drag-grip, .bullets li:hover > .drag-grip { opacity: 1; }
 .drag-grip:hover { background: var(--green-soft); color: var(--green); }
 .is-moving, .is-moving .drag-grip, .is-moving textarea { cursor: grabbing; }
-.is-moving .block-tools, .is-moving .moves { visibility: hidden; }
+.is-moving .moves { visibility: hidden; }
 .is-held { opacity: 0.35; }
 .drop-line { position: absolute; z-index: 4; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--green); pointer-events: none; }
 .drop-line::before { content: ""; position: absolute; left: -6px; top: -4px; width: 12px; height: 12px; border-radius: var(--radius-round); background: var(--green); }
@@ -35,19 +35,7 @@
 .moves:has(:focus-visible) { z-index: 5; opacity: 1; background: var(--surface); }
 
 /* Ask the pencil: an outlined button, so nobody takes it for the drawing that stands on the page */
-.block-tools { display: flex; align-items: center; gap: 2px; }
-@media (min-width: 961px) {
-  /* Over the top right corner of the block: there is always room, and it covers none of its text */
-  .block .block-tools, .sheet > .block > .block-tools { inset: auto 0 100% auto; padding: 2px; border-radius: var(--radius); background: var(--surface); pointer-events: none; }
-  .sheet > .block > .block-tools { inset: 4px 0 auto auto; }
-  /* Beside the photo, never over it */
-  .sheet > .block:has(.photo) > .block-tools { right: 150px; }
-  /* It waits a moment before it goes: on the way to the button the pointer can leave the block */
-  .block > .block-tools { transition: opacity var(--fast) 0.45s, z-index 0s 0.45s, pointer-events 0s 0.45s allow-discrete; }
-  .block:is(:hover, :focus-within) > .block-tools { z-index: 3; pointer-events: auto; transition-delay: 0s; }
-  .block:is(:hover, :focus-within) > .marker { opacity: 0; }
-}
-.block .block-tools:has(.move-menu) { z-index: 6; opacity: 1; }
+.block:is(:hover, :focus-within) > .marker { opacity: 0; }
 .block-tools .ask > .menu-open { display: flex; align-items: center; justify-content: center; gap: 5px; width: auto; min-width: 32px; padding: 0 7px; border: 1.5px solid var(--main); background: var(--surface); color: var(--main); font: 700 14px/1 var(--body); white-space: nowrap; }
 .block-tools .ask > .menu-open:is(:hover, [aria-expanded="true"]) { background: var(--marker); }
 .marker, .marker .mascot { cursor: default; }
@@ -67,14 +55,6 @@
   .block > .drag-grip { left: -20px; top: 0; }
   .bullets .drag-grip { left: -34px; right: auto; }
   .block-tools .ask > .menu-open { min-height: 44px; border-color: var(--edge-soft); }
-  .block-tools .remove { margin-left: auto; }
-  /* Blocks of one line: only the drawing of the button, at the end of the line */
-  :is([data-section="skills"], [data-section="languages"], [data-section="certifications"]) .section-body > .block { padding-right: 92px; }
-  :is([data-section="skills"], [data-section="languages"], [data-section="certifications"]) .section-body > .block > .block-tools { position: absolute; top: 0; left: auto; right: 0; }
-  :is([data-section="skills"], [data-section="languages"], [data-section="certifications"]) .ask-label { display: none; }
-  :is([data-section="skills"], [data-section="languages"], [data-section="certifications"]) .block-tools .ask > .menu-open { min-width: 44px; }
-  :is([data-section="skills"], [data-section="languages"], [data-section="certifications"]) .block-tools .move-menu { left: auto; right: 0; }
-  .block-tools .move-menu { right: auto; left: 0; }
   .block-tools .moves .move-menu { left: auto; right: 0; }
   .tips-go { min-height: 44px; }
 }

@@ -282,7 +282,6 @@ export const pt: Dictionary = {
 
   sheet: {
     label: "Seu currículo",
-    help: "Clique em qualquer texto para mudar, arraste os pontos para mover as partes e use “Pedir ao lápis” para ter ajuda com uma parte.",
     removed: "Apagado",
     downloaded: "Pronto, seu arquivo foi baixado.",
     itemUp: (name) => `Subir ${name}`,
@@ -326,6 +325,33 @@ export const pt: Dictionary = {
     bring: "Seções ocultas:",
   },
 
+  shine: {
+    go: "Embelezar",
+    goOf: (name) => `Embelezar: ${name}`,
+    about: "Anote do seu jeito e o lápis escreve bem",
+    sent: (line) => `Embeleze esta linha: “${line}”`,
+    writing: "Escrevendo bem…",
+    ready: "Nova versão desta linha",
+    before: "Antes:",
+    keep: "Ficar com ela",
+    back: "Voltar",
+    send: "Escrever com isto",
+    leave: "Deixar como estava",
+    failed: "Não consegui escrever esta linha sem acrescentar coisas que você não disse. Tente de novo ou conte um pouco mais.",
+  },
+  margin: {
+    tools: (name) => `Ferramentas de ${name}`,
+  },
+  hold: {
+    hint: "Segure para apagar",
+    describe: "Segure até o botão encher para apagar. Um toque rápido pergunta antes.",
+    ask: (name) => `${name}?`,
+    text: "Você pode recuperar com Desfazer.",
+    go: "Sim, apagar",
+    tip: "Para pular esta pergunta, segure o botão até ele se encher de vermelho.",
+    photo: "Sua foto será apagada deste navegador. Para usá-la de novo, envie-a outra vez.",
+    line: (n) => `Remover resultado ${n}`,
+  },
   outline: {
     label: "As seções do seu currículo",
     person: "Contato",
