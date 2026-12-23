@@ -3,6 +3,7 @@ import { z } from "zod";
 import { proposalSchema, type Operation, type Proposal } from "../cv/proposal";
 import { cvSchema, langSchema, type Cv, type Lang } from "../cv/schema";
 import { dataJson, RequestError } from "./http";
+import { overwritesJob } from "./promotion";
 import { inflatedBullet, inflatedVerb, lostHelp, restoreBullets } from "./wording";
 
 export const MAX_MESSAGES = 40;
@@ -119,6 +120,12 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
       const lost = lostHelp(before, operation.patch.bullets, said);
       if (lost) return `The bullet "${lost}" says the person only helped. Keep that in the same bullet. Send the corrected proposal with no text before it: the person does not see this check.`;
     }
+    if (operation.op === "updateExperience") {
+      const job = cv.experience.find(({ id }) => id === operation.id);
+      if (job && overwritesJob(job, operation.patch, said)) {
+        return "This would erase the earlier job. Add the new one with addExperience and only set the end date of the earlier one.";
+      }
+    }
     if (operation.op === "updateExperience" && operation.patch.end) {
       const { id, patch } = operation;
       const company = cv.experience.find((job) => job.id === id)?.company;
@@ -129,9 +136,9 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
       }
     }
     if (operation.op === "addExperience") {
-      const { role, start, bullets } = operation.item;
-      if (!role.trim() || (!start.trim() && bullets.length === 0)) {
-        return "The new job is missing its title, or its date and duties. Ask the person for one of them.";
+      const { role, company, start, bullets } = operation.item;
+      if (!role.trim() || (!company.trim() && !start.trim() && bullets.length === 0)) {
+        return "The new job is missing its title, or everything else about it. Ask the person for one of them.";
       }
     }
   }
