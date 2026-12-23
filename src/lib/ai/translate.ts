@@ -4,10 +4,12 @@ import { generateText, Output, type LanguageModel, type LanguageModelUsage } fro
 import { z } from "zod";
 import { cvSchema, langSchema, type Cv, type Lang, type SectionKey } from "../cv/schema";
 import { dataJson, MODEL_TIMEOUT_MS, RequestError } from "./http";
+import { listsPapers } from "../advice/papers";
 import { isCurrent } from "../cv/place";
+import { guessLang } from "../verify/text";
 import { translateInstructions } from "./prompts";
 import { inventedRank, inventedSize } from "./scale";
-import { inflatesTranslation } from "./wording";
+import { dropsCharge, inflatesTranslation } from "./wording";
 
 // One request may take several calls to the model, so this is half of what the chat accepts.
 const MAX_CV_CHARS = 30_000;
@@ -23,7 +25,7 @@ export function parseTranslateRequest(body: unknown): { cv: Cv; to: Lang } {
   return parsed.data;
 }
 
-type Field = { now?: true; isTitle?: true; text: string; max: number; set: (value: string) => void };
+type Field = { now?: true; isTitle?: true; /** A project name or a paper, which keep their language. */ isName?: true; text: string; max: number; set: (value: string) => void };
 
 /**
  * The only texts the model sees. Ids, names, companies, schools, certifications, places and contact
@@ -67,9 +69,12 @@ function translatableFields(cv: Cv): Field[] {
   for (const section of cv.custom) {
     add(section, "title", 80);
     for (const entry of section.entries) {
+      const count = fields.length;
       add(entry, "title", 200);
+      if (fields.length > count) fields[count].isName = true;
       // A project with only one date is from then, not still going on.
       addList(entry.bullets, 600, (entry.end.trim() !== "" && isCurrent(entry)) || undefined);
+      if (listsPapers(section)) for (const field of fields.slice(count)) field.isName = true;
     }
   }
   return fields;
@@ -87,9 +92,24 @@ const NOW: Record<Lang, RegExp> = {
   en: /^(present|current|now|today|to date|ongoing)$/i,
 };
 
+/** "2+ years", "más de 2 años": an end that counts instead of naming a date. */
+const COUNTED = /^(m[aá]s de |over |more than |casi |almost |nearly )?(\d+(?:[.,]\d+)?)\s*(\+?)\s*(a[nñ]os?|years?|yrs?|mes(?:es)?|months?)$/i;
+
+function translateCount(date: string, to: Lang): string | null {
+  const [, before, figure, plus, unit] = date.trim().match(COUNTED) ?? [];
+  if (!figure) return null;
+  const isYear = /^[ay]/i.test(unit);
+  const words = to === "en" ? (isYear ? "year" : "month") : isYear ? "año" : "mes";
+  const many = Number(figure.replace(",", ".")) !== 1 || plus ? (words === "mes" ? "es" : "s") : "";
+  const start = !before ? "" : /^(?:casi|almost|nearly)/i.test(before) ? (to === "en" ? "almost " : "casi ") : to === "en" ? "more than " : "más de ";
+  return `${start}${figure}${plus} ${words}${many}`;
+}
+
 /** Dates follow a fixed list of words, so no model touches them. */
 export function translateDate(date: string, to: Lang): string {
   if (NOW[to === "en" ? "es" : "en"].test(date.trim())) return to === "en" ? "Present" : "Actual";
+  const counted = translateCount(date, to);
+  if (counted) return counted;
   const words = date.replace(/\p{L}+/gu, (word) => {
     const lower = word.toLowerCase();
     if (to === "en") {
@@ -131,6 +151,12 @@ export function keepsFacts(source: string, translated: string, max: number, name
     names.every((name) => !source.includes(name) || translated.includes(name))
   );
 }
+
+/** The text came back in the language it was in, reworded or not. Short texts and names give no clue, so they pass. */
+export const isUntranslated = (source: string, translated: string, to: Lang) => {
+  const [from, now] = [guessLang(source), guessLang(translated)];
+  return from !== null && from !== to && (now === from || translated.trim() === source.trim());
+};
 
 function chunk(items: { k: number; t: string; n?: string; now?: true }[]) {
   const chunks: (typeof items)[] = [];
@@ -199,6 +225,14 @@ export async function translateCv(
           }
           if (inflatesTranslation(fields[k].text, t)) {
             notes.set(k, `"${t.slice(0, 80)}" claims more responsibility than the original. Use a plainer verb.`);
+            continue;
+          }
+          if (!fields[k].isName && isUntranslated(fields[k].text, t, to)) {
+            notes.set(k, `It came back in the original language. Write all of it in ${to === "es" ? "Spanish" : "English"}.`);
+            continue;
+          }
+          if (dropsCharge(fields[k].text, t)) {
+            notes.set(k, `The original says that the person answers for it. Say ${to === "es" ? '"Soy responsable de"' : '"Responsible for"'}.`);
             continue;
           }
           fields[k].set(t.trim());
