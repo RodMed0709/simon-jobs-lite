@@ -2,15 +2,21 @@ import { createHmac, randomBytes } from "node:crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import type { ApiError } from "../cv/contracts";
 import { ipBucket, ipNetwork, parseViewerAddress, VIEWER_ADDRESS_HEADER } from "./ip";
+import { costOf, highestCost, usd } from "./cost";
 import { DynamoLimitStore, MemoryLimitStore, type LimitStore } from "./store";
 
 export type LimitKind = "chat" | "import" | "translate";
 export type LimitResult =
-  | { ok: true }
+  /** Call `settle` with what the model really used, to give back the rest of the money set aside. */
+  | { ok: true; settle: (usage: { inputTokens?: number; outputTokens?: number }[]) => Promise<void> }
   | { ok: false; error: Extract<ApiError, "limit_ip" | "limit_global" | "model_error">; status: 429 | 503 };
 
 export const IP_LIMITS: Record<LimitKind, number> = { chat: 40, import: 8, translate: 6 };
 export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 1500, import: 150, translate: 300 };
+
+/** Dollars of AI a day: for the whole site, and for one address so nobody can use up everyone's. */
+export const DAILY_BUDGET_USD = 10;
+export const IP_BUDGET_USD = 1;
 
 const GLOBAL_VARIABLES: Record<LimitKind, string> = {
   chat: "LIMIT_GLOBAL_CHAT",
@@ -58,6 +64,13 @@ function limitFrom(variable: string, fallback: number): number | null {
   return /^\d{1,9}$/.test(value) ? Number(value) : null;
 }
 
+/** Dollars from a variable such as "10" or "2.50", in millionths. Null when it is set to anything else. */
+function budgetFrom(variable: string, fallback: number): number | null {
+  const value = process.env[variable]?.trim();
+  if (!value) return usd(fallback);
+  return /^\d{1,5}(\.\d{1,2})?$/.test(value) ? usd(Number(value)) : null;
+}
+
 const dayFormat = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Mexico_City",
   year: "numeric",
@@ -71,12 +84,14 @@ function refuse(reason: string): LimitResult {
 }
 
 /**
- * Counts one request of this kind and says whether it may go on.
+ * Counts one request of this kind, sets aside the most it can cost and says whether it may go on.
+ * Because the money is taken before calling the model, the day never costs more than its budget.
  * In production any missing setting or store failure refuses the request.
  */
 export async function checkLimit(
   request: Request,
   kind: LimitKind,
+  body: unknown,
   options: { store?: LimitStore; now?: Date } = {},
 ): Promise<LimitResult> {
   const production = process.env.NODE_ENV === "production";
@@ -84,10 +99,14 @@ export async function checkLimit(
   const secret = hashSecret(production);
   const max = limitFrom(GLOBAL_VARIABLES[kind], GLOBAL_LIMITS[kind]);
   const maxPerIp = limitFrom(IP_VARIABLES[kind], IP_LIMITS[kind]);
+  const budget = budgetFrom("DAILY_BUDGET_USD", DAILY_BUDGET_USD);
+  const ipBudget = budgetFrom("IP_BUDGET_USD", IP_BUDGET_USD);
   if (!store) return refuse("LIMITS_TABLE");
   if (!secret) return refuse("LIMITS_SECRET");
   if (max === null) return refuse(GLOBAL_VARIABLES[kind]);
   if (maxPerIp === null) return refuse(IP_VARIABLES[kind]);
+  if (budget === null) return refuse("DAILY_BUDGET_USD");
+  if (ipBudget === null) return refuse("IP_BUDGET_USD");
 
   const ip = parseViewerAddress(request.headers.get(VIEWER_ADDRESS_HEADER)) ?? (production ? null : "127.0.0.1");
   if (!ip) return refuse("viewer_address");
@@ -110,7 +129,25 @@ export async function checkLimit(
     if (!(await store.increment(`global#${kind}#${day}`, max, expiresAt))) {
       return { ok: false, error: "limit_global", status: 429 };
     }
-    return { ok: true };
+
+    const cost = highestCost(kind, body);
+    const ipSpent = `ip#usd#${day}#${hash(ipBucket(ip))}`;
+    const spent = `global#usd#${day}`;
+    const giveBack = (key: string, amount: number) => store.increment(key, Number.MAX_SAFE_INTEGER, expiresAt, -amount);
+    if (!(await store.increment(ipSpent, ipBudget, expiresAt, cost))) return { ok: false, error: "limit_ip", status: 429 };
+    if (!(await store.increment(spent, budget, expiresAt, cost))) {
+      await giveBack(ipSpent, cost);
+      console.warn(JSON.stringify({ event: "daily_budget_reached", day }));
+      return { ok: false, error: "limit_global", status: 429 };
+    }
+    return {
+      ok: true,
+      async settle(usage) {
+        const rest = cost - costOf(usage);
+        // If this fails the money stays set aside: the day gets shorter, never more expensive.
+        if (rest > 0) await Promise.all([giveBack(ipSpent, rest), giveBack(spent, rest)]).catch(() => {});
+      },
+    };
   } catch (error) {
     return refuse(error instanceof Error ? error.name : "store");
   }

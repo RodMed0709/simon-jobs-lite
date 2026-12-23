@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const tools = chatTools(input);
     const model = getModel();
 
-    const limit = await checkLimit(request, "chat");
+    const limit = await checkLimit(request, "chat", input);
     if (!limit.ok) return errorResponse(limit.error, limit.status);
 
     const result = streamText({
@@ -44,7 +44,10 @@ export async function POST(request: Request) {
       maxRetries: 1,
       abortSignal: AbortSignal.any([request.signal, AbortSignal.timeout(MODEL_TIMEOUT_MS)]),
       onError: ({ error }) => logModelError("chat", error),
-      onEnd: ({ usage }) => logUsage("chat", usage),
+      onEnd: async ({ steps }) => {
+        for (const step of steps) logUsage("chat", step.usage);
+        await limit.settle(steps.map((step) => step.usage));
+      },
     });
     return createUIMessageStreamResponse({
       stream: toUIMessageStream({ stream: result.stream, tools, onError: () => "model_error" }),

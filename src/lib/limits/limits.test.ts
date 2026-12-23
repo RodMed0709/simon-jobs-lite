@@ -1,6 +1,7 @@
 import { ConditionalCheckFailedException, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkLimit, IP_LIMITS } from "./index";
+import { highestCost, usd } from "./cost";
 import { ipBucket, parseViewerAddress } from "./ip";
 import { DynamoLimitStore, MemoryLimitStore, type LimitStore } from "./store";
 
@@ -43,48 +44,48 @@ describe("viewer address", () => {
 describe("checkLimit", () => {
   it("allows the daily number per address and then refuses", async () => {
     const store = new MemoryLimitStore(() => NOW.getTime());
-    for (let i = 0; i < IP_LIMITS.import; i++) expect(await checkLimit(request(), "import", { store, now: NOW })).toEqual({ ok: true });
-    expect(await checkLimit(request("198.51.100.10:1"), "import", { store, now: NOW })).toMatchObject({ error: "limit_ip", status: 429 });
-    expect(await checkLimit(request("198.51.100.11:1"), "import", { store, now: NOW })).toEqual({ ok: true });
-    expect(await checkLimit(request(), "chat", { store, now: NOW })).toEqual({ ok: true });
+    for (let i = 0; i < IP_LIMITS.import; i++) expect(await checkLimit(request(), "import", {}, { store, now: NOW })).toMatchObject({ ok: true });
+    expect(await checkLimit(request("198.51.100.10:1"), "import", {}, { store, now: NOW })).toMatchObject({ error: "limit_ip", status: 429 });
+    expect(await checkLimit(request("198.51.100.11:1"), "import", {}, { store, now: NOW })).toMatchObject({ ok: true });
+    expect(await checkLimit(request(), "chat", {}, { store, now: NOW })).toMatchObject({ ok: true });
   });
 
   it("takes the number per address from the environment, and refuses a bad one", async () => {
     const store = new MemoryLimitStore(() => NOW.getTime());
     vi.stubEnv("LIMIT_IP_IMPORT", "1");
-    expect(await checkLimit(request(), "import", { store, now: NOW })).toEqual({ ok: true });
-    expect(await checkLimit(request(), "import", { store, now: NOW })).toMatchObject({ error: "limit_ip" });
+    expect(await checkLimit(request(), "import", {}, { store, now: NOW })).toMatchObject({ ok: true });
+    expect(await checkLimit(request(), "import", {}, { store, now: NOW })).toMatchObject({ error: "limit_ip" });
     vi.stubEnv("LIMIT_IP_IMPORT", "many");
-    expect(await checkLimit(request("203.0.113.9:1"), "import", { store, now: NOW })).toMatchObject({ status: 503 });
+    expect(await checkLimit(request("203.0.113.9:1"), "import", {}, { store, now: NOW })).toMatchObject({ status: 503 });
   });
 
   it("counts an IPv6 /48 as a whole too", async () => {
     vi.stubEnv("LIMIT_IP_IMPORT", "1");
     const store = new MemoryLimitStore(() => NOW.getTime());
-    const from = (subnet: number) => checkLimit(request(`2001:db8:1:${subnet}::1:443`), "import", { store, now: NOW });
-    for (let i = 1; i <= 3; i++) expect(await from(i)).toEqual({ ok: true });
+    const from = (subnet: number) => checkLimit(request(`2001:db8:1:${subnet}::1:443`), "import", {}, { store, now: NOW });
+    for (let i = 1; i <= 3; i++) expect(await from(i)).toMatchObject({ ok: true });
     expect(await from(4)).toMatchObject({ error: "limit_ip" });
   });
 
   it("starts again the next day in Mexico City", async () => {
     const store = new MemoryLimitStore(() => NOW.getTime());
-    for (let i = 0; i < IP_LIMITS.import; i++) await checkLimit(request(), "import", { store, now: new Date("2026-12-23T05:59:00Z") });
-    expect((await checkLimit(request(), "import", { store, now: new Date("2026-12-23T05:59:30Z") })).ok).toBe(false);
-    expect((await checkLimit(request(), "import", { store, now: new Date("2026-12-23T06:00:30Z") })).ok).toBe(true);
+    for (let i = 0; i < IP_LIMITS.import; i++) await checkLimit(request(), "import", {}, { store, now: new Date("2026-12-23T05:59:00Z") });
+    expect((await checkLimit(request(), "import", {}, { store, now: new Date("2026-12-23T05:59:30Z") })).ok).toBe(false);
+    expect((await checkLimit(request(), "import", {}, { store, now: new Date("2026-12-23T06:00:30Z") })).ok).toBe(true);
   });
 
   it("applies the global limit, which a blocked address does not use up", async () => {
     vi.stubEnv("LIMIT_GLOBAL_IMPORT", String(IP_LIMITS.import + 1));
     const store = new MemoryLimitStore(() => NOW.getTime());
-    for (let i = 0; i < IP_LIMITS.import + 5; i++) await checkLimit(request(), "import", { store, now: NOW });
-    expect(await checkLimit(request("203.0.113.1:1"), "import", { store, now: NOW })).toEqual({ ok: true });
-    expect(await checkLimit(request("203.0.113.2:1"), "import", { store, now: NOW })).toMatchObject({ error: "limit_global" });
+    for (let i = 0; i < IP_LIMITS.import + 5; i++) await checkLimit(request(), "import", {}, { store, now: NOW });
+    expect(await checkLimit(request("203.0.113.1:1"), "import", {}, { store, now: NOW })).toMatchObject({ ok: true });
+    expect(await checkLimit(request("203.0.113.2:1"), "import", {}, { store, now: NOW })).toMatchObject({ error: "limit_global" });
   });
 
   it("never stores the address and expires in 24 hours", async () => {
     const increment = vi.fn<LimitStore["increment"]>(async () => true);
-    await checkLimit(request(), "chat", { store: { increment }, now: NOW });
-    expect(increment.mock.calls.map(([, max]) => max)).toEqual([40, 1500]);
+    await checkLimit(request(), "chat", {}, { store: { increment }, now: NOW });
+    expect(increment.mock.calls.map(([, max]) => max)).toEqual([40, 1500, usd(1), usd(10)]);
     expect(increment.mock.calls[0][0]).toMatch(/^ip#chat#2026-12-22#[0-9a-f]{64}$/);
     expect(increment.mock.calls[0][2]).toBe(NOW.getTime() / 1000 + 86_400);
   });
@@ -92,28 +93,28 @@ describe("checkLimit", () => {
   it("ignores the headers a client can forge", async () => {
     const keys: string[] = [];
     const store: LimitStore = { increment: async (key) => (keys.push(key), true) };
-    await checkLimit(request(undefined, { "x-forwarded-for": "9.9.9.9", "x-real-ip": "9.9.9.9" }), "chat", { store, now: NOW });
-    await checkLimit(request(), "chat", { store, now: NOW });
-    expect(keys[0]).toBe(keys[2]);
+    await checkLimit(request(undefined, { "x-forwarded-for": "9.9.9.9", "x-real-ip": "9.9.9.9" }), "chat", {}, { store, now: NOW });
+    await checkLimit(request(), "chat", {}, { store, now: NOW });
+    expect(keys.slice(0, 4)).toEqual(keys.slice(4));
   });
 
   it("refuses in production when anything is missing or fails", async () => {
     const store = new MemoryLimitStore();
     const denied = { ok: false, error: "model_error", status: 503 };
-    expect(await checkLimit(request(), "chat")).toEqual(denied);
-    expect(await checkLimit(new Request("http://localhost"), "chat", { store })).toEqual(denied);
-    expect(await checkLimit(request(), "chat", { store: { increment: () => Promise.reject(new Error("down")) } })).toEqual(denied);
+    expect(await checkLimit(request(), "chat", {})).toEqual(denied);
+    expect(await checkLimit(new Request("http://localhost"), "chat", {}, { store })).toEqual(denied);
+    expect(await checkLimit(request(), "chat", {}, { store: { increment: () => Promise.reject(new Error("down")) } })).toEqual(denied);
     vi.stubEnv("LIMIT_GLOBAL_CHAT", "many");
-    expect(await checkLimit(request(), "chat", { store })).toEqual(denied);
+    expect(await checkLimit(request(), "chat", {}, { store })).toEqual(denied);
     vi.stubEnv("LIMIT_GLOBAL_CHAT", "");
     vi.stubEnv("LIMITS_SECRET", "short");
-    expect(await checkLimit(request(), "chat", { store })).toEqual(denied);
+    expect(await checkLimit(request(), "chat", {}, { store })).toEqual(denied);
   });
 
   it("works in development without any setting", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("LIMITS_SECRET", "");
-    expect(await checkLimit(new Request("http://localhost"), "translate")).toEqual({ ok: true });
+    expect(await checkLimit(new Request("http://localhost"), "translate", {})).toMatchObject({ ok: true });
   });
 });
 
@@ -127,7 +128,7 @@ describe("DynamoLimitStore", () => {
     expect(command.input).toMatchObject({
       TableName: "limits",
       Key: { pk: { S: "k" } },
-      ConditionExpression: "attribute_not_exists(#count) OR #count < :max",
+      ConditionExpression: "attribute_not_exists(#count) OR #count <= :room",
     });
   });
 
@@ -135,5 +136,41 @@ describe("DynamoLimitStore", () => {
     const reached = new ConditionalCheckFailedException({ message: "", $metadata: {} });
     expect(await storeWith(() => Promise.reject(reached)).increment("k", 1, 1)).toBe(false);
     await expect(storeWith(() => Promise.reject(new Error("down"))).increment("k", 1, 1)).rejects.toThrow("down");
+  });
+});
+
+describe("daily budget", () => {
+  const body = { cv: "x".repeat(4000) };
+  const address = (n: number) => request(`198.51.100.${n}:4000`);
+
+  it("never lets a burst of people pass the dollars of the day", async () => {
+    vi.stubEnv("DAILY_BUDGET_USD", "1");
+    const store = new MemoryLimitStore(() => NOW.getTime());
+    const results = await Promise.all(Array.from({ length: 200 }, (_, i) => checkLimit(address(i + 1), "chat", body, { store, now: NOW })));
+    const allowed = results.filter((result) => result.ok).length;
+    expect(allowed).toBeGreaterThan(0);
+    expect(allowed * highestCost("chat", body)).toBeLessThanOrEqual(usd(1));
+    expect(results.at(-1)).toMatchObject({ ok: false, error: "limit_global" });
+  });
+  it("gives back what the model did not use", async () => {
+    vi.stubEnv("DAILY_BUDGET_USD", "0.06");
+    const store = new MemoryLimitStore(() => NOW.getTime());
+    for (let i = 1; i <= 8; i++) {
+      const result = await checkLimit(address(i), "chat", body, { store, now: NOW });
+      expect(result.ok).toBe(true);
+      if (result.ok) await result.settle([{ inputTokens: 2000, outputTokens: 100 }]);
+    }
+  });
+  it("stops one address before it uses up everyone's", async () => {
+    vi.stubEnv("IP_BUDGET_USD", "0.10");
+    const store = new MemoryLimitStore(() => NOW.getTime());
+    const results = [];
+    for (let i = 0; i < 5; i++) results.push(await checkLimit(address(1), "chat", body, { store, now: NOW }));
+    expect(results.at(-1)).toMatchObject({ ok: false, error: "limit_ip" });
+    expect(await checkLimit(address(2), "chat", body, { store, now: NOW })).toMatchObject({ ok: true });
+  });
+  it.each(["ten", "-1", "1e9"])("refuses to run with a budget of %s", async (value) => {
+    vi.stubEnv("DAILY_BUDGET_USD", value);
+    expect(await checkLimit(address(1), "chat", body, { store: new MemoryLimitStore(), now: NOW })).toMatchObject({ ok: false, status: 503 });
   });
 });

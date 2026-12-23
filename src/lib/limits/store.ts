@@ -6,11 +6,11 @@ import {
 
 export interface LimitStore {
   /**
-   * Adds one to `key` unless it already reached `max`, in a single atomic step.
+   * Adds `amount` (one by default) to `key` unless that would pass `max`, in a single atomic step.
    * Returns false, without counting, when the limit was reached.
    * `expiresAt` (epoch seconds) applies only when the key is new.
    */
-  increment(key: string, max: number, expiresAt: number): Promise<boolean>;
+  increment(key: string, max: number, expiresAt: number, amount?: number): Promise<boolean>;
 }
 
 /** For development and tests: each process has its own counters. */
@@ -19,14 +19,14 @@ export class MemoryLimitStore implements LimitStore {
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  async increment(key: string, max: number, expiresAt: number): Promise<boolean> {
+  async increment(key: string, max: number, expiresAt: number, amount = 1): Promise<boolean> {
     const seconds = this.now() / 1000;
     for (const [other, counter] of this.counters) {
       if (counter.expiresAt <= seconds) this.counters.delete(other);
     }
     const counter = this.counters.get(key) ?? { count: 0, expiresAt };
-    if (counter.count >= max) return false;
-    this.counters.set(key, { ...counter, count: counter.count + 1 });
+    if (counter.count + amount > max) return false;
+    this.counters.set(key, { ...counter, count: counter.count + amount });
     return true;
   }
 }
@@ -38,19 +38,19 @@ export class DynamoLimitStore implements LimitStore {
     private readonly client: Pick<DynamoDBClient, "send">,
   ) {}
 
-  async increment(key: string, max: number, expiresAt: number): Promise<boolean> {
-    if (max <= 0) return false;
+  async increment(key: string, max: number, expiresAt: number, amount = 1): Promise<boolean> {
+    if (amount > max) return false;
     try {
       await this.client.send(
         new UpdateItemCommand({
           TableName: this.table,
           Key: { pk: { S: key } },
-          UpdateExpression: "SET #expires = if_not_exists(#expires, :expires) ADD #count :one",
-          ConditionExpression: "attribute_not_exists(#count) OR #count < :max",
+          UpdateExpression: "SET #expires = if_not_exists(#expires, :expires) ADD #count :amount",
+          ConditionExpression: "attribute_not_exists(#count) OR #count <= :room",
           ExpressionAttributeNames: { "#count": "count", "#expires": "expiresAt" },
           ExpressionAttributeValues: {
-            ":one": { N: "1" },
-            ":max": { N: String(max) },
+            ":amount": { N: String(amount) },
+            ":room": { N: String(max - amount) },
             ":expires": { N: String(expiresAt) },
           },
         }),

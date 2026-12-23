@@ -12,11 +12,12 @@ export async function POST(request: Request) {
     const input = parseTranslateRequest(await readJson(request));
     const model = getModel();
 
-    const limit = await checkLimit(request, "translate");
+    const limit = await checkLimit(request, "translate", input);
     if (!limit.ok) return errorResponse(limit.error, limit.status);
 
     const { cv, usage, restored } = await translateCv(model, input, request.signal);
     for (const one of usage) logUsage("translate", one);
+    await limit.settle(usage);
     return Response.json({ cv, kept: restored } satisfies TranslateResponse, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof RequestError) return errorResponse(error.code);
