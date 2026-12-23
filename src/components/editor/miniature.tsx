@@ -2,9 +2,10 @@ import { memo, type CSSProperties } from "react";
 import type { Cv, SectionKey } from "@/lib/cv/schema";
 import { customOf, isEmptySection, isFixed, sectionTitle } from "@/lib/cv/sections";
 import type { CvStyle } from "@/lib/export/styles";
+import { Icon } from "../icons";
 
 /** The person's own CV, small and still. It shares the page's classes, so both change together. */
-export const Miniature = memo(function Miniature({ cv, style, accent }: { cv: Cv; style: CvStyle; accent: string }) {
+export const Miniature = memo(function Miniature({ cv, style, accent, picture }: { cv: Cv; style: CvStyle; accent: string; picture?: string }) {
   const dated = (id: string, title: string, start: string, end: string, sub: string, lines: string[]) => (
     <div className="block" key={id}>
       <div className="line">
@@ -33,6 +34,12 @@ export const Miniature = memo(function Miniature({ cv, style, accent }: { cv: Cv
     <span className="mini" aria-hidden="true">
       <div className={`sheet sheet-${style}`} style={{ "--accent": accent } as CSSProperties}>
         <div className="sheet-head">
+          {style === "photo" ? (
+            <span className="mini-photo">
+              {/* eslint-disable-next-line @next/next/no-img-element -- it only exists in this browser */}
+              {picture ? <img src={picture} alt="" /> : <Icon name="person" size={90} />}
+            </span>
+          ) : null}
           <span className="cv-name">{cv.person.name || "CV"}</span>
           <span className="cv-headline">{cv.person.headline}</span>
           <div className="contact">

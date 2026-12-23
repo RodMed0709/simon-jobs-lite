@@ -38,8 +38,8 @@
 .block-tools { display: flex; align-items: center; gap: 2px; }
 @media (min-width: 961px) {
   /* Over the top right corner of the block: there is always room, and it covers none of its text */
-  .block .block-tools, .sheet > .block > .block-tools, .sheet-color > .block > .block-tools { inset: auto 0 100% auto; padding: 2px; border-radius: var(--radius); background: var(--surface); pointer-events: none; }
-  .sheet > .block > .block-tools, .sheet-color > .block > .block-tools { inset: 4px 0 auto auto; }
+  .block .block-tools, .sheet > .block > .block-tools { inset: auto 0 100% auto; padding: 2px; border-radius: var(--radius); background: var(--surface); pointer-events: none; }
+  .sheet > .block > .block-tools { inset: 4px 0 auto auto; }
   .block:is(:hover, :focus-within) > .block-tools { z-index: 3; pointer-events: auto; }
   .block:is(:hover, :focus-within) > .marker { opacity: 0; }
 }

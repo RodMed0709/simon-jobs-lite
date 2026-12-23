@@ -5,6 +5,8 @@ import { translateCv } from "@/lib/state/api";
 import { failureOf, isLimit } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
 import { store } from "@/lib/state/store";
+import { photoFor } from "@/lib/photo/file";
+import { photoStore } from "@/lib/photo/store";
 
 type Notice = { text: string; bad: boolean; offerWord?: boolean };
 
@@ -43,7 +45,9 @@ export function useCvFiles(doc: Doc, t: Dictionary, setTranslating: (value: bool
       // Read again: the click that got here may have just saved a field.
       const { cv, style, accent } = store.get().doc!;
       const { cvToDocx, cvToPdf, fileName } = exporter;
-      const url = URL.createObjectURL(await (ext === "pdf" ? cvToPdf(cv, style, accent) : cvToDocx(cv, style, accent)));
+      const kept = style === "photo" ? photoStore.get().photo : null;
+      const photo = kept ? await photoFor(ext, kept) : undefined;
+      const url = URL.createObjectURL(await (ext === "pdf" ? cvToPdf : cvToDocx)(cv, style, accent, photo));
       const link = document.createElement("a");
       link.href = url;
       link.download = fileName(cv, ext);

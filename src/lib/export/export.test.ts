@@ -8,13 +8,14 @@ import { extremeCv, longCv, sectionsCv, shortCv } from "./fixtures";
 import { cvAccents, cvStyles, cvToDocx, fileName, usesAccent } from "./index";
 import { buildModel, type CvModel } from "./model";
 import { renderPdf } from "./pdf";
-import { tint } from "./styles";
 
 const fonts = join(process.cwd(), "public", "fonts") + "/";
 /** Set CV_SAMPLES to a folder to keep the files and look at them. */
 const samples = process.env.CV_SAMPLES;
 const cvs = { short: shortCv, long: longCv, extreme: extremeCv, sections: sectionsCv };
 const accent = cvAccents[0];
+/** A red PNG of one pixel. */
+const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
 const cases = Object.entries(cvs).flatMap(([name, cv]) => cvStyles.map((style) => ({ name, cv, style })));
 
 async function keep(blob: Blob, name: string) {
@@ -77,7 +78,7 @@ describe("PDF", () => {
   });
 
   it("renders an empty CV", async () => {
-    expect((await renderPdf(emptyCv("es"), "classic", accent, fonts)).size).toBeGreaterThan(500);
+    expect((await renderPdf(emptyCv("es"), "harvard", accent, fonts)).size).toBeGreaterThan(500);
   });
 });
 
@@ -85,13 +86,13 @@ describe("characters without a glyph", () => {
   const named = (name: string): Cv => ({ ...shortCv, person: { ...shortCv.person, name } });
 
   it("stops the PDF when a letter would be lost, and says which", async () => {
-    await expect(renderPdf(named("Ana 王小明"), "modern", accent, fonts)).rejects.toMatchObject({
+    await expect(renderPdf(named("Ana 王小明"), "ats", accent, fonts)).rejects.toMatchObject({
       code: "unsupported_characters", characters: "王小明",
     });
   });
 
   it("keeps them in Word", async () => {
-    const text = await extractText(new File([await cvToDocx(named("Ana 王小明"), "modern")], "cv.docx"));
+    const text = await extractText(new File([await cvToDocx(named("Ana 王小明"), "ats")], "cv.docx"));
     expect(text).toContain("王小明");
   });
 });
@@ -106,10 +107,33 @@ describe("DOCX", () => {
   });
 
   it("uses Word's own title and heading styles", async () => {
-    const bytes = new Uint8Array(await (await cvToDocx(shortCv, "modern")).arrayBuffer());
+    const bytes = new Uint8Array(await (await cvToDocx(shortCv, "ats")).arrayBuffer());
     const entry = listZip(bytes).find((e) => e.name === "word/document.xml");
     const xml = await readZipText(bytes, entry!);
     for (const style of ["Title", "Heading1", "Heading2"]) expect(xml).toContain(`<w:pStyle w:val="${style}"/>`);
+  });
+});
+
+describe("photo", () => {
+  const photo = { src: `data:image/png;base64,${PIXEL}`, shape: "circle" as const };
+
+  it.each(cvStyles)("%s prints it only if it is the style with a photo", async (style) => {
+    const pdf = Buffer.from(await (await renderPdf(shortCv, style, accent, fonts, photo)).arrayBuffer());
+    expect(pdf.includes("/Subtype /Image")).toBe(style === "photo");
+    const word = listZip(new Uint8Array(await (await cvToDocx(shortCv, style, accent, photo)).arrayBuffer()));
+    expect(word.some((entry) => /^word\/media\/.+\.png$/.test(entry.name))).toBe(style === "photo");
+  });
+
+  it("leaves the text whole and in order, with a photo or without", async () => {
+    for (const picture of [photo, undefined]) {
+      const files = [new File([await renderPdf(shortCv, "photo", accent, fonts, picture)], "cv.pdf"), new File([await cvToDocx(shortCv, "photo", accent, picture)], "cv.docx")];
+      for (const file of files) {
+        const text = await extractText(file);
+        expectAllText(shortCv, text);
+        expectSectionOrder(shortCv, text);
+        expect(text.trimStart().startsWith(shortCv.person.name)).toBe(true);
+      }
+    }
   });
 });
 
@@ -166,9 +190,8 @@ describe("accents", () => {
     return (light + 0.05) / (dark + 0.05);
   };
 
-  it.each(cvAccents)("%s reads well on white and on its own tint", (color) => {
+  it.each(cvAccents)("%s reads well on white", (color) => {
     expect(contrast(color, "#ffffff")).toBeGreaterThan(7);
-    expect(contrast(color, tint(color, 0.13))).toBeGreaterThan(4.5);
   });
 
   it.each(cvStyles)("%s uses the accent only when it says so", async (style) => {

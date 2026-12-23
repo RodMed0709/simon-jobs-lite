@@ -19,6 +19,7 @@ The code says `cv` where the page says "resume".
 | `src/lib/verify` | Compares facts in the resume with their sources. No AI |
 | `src/lib/state` | Browser only: the saved document, the store with undo, and what the chat and proposal cards show |
 | `src/lib/import`, `src/lib/export` | Reading PDF and DOCX, and creating them, in the browser |
+| `src/lib/photo` | Browser only: reading, cutting and keeping the photo of the "photo" style |
 | `src/lib/limits` | Daily counters per address and for the whole site |
 | `src/i18n` | Every text of the interface, in Spanish and English |
 
@@ -94,6 +95,7 @@ The six fixed sections have their own shape. Any other one (projects, volunteeri
 | The person sees what a change would delete | `lib/state/review.ts` | `review.test.ts` |
 | Lines of the file that did not fit are listed | `lib/state/omitted.ts` | `omitted.test.ts` |
 | Moving something between sections keeps every word, or is refused | `lib/cv/convert.ts`, `lib/cv/structure.ts` | `structure.test.ts` |
+| The photo never leaves the browser, and its metadata is dropped | `lib/photo`: it lives in IndexedDB, apart from the CV every request is built from | `photo.test.ts` |
 | A proposal applies whole or not at all | `lib/cv/operations.ts` | `operations.test.ts` |
 
 A source is the text of the uploaded file, what the person typed, or a value they confirmed (`Sources` in `lib/cv/contracts.ts`).
@@ -108,8 +110,10 @@ TypeScript finds most of the places by itself: start with the first step and fol
 
 1. Add its name to `CvStyle` and `cvStyles` in `lib/export/styles.ts`. If it has no colour, say so in `usesAccent`.
 2. Give it a theme for the PDF in `lib/export/pdf-theme.ts` and for Word in `lib/export/docx.ts`.
-3. Add its name in both languages in `src/i18n` (`sheet.styles`). *
+3. Add its name in both languages in `src/i18n` (`sheet.styles`), and when to use it (`templates.why`).
 4. Add `.sheet-<name>` in `src/app/styles/sheet.css`. The small previews use the same CSS. *
+
+To retire one, say which style takes its place in `formerStyles` (`lib/state/doc.ts`), so saved resumes still open.
 
 ### A language
 

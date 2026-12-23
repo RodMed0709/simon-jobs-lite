@@ -17,6 +17,7 @@ import { Block } from "./block";
 import { DragGrip } from "./drag-grip";
 import { Editable, focusField, JustChanged } from "./editable";
 import { focusMoved, MoveTo } from "./move-to";
+import { PhotoSlot } from "./photo-slot";
 import { Moves } from "./moves";
 import { Questions } from "./questions";
 import { sectionNamer } from "./section-name";
@@ -142,6 +143,7 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, before, 
       {block(
         "person",
         <header className="sheet-head">
+          {style === "photo" ? <PhotoSlot t={t} /> : null}
           {field("person.name", person.name, "name", 120, "cv-name")}
           {field("person.headline", person.headline, "headline", 160, "cv-headline")}
           <div className="contact">
