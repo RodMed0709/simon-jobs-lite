@@ -92,6 +92,16 @@ describe("after accepting", () => {
   });
 });
 
+describe("a list of improvements with raw JSON inside a quote", () => {
+  it("keeps every item and loses only the broken quote", () => {
+    const item = (title: string, quote: string) => `{"title":"${title}","why":"It is \\"vague\\".","quote": ${quote},"needs":"fact"}`;
+    const items = `[${item("One", '"end":"2+ years"')}, ${item("Two", '"Capacité a 4 cajeros"')}, ${item("Three", '"title":"Founder","end":""')}]`;
+    const card = JSON.parse(repairCard("suggestImprovements", JSON.stringify({ items }))!);
+    expect(card.items.map(({ title, quote }: { title: string; quote: string }) => [title, quote])).toEqual([["One", ""], ["Two", "Capacité a 4 cajeros"], ["Three", ""]]);
+    expect(card.items[0].why).toBe('It is "vague".');
+  });
+});
+
 describe("mending what a button asked for", () => {
   const input = { cv, messages: [...job, matched], lang: "es" as const };
   const mend = (...operations: unknown[]) => JSON.parse(repairAsked(JSON.stringify({ reason: "Agrego SAP", operations }), input, "") ?? "null");

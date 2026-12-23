@@ -9,8 +9,8 @@ const squash = (text: string) => ` ${(plain(text).match(/[\p{L}\p{N}+#%]+/gu) ??
 
 /** The CV as separate entries, each one a list of its texts, without ids. */
 function entries(cv: Cv): string[][] {
-  const { summary, person, experience, education, certifications, skills, languages } = cv;
-  return [[summary], ...[person, ...experience, ...education, ...certifications, ...skills, ...languages].map((item) => strings({ ...item, id: undefined }))].map(
+  const { summary, person, experience, education, certifications, skills, languages, custom } = cv;
+  return [[summary], ...[person, ...experience, ...education, ...certifications, ...skills, ...languages, ...custom.flatMap((section) => section.entries)].map((item) => strings({ ...item, id: undefined }))].map(
     (texts) => texts.map(squash).filter((text) => text.trim()),
   );
 }
@@ -33,6 +33,18 @@ function yearsWorked(cv: Cv, now: Date): number {
   return (isCurrent ? now.getFullYear() : Math.max(...years)) - Math.min(...years);
 }
 
+/** Every tool and figure is known. In "PhD or MSc in AI" one of the two is enough, as long as the quote or the CV backs that one. */
+function isCovered(what: string, quote: string, known: string): boolean {
+  if (!missingWord(concreteWords(what), known)) return true;
+  const options = what.split(/\s+(?:or|o|u)\s+/i);
+  return options.length > 1 && options.some((option) => {
+    const names = concreteWords(`· ${option}`);
+    if (names.length > 0) return !missingWord(names, known);
+    const words = option.match(/\p{L}{5,}/gu) ?? [];
+    return words.length > 0 && !missingWord(words, quote);
+  });
+}
+
 /** "have" needs a quote that exists and that covers the tools and figures of the requirement. Otherwise it is a question. */
 export function checkMatch(match: Match, cv: Cv, said: string, now = new Date()): Match {
   const known = `${strings({ ...cv, sectionOrder: [] }).join("\n")}\n${said}`;
@@ -40,7 +52,7 @@ export function checkMatch(match: Match, cv: Cv, said: string, now = new Date())
     if (item.status !== "have") return { ...item, quote: "" };
     const years = Number(item.what.match(YEARS)?.[1] ?? 0);
     const rest = item.what.replace(YEARS, " ");
-    const proven = isQuoted(cv, item.quote) && years <= yearsWorked(cv, now) && !missingWord(concreteWords(rest), known);
+    const proven = isQuoted(cv, item.quote) && years <= yearsWorked(cv, now) && isCovered(rest, item.quote, known);
     return proven ? item : { ...item, status: "ask", quote: "" };
   });
   const order = { have: 0, ask: 1, missing: 2 };

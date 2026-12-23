@@ -13,7 +13,9 @@ export function concreteWords(text: string): string[] {
 }
 
 const stem = (word: string) => (word.length > 5 && !/\d/.test(word) ? plain(word).slice(0, 5) : plain(word));
-const stems = (text: string) => new Set([...text.matchAll(TOKEN)].flatMap(([token]) => [stem(token), plain(token)]));
+/** "M.Sc." is also "MSc". */
+const undotted = (text: string) => text.replace(/(?<=(?<!\p{L})\p{L}{1,3})\.(?=\p{L})/gu, "");
+const stems = (text: string) => new Set([...`${text}\n${undotted(text)}`.matchAll(TOKEN)].flatMap(([token]) => [stem(token), plain(token)]));
 
 /** The first of these words that the known text never uses. */
 export function missingWord(words: string[], known: string): string | null {

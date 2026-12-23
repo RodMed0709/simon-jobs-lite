@@ -58,12 +58,39 @@ export function cardToolsFor(cv: Cv, said: string) {
   };
 }
 
+const TEXT = String.raw`"((?:[^"\\]|\\.)*)"`;
+const ITEM = new RegExp(String.raw`"title"\s*:\s*${TEXT}\s*,\s*"why"\s*:\s*${TEXT}\s*,\s*"quote"\s*:([\s\S]*?)"needs"\s*:\s*"(change|fact)"`, "g");
+
+/** On long CVs the quote comes with pieces of raw JSON that break the list. The rest of each item is fine, so only a broken quote is lost. */
+function readItems(list: string): unknown[] {
+  const text = (raw: string) => {
+    try {
+      const value: unknown = JSON.parse(raw);
+      return typeof value === "string" ? value : "";
+    } catch {
+      return "";
+    }
+  };
+  return [...list.matchAll(ITEM)]
+    .map(([, title, why, quote, needs]) => ({ title: text(`"${title}"`), why: text(`"${why}"`), quote: text(quote.trim().replace(/,$/, "")).slice(0, 400), needs }))
+    .slice(0, 5);
+}
+
+function readList(tool: string, inner: string): unknown {
+  try {
+    return JSON.parse(inner);
+  } catch (error) {
+    if (tool === "suggestImprovements") return readItems(inner);
+    throw error;
+  }
+}
+
 /** Haiku sometimes sends a list as text. Null when that was not the problem. */
 export function repairCard(toolName: string, input: string): string | null {
   if (!cardTools.includes(toolName as CardTool)) return null;
   try {
     const value = JSON.parse(input) as Record<string, unknown>;
-    const mended = Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, typeof inner === "string" ? JSON.parse(inner) : inner]));
+    const mended = Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, typeof inner === "string" ? readList(toolName, inner) : inner]));
     return cardSchemas[toolName as CardTool].safeParse(mended).success ? JSON.stringify(mended) : null;
   } catch {
     return null;

@@ -24,6 +24,14 @@ describe("what the ad asks for", () => {
     expect(status("Manejo de Excel", "Excel")).toBe("have");
     expect(status("3 años de experiencia", "Supervisora")).toBe("have");
   });
+  it("finds proof in the person's own sections and takes one option of several", () => {
+    const own = { ...cv, custom: [{ id: "s", title: "Publications", entries: [{ id: "p", title: "Fetal hearts, MICCAI 2026", subtitle: "", location: "", start: "", end: "", bullets: [] }, { id: "q", title: "M.Sc. in AI", subtitle: "", location: "", start: "", end: "", bullets: [] }] }] };
+    const own_ = (what: string, quote: string) => checkMatch({ requirements: [{ what, status: "have", quote }] }, own, "", NOW).requirements[0].status;
+    expect(own_("Papers in MICCAI or ISBI", "Fetal hearts, MICCAI 2026")).toBe("have");
+    expect(own_("PhD or MSc in AI", "M.Sc. in AI")).toBe("have");
+    expect(own_("AWS or similar", "M.Sc. in AI")).toBe("ask");
+    expect(own_("PhD in AI", "M.Sc. in AI")).toBe("ask");
+  });
   it("turns a false quote into a question and drops the quote", () => {
     expect(checkMatch({ requirements: [{ what: "SAP", status: "have", quote: "Usé SAP a diario" }] }, cv, "", NOW).requirements[0]).toEqual({ what: "SAP", status: "ask", quote: "" });
   });

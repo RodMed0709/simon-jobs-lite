@@ -39,6 +39,22 @@ describe("import", () => {
     expect(cv.experience[0].role).toBe("Cajera");
   });
 
+  it("keeps the order of the text and reads since as a start", () => {
+    const text = "Laura Prueba\nEducation\nB.A. in Design, Escuela Ficticia\nWork\nCajera, Tienda\n- Cobro en caja\nRoles\nFounder, Taller (since Apr 2026)\nJudge, 2024";
+    const cv = toCv({
+      ...extraction,
+      experience: [{ role: "Cajera", company: "Tienda", location: "", start: "", end: "", bullets: ["Cobro en caja"] }],
+      education: [{ degree: "B.A. in Design", school: "Escuela Ficticia", start: "", end: "", details: "" }],
+      custom: [{ title: "Roles", entries: [
+        { title: "Founder", subtitle: "Taller", location: "", start: "", end: "Apr 2026", bullets: [] },
+        { title: "Judge", subtitle: "", location: "", start: "2024", end: "", bullets: [] },
+      ] }],
+      order: ["experience", "education", "Roles"],
+    }, text, "en");
+    expect(cv.sectionOrder.slice(0, 3)).toEqual(["summary", "education", "experience"]);
+    expect(cv.custom[0].entries.map(({ start, end }) => [start, end])).toEqual([["Apr 2026", ""], ["", "2024"]]);
+  });
+
   it("accepts an answer that came in several objects", async () => {
     const model = answering(extraction);
     const generate = model.doGenerate;

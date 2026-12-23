@@ -7,7 +7,7 @@ import { cvSchema, langSchema, MAX_CUSTOM_SECTIONS, sectionKeys, type Cv, type C
 import { isFixed, refOf } from "../cv/sections";
 import { MODEL_TIMEOUT_MS, RequestError } from "./http";
 import { joinPieces } from "./json-pieces";
-import { plain } from "../text";
+import { plain, strings } from "../text";
 import { importInstructions } from "./prompts";
 
 export const MAX_IMPORT_CHARS = 30_000;
@@ -82,13 +82,14 @@ export function toCv(data: Extraction, text: string, lang: Lang): Cv {
   const source = compact(text);
   const inSource = (value: string) => (source.includes(compact(value)) ? value : "");
 
-  const custom = toCustom(data.custom);
+  const custom = toCustom(data.custom, text);
   const named = (name: string): SectionRef[] => {
     if (isFixed(name)) return [name];
     const section = custom.find(({ title }) => plain(title) === plain(name.trim()));
     return section ? [refOf(section)] : [];
   };
-  const seen = [...new Set([...data.order.flatMap(named), ...custom.map(refOf)])];
+  const listed = [...new Set([...data.order.flatMap(named), ...custom.map(refOf)])];
+  const seen = asInText(listed, data, custom, source);
   // Sections the text does not have stay available: the summary on top, the others at the end.
   const missing = sectionKeys.filter((key) => !seen.includes(key));
   const sectionOrder: SectionRef[] = [
@@ -150,8 +151,32 @@ export function toCv(data: Extraction, text: string, lang: Lang): Cv {
 /** "PROYECTOS" to "Proyectos", like the other titles of the page. */
 const calm = (title: string) => (title.length > 4 && title === title.toUpperCase() ? title[0] + title.slice(1).toLowerCase() : title);
 
+/** The model tends to answer with the usual order, so each section goes where its first entry is in the text. */
+function asInText(order: SectionRef[], data: Extraction, custom: CustomSection[], source: string): SectionRef[] {
+  const place = (ref: SectionRef) => {
+    const first = isFixed(ref) ? data[ref] : custom.find((section) => refOf(section) === ref)?.entries;
+    const texts = typeof first === "string" ? [first] : strings({ ...(first?.[0] as object | undefined), id: undefined });
+    const longest = texts.reduce((best, text) => (text.length > best.length ? text : best), "");
+    return longest ? source.indexOf(longest.toLowerCase().replace(/\s+/g, "").slice(0, 60)) : -1;
+  };
+  const places = new Map(order.map((ref) => [ref, place(ref)]));
+  // An empty section has no place of its own. With any other doubt, the model's order stays.
+  const isEmpty = (ref: SectionRef) => isFixed(ref) && data[ref].length === 0;
+  const full = order.filter((ref) => !isEmpty(ref));
+  if (full.some((ref) => places.get(ref)! < 0)) return order;
+  const sorted = full.toSorted((a, b) => places.get(a)! - places.get(b)!);
+  return order.map((ref) => (isEmpty(ref) ? ref : sorted.shift()!));
+}
+
 /** Sections with a heading of their own in the file. What is over the limits shows later among the omitted lines. */
-function toCustom(sections: Extraction["custom"]): CustomSection[] {
+function toCustom(sections: Extraction["custom"], text: string): CustomSection[] {
+  const isOpen = (date: string) => new RegExp(`(?:since|from|desde)\\s+${date.trim().replace(/[^\p{L}\p{N}\s]/gu, ".")}`, "iu").test(text);
+  /** One date alone is when it was, not when it began, unless the text says "since". */
+  const dates = ({ start, end }: { start: string; end: string }) => {
+    const only = start.trim() === end.trim() || !end.trim() ? start : start.trim() ? "" : end;
+    if (!only.trim()) return { start: fit(start, 40), end: fit(end, 40) };
+    return isOpen(only) ? { start: fit(only, 40), end: "" } : { start: "", end: fit(only, 40) };
+  };
   return sections
     .map((section) => ({
       id: newId(),
@@ -162,9 +187,7 @@ function toCustom(sections: Extraction["custom"]): CustomSection[] {
           title: fit(entry.title, 200),
           subtitle: fit(entry.subtitle, 200),
           location: fit(entry.location, 120),
-          // One date alone is when it was, not when it began.
-          start: entry.end.trim() ? onlyDate(entry.start, entry.end) : "",
-          end: fit(entry.end.trim() || entry.start, 40),
+          ...dates(entry),
           bullets: fitBullets(entry.bullets),
         }))
         .filter((entry) => entry.title || entry.subtitle || entry.bullets.length > 0)
