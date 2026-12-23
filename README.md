@@ -16,7 +16,7 @@ It is for people whose resume is out of date and who find it hard to write about
 
 <sub>A real deploy of this repository, 42 seconds from the command to a page that answers. Played 7 times faster, with some output lines left out.</sub>
 
-The first deploy and the public site at its own address happened on the same day, 28 deploys apart. This is all the Amplify configuration in the repository ([`amplify.jsonc`](amplify.jsonc)):
+The first deploy and the public site at its own address happened on the same day, with 28 deploys in all. This is all the Amplify configuration in the repository ([`amplify.jsonc`](amplify.jsonc)):
 
 ```json
 {
