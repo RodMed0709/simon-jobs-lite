@@ -1,23 +1,47 @@
-import { useState } from "react";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Dictionary } from "@/i18n";
+import type { Ask } from "@/lib/advice/schema";
 import { Icon } from "../icons";
 
+export type ComposerHandle = {
+  /** Leaves a sentence started, after whatever was there. `ask` goes with it while the person keeps its beginning. */
+  draft: (text: string, ask?: Ask) => void;
+  clear: () => void;
+};
+
 /** The box to write in. */
-export function Composer({ focused, t, busy, locked, onSend, onStop }: {
+export function Composer({ ref, focused, t, busy, locked, onSend, onStop }: {
+  ref: Ref<ComposerHandle>;
   /** Opened by asking about a block: the person is about to write. */
   focused: boolean;
   t: Dictionary;
   busy: boolean;
   locked: boolean;
-  onSend: (text: string) => void;
+  /** Returns false to keep the text in the box. */
+  onSend: (text: string, ask?: Ask) => boolean;
   onStop: () => void;
 }) {
   const [text, setText] = useState("");
+  const [started, setStarted] = useState<{ text: string; ask?: Ask } | null>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+
+  useImperativeHandle(ref, () => ({
+    draft(begin, ask) {
+      const next = ask || !text.trim() ? begin : `${text.trimEnd()}\n${begin}`;
+      setText(next);
+      setStarted({ text: begin, ask });
+      requestAnimationFrame(() => {
+        field.current?.focus();
+        field.current?.setSelectionRange(next.length, next.length);
+      });
+    },
+    clear: () => setText(""),
+  }));
 
   function submit() {
     if (!text.trim() || busy || locked) return;
-    onSend(text.trim());
-    setText("");
+    const ask = started && text.startsWith(started.text) ? started.ask : undefined;
+    if (onSend(text.trim(), ask)) setText("");
   }
 
   return (
@@ -32,6 +56,7 @@ export function Composer({ focused, t, busy, locked, onSend, onStop }: {
       <div className="composer-row">
       <div className="composer-grow" data-text={`${text} `}>
         <textarea
+          ref={field}
           id="say"
           rows={1}
           autoFocus={focused}

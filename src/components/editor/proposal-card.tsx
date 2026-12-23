@@ -30,7 +30,9 @@ export function ProposalCard({ part, cv, sources, t, disabled, stale, undone, on
   // The server turned it down (made-up facts, bad format) and the model tries again.
   if (part.state === "output-error" || !parsed.success) return null;
 
-  const { reason, operations } = parsed.data;
+  const { operations } = parsed.data;
+  // The model sometimes closes a quote it never opened.
+  const reason = parsed.data.reason.replace(/^([^"]*)"$/, "$1");
 
   if (part.state === "output-available") {
     const accepted = part.output.decision === "accepted" && !undone;

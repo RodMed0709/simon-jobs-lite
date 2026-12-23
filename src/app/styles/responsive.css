@@ -36,6 +36,11 @@
   .log { padding: 14px 14px 16px; }
   .quick { flex-wrap: nowrap; overflow-x: auto; padding: 8px 14px 4px; scrollbar-width: none; }
   .quick button { flex: none; }
+  .advice { padding: 8px 14px 0; }
+  .advice button { font-size: 14.5px; }
+  .tips-facts a { padding: 11px 0; }
+  .note summary { min-height: 44px; align-content: center; }
+  [data-keyboard] .advice { display: none; }
   .slip-more .link { min-height: 44px; }
   .wordmark { min-height: 44px; }
   .sample-note a { min-height: 44px; padding: 10px 0; }
@@ -110,6 +115,8 @@
   .styles.is-open { justify-content: center; }
   .log { padding: 8px 14px; }
   .quick { padding-top: 4px; }
+  .advice { padding-top: 4px; }
+  .advice button { min-height: 44px; }
   .composer { margin: 4px 14px 6px; }
   .composer-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .composer-grow { max-height: 68px; }

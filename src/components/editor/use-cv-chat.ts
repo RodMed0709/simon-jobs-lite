@@ -2,6 +2,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useEffect, useState } from "react";
 import type { Dictionary } from "@/i18n";
+import type { Ask } from "@/lib/advice/schema";
 import { applyOperations } from "@/lib/cv/operations";
 import { closeReplaced, failureOf, isProposal, outgoing, rewind, settle, shouldContinue, type ChatMessage, type ProposalPart } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
@@ -66,12 +67,14 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
     if (!busy) onTalkingAbout(null);
   }, [busy, onTalkingAbout]);
 
-  function send(text: string, isQuick = false, target = about, replaces?: string) {
+  function send(text: string, isQuick = false, target = about, replaces?: string, ask?: Ask) {
     if (busy || locked) return;
     setCut(false);
-    if (!isQuick) store.say(text);
+    // Words that go with an ask are ours, an ad or a wish: they back nothing.
+    if (!isQuick && !ask) store.say(text);
     // The name of the block travels as its own part: only what the person typed counts as said.
-    const parts = [...(target ? [t.chat.about(target.name)] : []), text].map((value) => ({ type: "text" as const, text: value }));
+    const said = [...(target ? [t.chat.about(target.name)] : []), text].map((value) => ({ type: "text" as const, text: value }));
+    const parts = [...said, ...(ask ? [{ type: "data-ask" as const, data: ask }] : [])];
     void sendMessage({ role: "user", parts, metadata: { quick: isQuick, about: target !== null, replaces } });
     store.clearChanged();
     onTalkingAbout(target?.block ?? null);
