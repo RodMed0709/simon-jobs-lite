@@ -51,8 +51,12 @@ export function changesNothing(operation: Operation, cv: Cv): boolean {
   }
 }
 
+/** A line taken out of one place and written, word for word, in another by the same proposal. */
+const goesElsewhere = (line: string, from: Operation, operations: Operation[]) =>
+  operations.some((other) => other !== from && strings(other).some((text) => text.trim() === line.trim()));
+
 /** Ids are ours, and a digit in them is not a fact. */
-const withoutIds = (operation: Operation) => ({ ...operation, id: "", from: "", to: "", section: "", before: "", after: "" });
+const withoutIds = (operation: Operation) => ({ ...operation, id: "", from: "", to: "", section: "", with: "", before: "", after: "" });
 
 /**
  * What is wrong with a proposal, told to the model so it asks the person instead of showing it.
@@ -104,7 +108,7 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
     }
     if (operation.op === "updateExperience" && operation.patch.bullets) {
       const dropped = lostBullet(before, operation.patch.bullets, said);
-      if (dropped) return `This would erase "${dropped}" and nobody asked for that. Send the complete list: every bullet the job has now, plus the change.`;
+      if (dropped && !goesElsewhere(dropped, operation, proposal.operations)) return `This would erase "${dropped}" and nobody asked for that. Send the complete list: every bullet the job has now, plus the change.`;
       const lost = lostHelp(before, operation.patch.bullets, said);
       if (lost) return `The bullet "${lost}" says the person only helped. Copy that bullet exactly as it is and improve the others. Never mention this to the person or ask whether they did more than help. Send the corrected proposal with no text before it: the person does not see this check.`;
       const task = inventedTask(before, operation.patch.bullets, said);

@@ -2,6 +2,7 @@ import { proposalSchema, type Operation } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
 import { copiedDuty, jobLeftOpen } from "./promotion";
 import { changesNothing, LEAKED_MARKUP, month } from "./proposal-rules";
+import { mendPlaces, mendStructure } from "./structure-repair";
 import { restoreBullets } from "./wording";
 
 /**
@@ -13,7 +14,8 @@ export function repairProposal(input: string, cv: Cv, said: string): string | nu
   let value;
   try {
     value = JSON.parse(input);
-    if (typeof value?.operations === "string") value = { ...value, operations: JSON.parse(value.operations) };
+    if (typeof value?.operations === "string") value = { ...value, operations: JSON.parse(value.operations.replace(/\][^\]]*$/, "]")) };
+    if (value?.operations) value = { ...value, operations: mendPlaces(value.operations) };
   } catch {
     return null;
   }
@@ -21,8 +23,9 @@ export function repairProposal(input: string, cv: Cv, said: string): string | nu
   const parsed = proposalSchema.safeParse(value);
   if (parsed.success) {
     let restored = false;
-    const promotion = parsed.data.operations.find((operation) => operation.op === "addExperience");
-    const operations = parsed.data.operations.flatMap((operation): Operation[] => {
+    const structured = mendStructure(parsed.data.operations, cv);
+    const promotion = structured.find((operation) => operation.op === "addExperience");
+    const operations = structured.flatMap((operation): Operation[] => {
       if (operation.op === "addExperience") {
         const bullets = operation.item.bullets.filter((bullet) => !copiedDuty(bullet, cv, said));
         return [{ ...operation, item: { ...operation.item, bullets } }];

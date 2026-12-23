@@ -69,7 +69,7 @@ export const importInstructions = `You copy a CV from plain text into fields. Yo
 - Dates stay as written ("Mar 2021", "Actual").
 - person.headline: the professional title written near the name. person.links: web addresses such as LinkedIn or a portfolio.
 - experience: one entry per job title, so two titles at one company are two entries. Only paid work, internships, and whatever the text puts under its work heading. Every sentence or line about the job is one bullet, in order. Never leave one out.
-- certifications: certificates, courses and licenses, including a driving license. Awards go here only when the text has no heading of their own for them.
+- certifications: certificates, courses and licenses, including a driving license. A prize or an award goes here only when the text has no heading for them; under a heading such as "Awards" or "Premios" it is a section in custom, even if there is only one.
 - custom: one for each heading of the text that none of the other fields covers, such as Projects, Volunteering, Awards, Publications or Interests, with its title exactly as written. Each project, role or award under it is one entry: title is its name or the role, subtitle only the organization, and every other line is a bullet. When the text under the heading is a plain list or a paragraph, use one entry with an empty title and its lines as bullets. Personal data, such as age or marital status, and references are not a section: leave them out. Nothing goes in two places.
 - skills: keep the groups of the text. If it has no groups, use one group with an empty label.
 - languages: only spoken languages, with the level as written.

@@ -47,6 +47,8 @@ suite("the card", () => {
     expect([moved.title, text(moved.changes[0].before), text(moved.changes[0].after)]).toEqual([`${job.role}, ${job.company}`, "experience", "Proyectos"]);
     const [order] = show({ op: "moveSection", section: "Proyectos", position: "first" });
     expect(text(order.changes[0].after)).toMatch(/^Proyectos, summary/);
+    const [renamed] = show({ op: "renameSection", section: "experience", title: "Trayectoria" });
+    expect([text(renamed.changes[0].before), text(renamed.changes[0].after)]).toEqual(["Experiencia profesional", "Trayectoria"]);
     const [line] = show({ op: "moveBullet", from: job.id, text: job.bullets[0], to: "Proyectos" });
     expect([line.title, text(line.changes[0].after)]).toEqual([job.bullets[0], "Proyectos"]);
   });

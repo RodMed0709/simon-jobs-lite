@@ -146,20 +146,24 @@ export function toCv(data: Extraction, text: string, lang: Lang): Cv {
   } satisfies Cv);
 }
 
+/** "PROYECTOS" to "Proyectos", like the other titles of the page. */
+const calm = (title: string) => (title.length > 4 && title === title.toUpperCase() ? title[0] + title.slice(1).toLowerCase() : title);
+
 /** Sections with a heading of their own in the file. What is over the limits shows later among the omitted lines. */
 function toCustom(sections: Extraction["custom"]): CustomSection[] {
   return sections
     .map((section) => ({
       id: newId(),
-      title: fit(section.title, 80),
+      title: calm(fit(section.title, 80)),
       entries: section.entries
         .map((entry) => ({
           id: newId(),
           title: fit(entry.title, 200),
           subtitle: fit(entry.subtitle, 200),
           location: fit(entry.location, 120),
-          start: onlyDate(entry.start, entry.end),
-          end: fit(entry.end, 40),
+          // One date alone is when it was, not when it began.
+          start: entry.end.trim() ? onlyDate(entry.start, entry.end) : "",
+          end: fit(entry.end.trim() || entry.start, 40),
           bullets: fitBullets(entry.bullets),
         }))
         .filter((entry) => entry.title || entry.subtitle || entry.bullets.length > 0)

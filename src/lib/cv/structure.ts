@@ -4,10 +4,11 @@ import { fromEntry, toEntry } from "./convert";
 import type { Operation, Place } from "./proposal";
 import type { CustomSection, Cv, SectionRef } from "./schema";
 import { allSections, customOf, findSection, isFixed, refOf } from "./sections";
+import { plain } from "../text";
 
 export type StructureOperation = Extract<
   Operation,
-  { op: "addSection" | "renameSection" | "moveSection" | "hideSection" | "showSection" | "removeSection" | "addEntry" | "updateEntry" | "removeEntry" | "moveItem" | "moveBullet" | "setSectionOrder" }
+  { op: "addSection" | "renameSection" | "moveSection" | "swapSections" | "hideSection" | "showSection" | "removeSection" | "addEntry" | "updateEntry" | "removeEntry" | "moveItem" | "moveBullet" | "setSectionOrder" }
 >;
 
 /** `code` is one of OperationErrorCode; operations.ts adds which operation it was. */
@@ -66,8 +67,13 @@ export function placed<T>(list: T[], value: T, place: Place, find: (name: string
     }
   } else if (place.position === "first") at = 0;
   else if (place.position === "last") at = rest.length;
-  else if (place.position && from !== -1) at = Math.min(rest.length, Math.max(0, from + (place.position === "up" ? -1 : 1)));
+  else if (place.position && from !== -1) at = Math.min(rest.length, Math.max(0, from + (place.position === "one_up" ? -1 : 1)));
   return [...rest.slice(0, at), value, ...rest.slice(at)];
+}
+
+function withIds(cv: Cv, op: StructureOperation): StructureOperation {
+  if (op.op === "moveBullet") return { ...op, from: idOf(cv, op.from), to: findSection(cv, op.to) ? op.to : idOf(cv, op.to) };
+  return op.op === "updateEntry" || op.op === "removeEntry" || op.op === "moveItem" ? { ...op, id: idOf(cv, op.id) } : op;
 }
 
 function placeSection(cv: Cv, ref: SectionRef, place: Place): Cv {
@@ -79,9 +85,18 @@ export function shown(cv: Cv, ref: SectionRef): Cv {
   return cv.sectionOrder.includes(ref) ? cv : { ...cv, sectionOrder: [...cv.sectionOrder, ref] };
 }
 
+/** An item by its id, or by its title when only one has it: what the same proposal adds has no id yet. */
+function idOf(cv: Cv, name: string): string {
+  const refs = allSections(cv);
+  const ids = refs.flatMap((ref) => itemsOf(cv, ref).map((item) => item.id));
+  if (ids.includes(name)) return name;
+  const called = refs.flatMap((ref) => itemsOf(cv, ref).filter((item) => plain(toEntry(cv, ref, item.id)?.title ?? "") === plain(name)));
+  return called.length === 1 ? called[0].id : name;
+}
+
 function insert(cv: Cv, ref: SectionRef, item: Item, place: Place): Cv {
   const list = itemsOf(cv, ref);
-  return shown(withItems(cv, ref, placed(list, item, place, (id) => list.find((other) => other.id === id))), ref);
+  return shown(withItems(cv, ref, placed(list, item, place, (name) => list.find((other) => other.id === idOf(cv, name)))), ref);
 }
 
 function moveItem(cv: Cv, op: Extract<Operation, { op: "moveItem" }>): Cv {
@@ -122,7 +137,8 @@ function moveBullet(cv: Cv, op: Extract<Operation, { op: "moveBullet" }>, newId:
   return insert(without, refOf(section), entry, op);
 }
 
-export function applyStructure(cv: Cv, op: StructureOperation, newId: NewId): Cv {
+export function applyStructure(cv: Cv, given: StructureOperation, newId: NewId): Cv {
+  const op = withIds(cv, given);
   switch (op.op) {
     case "setSectionOrder":
       return { ...cv, sectionOrder: [...new Set(op.order.map((name) => sectionNamed(cv, name)))] };
@@ -141,6 +157,12 @@ export function applyStructure(cv: Cv, op: StructureOperation, newId: NewId): Cv
       }
       if (!op.title) throw new StructureError("does_not_fit", op.section);
       return { ...cv, custom: cv.custom.map((section) => (refOf(section) === ref ? { ...section, title: op.title } : section)) };
+    }
+    case "swapSections": {
+      const pair = [sectionNamed(cv, op.section), sectionNamed(cv, op.with)];
+      const hidden = pair.findIndex((ref) => !cv.sectionOrder.includes(ref));
+      if (hidden !== -1) throw missing(hidden === 0 ? op.section : op.with);
+      return { ...cv, sectionOrder: cv.sectionOrder.map((ref) => (pair.includes(ref) ? pair[1 - pair.indexOf(ref)] : ref)) };
     }
     case "moveSection":
     case "showSection":

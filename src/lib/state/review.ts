@@ -105,7 +105,8 @@ export function review(cv: Cv, sources: Sources, operations: Operation[]): Revie
   const cut = changes
     .filter((change) => (change.field === "bullets" || change.field === "summary") && change.before.length > 0 && change.after.length === 0)
     .map((change) => change.before.map((piece) => piece.text).join(" "));
-  const lines = [...cut, ...goneWith(cv, after)];
+  const page = plain(strings(after).join("\n"));
+  const lines = [...cut.filter((line) => !page.includes(plain(line))), ...goneWith(cv, after)];
   const moved = movedText(cv, after);
 
   // A renamed job or a corrected name shows as before and after; only what is emptied or cut is a loss.

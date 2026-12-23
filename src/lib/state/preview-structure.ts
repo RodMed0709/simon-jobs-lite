@@ -3,7 +3,7 @@
 import { applyOperations } from "../cv/operations";
 import type { Operation } from "../cv/proposal";
 import type { Cv, SectionRef } from "../cv/schema";
-import { customOf, findSection, isFixed, listOf } from "../cv/sections";
+import { customOf, findSection, isFixed, listOf, sectionTitle } from "../cv/sections";
 import { itemsOf, sectionOfItem } from "../cv/structure";
 import type { Change, ChangeGroup } from "./preview";
 
@@ -33,6 +33,7 @@ export function describeStructure(cv: Cv, after: Cv, op: Operation, name: Sectio
   switch (op.op) {
     case "setSectionOrder":
     case "moveSection":
+    case "swapSections":
       return [newOrder];
     case "addSection": {
       const ref = findSection(after, op.title);
@@ -40,8 +41,12 @@ export function describeStructure(cv: Cv, after: Cv, op: Operation, name: Sectio
       const previous = at > 0 ? name(after.sectionOrder[at - 1], after) : null;
       return [{ kind: "newSection", section: "custom", title: op.title, item: null, changes: [], previous, entries: op.entries }];
     }
-    case "renameSection":
-      return [{ kind: "update", section: "custom", title: named(op.section), item: null, changes: [row("sectionTitle", named(op.section), op.title || named(op.section, after))] }];
+    case "renameSection": {
+      // What is printed, which for a fixed section is not always what the interface calls it.
+      const ref = findSection(cv, op.section);
+      const change = row("sectionTitle", ref ? sectionTitle(cv, ref) : op.section, ref ? sectionTitle(after, ref) : op.title);
+      return [{ kind: "update", section: "custom", title: named(op.section), item: null, changes: [change] }];
+    }
     case "hideSection":
     case "showSection":
       return [{ kind: op.op === "hideSection" ? "hide" : "show", section: "custom", title: named(op.section), item: null, changes: [] }];
@@ -101,6 +106,7 @@ export function structureBlocks(cv: Cv, op: Operation): string[] {
   switch (op.op) {
     case "renameSection":
     case "moveSection":
+    case "swapSections":
     case "hideSection":
     case "removeSection":
     case "addEntry":

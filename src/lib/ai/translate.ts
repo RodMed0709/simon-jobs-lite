@@ -61,7 +61,8 @@ function translatableFields(cv: Cv): Field[] {
     add(section, "title", 80);
     for (const entry of section.entries) {
       add(entry, "title", 200);
-      addList(entry.bullets, 600, isCurrent(entry) || undefined);
+      // A project with only one date is from then, not still going on.
+      addList(entry.bullets, 600, (entry.end.trim() !== "" && isCurrent(entry)) || undefined);
     }
   }
   return fields;

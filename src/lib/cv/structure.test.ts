@@ -59,8 +59,9 @@ describe("sections", () => {
     expect(run({ op: "moveSection", section: "skills", before: "experience" }).sectionOrder.slice(0, 3)).toEqual(["summary", "skills", "experience"]);
     expect(run({ op: "moveSection", section: "Projects", position: "first" }).sectionOrder[0]).toBe("custom.p");
     expect(run({ op: "moveSection", section: "summary", position: "last" }).sectionOrder.at(-1)).toBe("summary");
-    expect(run({ op: "moveSection", section: "education", position: "up" }).sectionOrder.slice(0, 3)).toEqual(["summary", "education", "experience"]);
-    expect(run({ op: "moveSection", section: "summary", position: "up" }).sectionOrder).toEqual(sample().sectionOrder);
+    expect(run({ op: "moveSection", section: "education", position: "one_up" }).sectionOrder.slice(0, 3)).toEqual(["summary", "education", "experience"]);
+    expect(run({ op: "moveSection", section: "summary", position: "one_up" }).sectionOrder).toEqual(sample().sectionOrder);
+    expect(run({ op: "swapSections", section: "education", with: "skills" }).sectionOrder.slice(1, 5)).toEqual(["experience", "skills", "certifications", "education"]);
     expect(failure({ op: "moveSection", section: "skills", before: "Nowhere" })).toBe("not_found@0");
   });
 
@@ -131,7 +132,7 @@ describe("entries", () => {
 
   it("changes place inside its section", () => {
     expect(run({ op: "moveItem", id: "b", before: "a" }).experience.map((job) => job.id)).toEqual(["b", "a"]);
-    expect(run({ op: "moveItem", id: "b", position: "up" }).experience.map((job) => job.id)).toEqual(["b", "a"]);
+    expect(run({ op: "moveItem", id: "b", position: "one_up" }).experience.map((job) => job.id)).toEqual(["b", "a"]);
   });
 });
 

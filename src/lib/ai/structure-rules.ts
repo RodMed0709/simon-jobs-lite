@@ -3,7 +3,8 @@
 import { applyOperations, OperationError } from "../cv/operations";
 import type { Operation } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
-import { allSections, isEmptySection, sectionTitle } from "../cv/sections";
+import { allSections, findSection, isEmptySection, sectionTitle } from "../cv/sections";
+import { rewrittenMove } from "./structure-repair";
 import { inflatedBullet, lostBullet } from "./wording";
 
 const options = (cv: Cv) => allSections(cv).map((ref) => `${ref} ("${sectionTitle(cv, ref)}")`).join(", ");
@@ -25,7 +26,11 @@ function explain(error: OperationError, op: Operation, cv: Cv): string {
 
 /** Follows the operations one by one, as they will apply. */
 export function structureGap(operations: Operation[], original: Cv, said: string): string | null {
+  const again = rewrittenMove(operations, original);
+  if (again) return `This deletes "${again.remove.id}" and writes it again. Use moveItem with its id, so nothing changes on the way.`;
   let cv = original;
+  /** The proposal takes that section out on purpose. */
+  const leaves = (ref: string) => operations.some((op) => (op.op === "hideSection" || op.op === "removeSection") && findSection(original, op.section) === ref);
   for (const op of operations) {
     let next: Cv;
     try {
@@ -36,7 +41,7 @@ export function structureGap(operations: Operation[], original: Cv, said: string
     }
     if (JSON.stringify(next) === JSON.stringify(cv)) return `"${op.op}" changes nothing: the CV is already like that. Propose only real changes, or tell the person.`;
     if (op.op === "setSectionOrder") {
-      const dropped = cv.sectionOrder.find((ref) => !next.sectionOrder.includes(ref) && !isEmptySection(cv, ref));
+      const dropped = cv.sectionOrder.find((ref) => !next.sectionOrder.includes(ref) && !isEmptySection(cv, ref) && !leaves(ref));
       if (dropped) return `The new order leaves out "${dropped}", which would hide it. List every visible section, and use hideSection for the ones the person wants out.`;
     }
     const claim = inflated(op, cv, said);

@@ -56,12 +56,13 @@ describe("structure in an import", () => {
     const entry = (title: string) => ({ title, subtitle: "", location: "", start: "2020", end: "2020", bullets: [" ", "Hice algo"] });
     const data: Extraction = {
       lang: "es", person: { name: "", headline: "", email: "", phone: "", location: "", links: [] }, summary: "", experience: [], education: [], certifications: [], skills: [], languages: [],
-      custom: [{ title: "PROYECTOS", entries: [entry("App")] }, { title: "Voluntariado", entries: [entry("Cocina")] }, { title: "Vacía", entries: [] }],
+      custom: [{ title: "PROYECTOS", entries: [entry("App")] }, { title: "Voluntariado", entries: [{ ...entry("Cocina"), start: "2019", end: "" }] }, { title: "Vacía", entries: [] }],
       order: ["experience", "Proyectos", "education"],
     };
     const cv = toCv(data, "", "es");
-    expect(cv.custom.map((section) => section.title)).toEqual(["PROYECTOS", "Voluntariado"]);
+    expect(cv.custom.map((section) => section.title)).toEqual(["Proyectos", "Voluntariado"]);
     expect(cv.custom[0].entries[0]).toMatchObject({ title: "App", start: "", end: "2020", bullets: ["Hice algo"] });
+    expect(cv.custom[1].entries[0]).toMatchObject({ start: "", end: "2019" });
     const [projects, volunteering] = cv.custom.map((section) => `custom.${section.id}`);
     expect(cv.sectionOrder.slice(0, 5)).toEqual(["summary", "experience", projects, "education", volunteering]);
   });
