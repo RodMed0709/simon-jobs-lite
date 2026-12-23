@@ -1,3 +1,5 @@
+/** Instructions for the model. They ask; proposal-rules.ts and lib/verify are what enforce. */
+
 import type { Lang } from "../cv/schema";
 
 const LANGUAGE: Record<Lang, string> = {

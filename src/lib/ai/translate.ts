@@ -1,3 +1,5 @@
+/** Translates a CV text by text. A translation that changes a figure, a name or a claim is retried, then left as it was. */
+
 import { generateText, Output, type LanguageModel, type LanguageModelUsage } from "ai";
 import { z } from "zod";
 import { cvSchema, langSchema, type Cv, type Lang } from "../cv/schema";

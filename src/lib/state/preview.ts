@@ -1,3 +1,5 @@
+/** Turns the operations of a proposal into the before and after that the card shows. */
+
 import type { Operation } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
 

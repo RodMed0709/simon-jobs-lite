@@ -1,3 +1,5 @@
+/** The made-up CV and talk behind "See an example". Opening it does not call the AI. */
+
 import type { Cv, Lang } from "../cv/schema";
 import { SAMPLE_CALL, type ChatMessage } from "./chat";
 import { newDoc, type Doc } from "./doc";

@@ -1,3 +1,5 @@
+/** What the three AI routes share: origin check, body size, error answers and logs without personal text. */
+
 import type { LanguageModelUsage } from "ai";
 import type { ApiError } from "../cv/contracts";
 

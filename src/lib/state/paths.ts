@@ -1,3 +1,5 @@
+/** Reads and writes one value of the CV by its path, such as "experience.<id>.bullets.0". */
+
 import type { Cv, SectionKey } from "../cv/schema";
 
 export type ListSection = Exclude<SectionKey, "summary">;
