@@ -6,14 +6,18 @@ import { cvSchema, langSchema, type Cv, type Lang, type SectionKey } from "../cv
 import { dataJson, MODEL_TIMEOUT_MS, RequestError } from "./http";
 import { listsPapers } from "../advice/papers";
 import { isCurrent } from "../cv/place";
+import { englishNames } from "../lang";
 import { guessLang } from "../verify/text";
-import { translateInstructions } from "./prompts";
+import { RESPONSIBLE, translateInstructions } from "./prompts";
+import { sameFigures } from "./figures";
 import { inventedRank, inventedSize } from "./scale";
+import { translateDate } from "./translate-dates";
 import { dropsCharge, inflatesTranslation } from "./wording";
 
 // One request may take several calls to the model, so this is half of what the chat accepts.
 const MAX_CV_CHARS = 30_000;
 const CHUNK_CHARS = 6000;
+export { translateDate };
 export const MAX_TRANSLATE_OUTPUT_TOKENS = 4000;
 
 const requestSchema = z.object({ cv: cvSchema, to: langSchema });
@@ -80,53 +84,9 @@ function translatableFields(cv: Cv): Field[] {
   return fields;
 }
 
-const MONTHS: [es: string, en: string][] = [
-  ["enero", "January"], ["febrero", "February"], ["marzo", "March"], ["abril", "April"],
-  ["mayo", "May"], ["junio", "June"], ["julio", "July"], ["agosto", "August"],
-  ["septiembre", "September"], ["octubre", "October"], ["noviembre", "November"], ["diciembre", "December"],
-  ["ene", "Jan"], ["feb", "Feb"], ["mar", "Mar"], ["abr", "Apr"], ["may", "May"], ["jun", "Jun"],
-  ["jul", "Jul"], ["ago", "Aug"], ["sep", "Sep"], ["oct", "Oct"], ["nov", "Nov"], ["dic", "Dec"],
-];
-const NOW: Record<Lang, RegExp> = {
-  es: /^(actual|actualidad|actualmente|presente|al presente|a la fecha|hoy)$/i,
-  en: /^(present|current|now|today|to date|ongoing)$/i,
-};
-
-/** "2+ years", "más de 2 años": an end that counts instead of naming a date. */
-const COUNTED = /^(m[aá]s de |over |more than |casi |almost |nearly )?(\d+(?:[.,]\d+)?)\s*(\+?)\s*(a[nñ]os?|years?|yrs?|mes(?:es)?|months?)$/i;
-
-function translateCount(date: string, to: Lang): string | null {
-  const [, before, figure, plus, unit] = date.trim().match(COUNTED) ?? [];
-  if (!figure) return null;
-  const isYear = /^[ay]/i.test(unit);
-  const words = to === "en" ? (isYear ? "year" : "month") : isYear ? "año" : "mes";
-  const many = Number(figure.replace(",", ".")) !== 1 || plus ? (words === "mes" ? "es" : "s") : "";
-  const start = !before ? "" : /^(?:casi|almost|nearly)/i.test(before) ? (to === "en" ? "almost " : "casi ") : to === "en" ? "more than " : "más de ";
-  return `${start}${figure}${plus} ${words}${many}`;
-}
-
-/** Dates follow a fixed list of words, so no model touches them. */
-export function translateDate(date: string, to: Lang): string {
-  if (NOW[to === "en" ? "es" : "en"].test(date.trim())) return to === "en" ? "Present" : "Actual";
-  const counted = translateCount(date, to);
-  if (counted) return counted;
-  const words = date.replace(/\p{L}+/gu, (word) => {
-    const lower = word.toLowerCase();
-    if (to === "en") {
-      const pair = MONTHS.find(([es]) => es === lower) ?? (lower === "sept" ? MONTHS[20] : undefined);
-      return pair ? pair[1] : word;
-    }
-    const pair = MONTHS.find(([, en]) => en.toLowerCase() === lower) ?? (lower === "sept" ? MONTHS[20] : undefined);
-    if (!pair) return word;
-    return word[0] === word[0].toUpperCase() ? pair[0][0].toUpperCase() + pair[0].slice(1) : pair[0];
-  });
-  return to === "en" ? words.replace(/(\p{L}) del? (?=\d{4})/gu, "$1 ") : words;
-}
-
 const pick = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map(([match]) => match).sort();
-const numbers = (text: string) => pick(text, /\d+(?:[.,:/]\d+)*/g);
 const addresses = (text: string) =>
-  pick(text, /[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?:\/\/[^\s,;)]+|\b(?:[\w-]+\.)+(?:com|org|net|io|dev|mx|edu|gob|gov|ai|app)\b(?:\/[^\s,;)]*)?/gi);
+  pick(text, /[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?:\/\/[^\s,;)]+|\b(?:[\w-]+\.)+(?:com|org|net|io|dev|mx|edu|gob|gov|ai|app)\b(?:\/[^\s,;)]*)?|\b(?:[\w-]+\.)+(?:de|fr|it|pt|ch|at|be|br|eu)\/[^\s,;)]*/gi);
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((value, i) => value === b[i]);
 
 const entriesOf = (cv: Cv) => cv.custom.flatMap((section) => section.entries);
@@ -142,19 +102,21 @@ function knownNames(cv: Cv): string[] {
   ].filter((name) => name.length > 2);
 }
 
-export function keepsFacts(source: string, translated: string, max: number, names: string[]): boolean {
+/** Without the two languages, figures must be the same letter by letter. */
+export function keepsFacts(source: string, translated: string, max: number, names: string[], from: Lang | null = null, to: Lang | null = null): boolean {
   return (
     translated.trim().length > 0 &&
     translated.length <= max &&
-    same(numbers(source), numbers(translated)) &&
+    sameFigures(source, translated, from, to) &&
     same(addresses(source), addresses(translated)) &&
     names.every((name) => !source.includes(name) || translated.includes(name))
   );
 }
 
 /** The text came back in the language it was in, reworded or not. Short texts and names give no clue, so they pass. */
-export const isUntranslated = (source: string, translated: string, to: Lang) => {
-  const [from, now] = [guessLang(source), guessLang(translated)];
+export const isUntranslated = (source: string, translated: string, to: Lang, cvLang: Lang = to === "es" ? "en" : "es") => {
+  // Only these two are possible, so words shared with a third language do not blur the answer.
+  const [from, now] = [source, translated].map((text) => guessLang(text, [cvLang, to]));
   return from !== null && from !== to && (now === from || translated.trim() === source.trim());
 };
 
@@ -172,6 +134,8 @@ function chunk(items: { k: number; t: string; n?: string; now?: true }[]) {
   return chunks;
 }
 
+const FACTS_NOTE = "A number, name or address changed. Copy them exactly, and write each figure the way the new language writes it.";
+
 const outputSchema = z.object({ items: z.array(z.object({ k: z.number(), t: z.string() })) });
 
 export type TranslateResult = {
@@ -188,6 +152,7 @@ export async function translateCv(
 ): Promise<TranslateResult> {
   const cv = structuredClone(original);
   const names = knownNames(original);
+  const from = original.lang;
   const usage: LanguageModelUsage[] = [];
   const timeout = AbortSignal.timeout(MODEL_TIMEOUT_MS);
   const abortSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
@@ -202,7 +167,7 @@ export async function translateCv(
       chunk(items).map(async (part) => {
         const result = await generateText({
           model,
-          instructions: translateInstructions(to),
+          instructions: translateInstructions(to, from),
           prompt: `<cv_texts>\n${dataJson(part)}\n</cv_texts>`,
           output: Output.object({ schema: outputSchema }),
           temperature: 0,
@@ -214,8 +179,8 @@ export async function translateCv(
         const sent = new Set(part.map((item) => item.k));
         for (const { k, t } of result.output.items) {
           if (!sent.has(k) || !pending.has(k)) continue;
-          if (!keepsFacts(fields[k].text, t, fields[k].max, names)) {
-            notes.set(k, "A number, name or address changed. Copy them exactly.");
+          if (!keepsFacts(fields[k].text, t, fields[k].max, names, from, to)) {
+            notes.set(k, FACTS_NOTE);
             continue;
           }
           const wrong = (fields[k].isTitle && (inventedRank(t, fields[k].text) ?? inventedRank(fields[k].text, t))) || inventedSize(t, fields[k].text);
@@ -227,12 +192,12 @@ export async function translateCv(
             notes.set(k, `"${t.slice(0, 80)}" claims more responsibility than the original. Use a plainer verb.`);
             continue;
           }
-          if (!fields[k].isName && isUntranslated(fields[k].text, t, to)) {
-            notes.set(k, `It came back in the original language. Write all of it in ${to === "es" ? "Spanish" : "English"}.`);
+          if (!fields[k].isName && isUntranslated(fields[k].text, t, to, from)) {
+            notes.set(k, `It came back in the original language. Write all of it in ${englishNames[to]}.`);
             continue;
           }
           if (dropsCharge(fields[k].text, t)) {
-            notes.set(k, `The original says that the person answers for it. Say ${to === "es" ? '"Soy responsable de"' : '"Responsible for"'}.`);
+            notes.set(k, `The original says that the person answers for it. Say "${RESPONSIBLE[to]}".`);
             continue;
           }
           fields[k].set(t.trim());

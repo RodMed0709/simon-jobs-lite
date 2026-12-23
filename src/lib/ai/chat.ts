@@ -5,6 +5,7 @@ import { z } from "zod";
 import { offeredProposalSchema, proposalSchema, type Operation } from "../cv/proposal";
 import { askSchema } from "../advice/schema";
 import { cardToolsFor, currentAsk, isAfterMatch, isAsk, outsideGap } from "./advice";
+import { englishNames } from "../lang";
 import type { ChatInput } from "./chat-request";
 import { dataJson } from "./http";
 import { withoutOldRefusals } from "./invent-request";
@@ -14,7 +15,7 @@ import { proposalGap } from "./proposal-rules";
 
 export const MAX_CHAT_OUTPUT_TOKENS = 2000;
 
-const YES = /^\s*(?:s[ií]|claro|exacto|correcto|as[ií] es|yes|yeah|yep|right|correct|exactly)(?!\p{L})/iu;
+const YES = /^\s*(?:s[ií]|claro|exacto|correcto|as[ií] es|yes|yeah|yep|right|correct|exactly|oui|ouais|exact(?:ement)?|d['’]accord|ja(?![ ,]*ja)|jawohl|genau|stimmt|richtig|sim|isso|exato|certo|esatto|giusto)(?!\p{L})/iu;
 
 /** What the person said. A short "yes" also counts as saying what they were asked. Buttons and job ads do not count. */
 export function saidBy(messages: UIMessage[]): string {
@@ -80,7 +81,7 @@ const NOTES = {
 };
 
 const languageNote = (lang: ChatInput["lang"]) =>
-  `Answer in ${lang === "en" ? "English, unless the person writes in another language" : "Mexican Spanish, unless the person writes in another language"}.`;
+  `Answer in ${englishNames[lang]}, unless the person writes in another language.`;
 
 /** A small model follows what it read last, so the rules it forgets most travel next to the person's message. */
 function reminder({ messages, lang }: ChatInput): string {
