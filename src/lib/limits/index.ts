@@ -5,40 +5,70 @@ import { ipBucket, ipNetwork, parseViewerAddress, VIEWER_ADDRESS_HEADER } from "
 import { costOf, highestCost, usd, type Usage } from "./cost";
 import { DynamoLimitStore, MemoryLimitStore, type LimitStore } from "./store";
 
-/** "jobs" asks job sites and not the AI: it is counted, but takes no money. */
-export type LimitKind = "chat" | "import" | "translate" | "jobs";
+export type AiKind = "chat" | "import" | "translate";
+/** "jobs" asks job sites, "mail" sends a code and "confirm" checks one: they are counted, but take no AI money. */
+export type LimitKind = AiKind | "jobs" | "mail" | "confirm";
+const AI_KINDS: readonly LimitKind[] = ["chat", "import", "translate"];
+const isAi = (kind: LimitKind): kind is AiKind => AI_KINDS.includes(kind);
+/**
+ * Whose allowance pays. "open": registration is off and everybody shares one. With it on, "guest" is somebody trying
+ * the sample, on a small budget of its own, and an account pays from what is left.
+ */
+export type Payer = "open" | "guest" | { account: string };
 export type LimitResult =
   /** Call `settle` with what the model really used, to give back the rest of the money set aside. */
   | { ok: true; settle: (usage: Usage[]) => Promise<void> }
   | { ok: false; error: Extract<ApiError, "limit_ip" | "limit_global" | "model_error">; status: 429 | 503 };
 
-export const IP_LIMITS: Record<LimitKind, number> = { chat: 400, import: 30, translate: 30, jobs: 100 };
-export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 7000, import: 1500, translate: 1500, jobs: 3000 };
+export const IP_LIMITS: Record<LimitKind, number> = { chat: 400, import: 30, translate: 30, jobs: 100, mail: 20, confirm: 60 };
+export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 7000, import: 1500, translate: 1500, jobs: 3000, mail: 100, confirm: 3000 };
+/** With the sample and no account. An import is never the sample. */
+export const GUEST_IP_LIMITS: Record<AiKind, number> = { chat: 60, import: 0, translate: 6 };
+export const GUEST_GLOBAL_LIMITS: Record<AiKind, number> = { chat: 1500, import: 0, translate: 150 };
+/** Codes to one inbox, so nobody can fill somebody else's. */
+export const INBOX_LIMITS = { hour: 3, day: 6 };
+/**
+ * Codes sent in a day that nobody has typed back. Each one may be a message to an inbox that does not exist, and too
+ * many of those make Amazon SES pause the whole AWS account. Every code typed back makes room for two more, so a day
+ * with real people grows up to GLOBAL_LIMITS.mail, and one with made-up addresses stops here.
+ */
+export const UNCONFIRMED_LIMITS = { ip: 5, network: 8, day: 20 };
+const ROOM_PER_CONFIRMED = 2;
 
 /** Dollars of AI a day: for the whole site, and for one address so nobody can use up everyone's. */
 export const DAILY_BUDGET_USD = 15;
 export const IP_BUDGET_USD = 3;
+/** Part of the day's dollars kept for the sample once registration is on. The two never touch each other's share. */
+export const GUEST_BUDGET_USD = 5;
+export const GUEST_IP_BUDGET_USD = 1;
 
 const GLOBAL_VARIABLES: Record<LimitKind, string> = {
   chat: "LIMIT_GLOBAL_CHAT",
   import: "LIMIT_GLOBAL_IMPORT",
   translate: "LIMIT_GLOBAL_TRANSLATE",
   jobs: "LIMIT_GLOBAL_JOBS",
+  mail: "LIMIT_GLOBAL_MAIL",
+  confirm: "LIMIT_GLOBAL_CONFIRM",
 };
 const IP_VARIABLES: Record<LimitKind, string> = {
   chat: "LIMIT_IP_CHAT",
   import: "LIMIT_IP_IMPORT",
   translate: "LIMIT_IP_TRANSLATE",
   jobs: "LIMIT_IP_JOBS",
+  mail: "LIMIT_IP_MAIL",
+  confirm: "LIMIT_IP_CONFIRM",
 };
 /** A home or an office may share an IPv6 /48, so it gets a few times what one address does. */
 const NETWORK_FACTOR = 3;
+/** Money is tighter: with three times the dollars, two homes could spend everyone's day. */
+const NETWORK_MONEY_FACTOR = 1.5;
 const DAY_SECONDS = 24 * 60 * 60;
 const MIN_SECRET_LENGTH = 32;
 
 const UNAVAILABLE: LimitResult = { ok: false, error: "model_error", status: 503 };
 
-let memoryStore: MemoryLimitStore | undefined;
+// Next bundles each route on its own; the global lets them count together while developing.
+const shared = globalThis as typeof globalThis & { simonLimits?: MemoryLimitStore };
 let dynamoStore: { table: string; store: DynamoLimitStore } | undefined;
 let developmentSecret: string | undefined;
 
@@ -51,7 +81,7 @@ function defaultStore(production: boolean): LimitStore | null {
     }
     return dynamoStore.store;
   }
-  return production ? null : (memoryStore ??= new MemoryLimitStore());
+  return production ? null : (shared.simonLimits ??= new MemoryLimitStore());
 }
 
 function hashSecret(production: boolean): string | null {
@@ -86,10 +116,59 @@ const dayFormat = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
+function today(secret: string, now: Date) {
+  const day = dayFormat.format(now);
+  return {
+    day,
+    expiresAt: Math.floor(now.getTime() / 1000) + DAY_SECONDS,
+    // The day is part of the hash, so one address cannot be followed from day to day.
+    hash: (value: string) => createHmac("sha256", secret).update(`${day}|${value}`).digest("hex"),
+  };
+}
+
 function refuse(reason: string): LimitResult {
   console.error(JSON.stringify({ event: "limits_unavailable", reason }));
   return UNAVAILABLE;
 }
+
+type Settings = { max: number; maxPerIp: number; budget: number; ipBudget: number };
+
+/** The limits for this payer, or the name of the variable that is wrong. */
+function settingsFor(kind: LimitKind, payer: Payer): Settings | string {
+  const budget = budgetFrom("DAILY_BUDGET_USD", DAILY_BUDGET_USD);
+  const guestBudget = budgetFrom("GUEST_BUDGET_USD", GUEST_BUDGET_USD);
+  const ipBudget = budgetFrom("IP_BUDGET_USD", IP_BUDGET_USD);
+  if (budget === null) return "DAILY_BUDGET_USD";
+  if (ipBudget === null) return "IP_BUDGET_USD";
+  if (payer !== "open" && (guestBudget === null || guestBudget > budget)) return "GUEST_BUDGET_USD";
+  if (payer === "guest" && isAi(kind)) {
+    return { max: GUEST_GLOBAL_LIMITS[kind], maxPerIp: GUEST_IP_LIMITS[kind], budget: guestBudget!, ipBudget: usd(GUEST_IP_BUDGET_USD) };
+  }
+  const max = limitFrom(GLOBAL_VARIABLES[kind], GLOBAL_LIMITS[kind]);
+  const maxPerIp = limitFrom(IP_VARIABLES[kind], IP_LIMITS[kind]);
+  if (max === null) return GLOBAL_VARIABLES[kind];
+  if (maxPerIp === null) return IP_VARIABLES[kind];
+  return { max, maxPerIp, budget: payer === "open" ? budget : budget - guestBudget!, ipBudget };
+}
+
+/** One counter to raise, its ceiling and what to answer when it is reached. */
+type Counter = [key: string, max: number, error: "limit_ip" | "limit_global"];
+
+const giveBack = (store: LimitStore, counters: Counter[], amount: number, expiresAt: number) =>
+  Promise.all(counters.map(([key]) => store.increment(key, Number.MAX_SAFE_INTEGER, expiresAt, -amount)));
+
+/** Raises all of them or none. Returns the one that was full. */
+async function take(store: LimitStore, counters: Counter[], amount: number, expiresAt: number): Promise<Counter | null> {
+  for (const [i, counter] of counters.entries()) {
+    if (await store.increment(counter[0], counter[1], expiresAt, amount)) continue;
+    await giveBack(store, counters.slice(0, i), amount, expiresAt);
+    return counter;
+  }
+  return null;
+}
+
+const addressOf = (request: Request, production: boolean) =>
+  parseViewerAddress(request.headers.get(VIEWER_ADDRESS_HEADER)) ?? (production ? null : "127.0.0.1");
 
 /**
  * Counts one request of this kind, sets aside the most it can cost and says whether it may go on.
@@ -100,65 +179,126 @@ export async function checkLimit(
   request: Request,
   kind: LimitKind,
   body: unknown,
-  options: { store?: LimitStore; now?: Date } = {},
+  options: { store?: LimitStore; now?: Date; payer?: Payer } = {},
 ): Promise<LimitResult> {
   const production = process.env.NODE_ENV === "production";
   const store = options.store ?? defaultStore(production);
   const secret = hashSecret(production);
-  const max = limitFrom(GLOBAL_VARIABLES[kind], GLOBAL_LIMITS[kind]);
-  const maxPerIp = limitFrom(IP_VARIABLES[kind], IP_LIMITS[kind]);
-  const budget = budgetFrom("DAILY_BUDGET_USD", DAILY_BUDGET_USD);
-  const ipBudget = budgetFrom("IP_BUDGET_USD", IP_BUDGET_USD);
+  const payer = options.payer ?? "open";
+  const settings = settingsFor(kind, payer);
   if (!store) return refuse("LIMITS_TABLE");
   if (!secret) return refuse("LIMITS_SECRET");
-  if (max === null) return refuse(GLOBAL_VARIABLES[kind]);
-  if (maxPerIp === null) return refuse(IP_VARIABLES[kind]);
-  if (budget === null) return refuse("DAILY_BUDGET_USD");
-  if (ipBudget === null) return refuse("IP_BUDGET_USD");
+  if (typeof settings === "string") return refuse(settings);
 
-  const ip = parseViewerAddress(request.headers.get(VIEWER_ADDRESS_HEADER)) ?? (production ? null : "127.0.0.1");
+  const ip = addressOf(request, production);
   if (!ip) return refuse("viewer_address");
 
-  const now = options.now ?? new Date();
-  const day = dayFormat.format(now);
-  const expiresAt = Math.floor(now.getTime() / 1000) + DAY_SECONDS;
-  // The day is part of the hash, so one address cannot be followed from day to day.
-  const hash = (value: string) => createHmac("sha256", secret).update(`${day}|${value}`).digest("hex");
+  const { day, expiresAt, hash } = today(secret, options.now ?? new Date());
   const network = ipNetwork(ip);
+  const [name, money] = payer === "guest" ? [`guest-${kind}`, "guest-usd"] : [kind, "usd"];
 
   try {
     // The address goes first: someone over their own limit must not use up everyone's.
-    if (!(await store.increment(`ip#${kind}#${day}#${hash(ipBucket(ip))}`, maxPerIp, expiresAt))) {
-      return { ok: false, error: "limit_ip", status: 429 };
+    const requests: Counter[] = [
+      [`ip#${name}#${day}#${hash(ipBucket(ip))}`, settings.maxPerIp, "limit_ip"],
+      ...(network ? [[`net#${name}#${day}#${hash(network)}`, settings.maxPerIp * NETWORK_FACTOR, "limit_ip"] satisfies Counter] : []),
+      // Asking for a code is not sending one: `takeMail` counts those.
+      ...(kind === "mail" ? [] : [[`global#${name}#${day}`, settings.max, "limit_global"] satisfies Counter]),
+    ];
+    for (const [key, max, error] of requests) {
+      if (!(await store.increment(key, max, expiresAt))) return { ok: false, error, status: 429 };
     }
-    if (network && !(await store.increment(`net#${kind}#${day}#${hash(network)}`, maxPerIp * NETWORK_FACTOR, expiresAt))) {
-      return { ok: false, error: "limit_ip", status: 429 };
-    }
-    if (!(await store.increment(`global#${kind}#${day}`, max, expiresAt))) {
-      return { ok: false, error: "limit_global", status: 429 };
-    }
-
-    if (kind === "jobs") return { ok: true, settle: async () => {} };
+    if (!isAi(kind)) return { ok: true, settle: async () => {} };
 
     const cost = highestCost(kind, body);
-    const ipSpent = `ip#usd#${day}#${hash(ipBucket(ip))}`;
-    const spent = `global#usd#${day}`;
-    const giveBack = (key: string, amount: number) => store.increment(key, Number.MAX_SAFE_INTEGER, expiresAt, -amount);
-    if (!(await store.increment(ipSpent, ipBudget, expiresAt, cost))) return { ok: false, error: "limit_ip", status: 429 };
-    if (!(await store.increment(spent, budget, expiresAt, cost))) {
-      await giveBack(ipSpent, cost);
-      console.warn(JSON.stringify({ event: "daily_budget_reached", day }));
-      return { ok: false, error: "limit_global", status: 429 };
+    const purses: Counter[] = [
+      [`ip#${money}#${day}#${hash(ipBucket(ip))}`, settings.ipBudget, "limit_ip"],
+      ...(network ? [[`net#${money}#${day}#${hash(network)}`, settings.ipBudget * NETWORK_MONEY_FACTOR, "limit_ip"] satisfies Counter] : []),
+      // Changing address does not give an account a new allowance.
+      ...(typeof payer === "object" ? [[`user#${money}#${day}#${hash(payer.account)}`, settings.ipBudget, "limit_ip"] satisfies Counter] : []),
+      [`global#${money}#${day}`, settings.budget, "limit_global"],
+    ];
+    const full = await take(store, purses, cost, expiresAt);
+    if (full) {
+      const [, , error] = full;
+      if (error === "limit_global") console.warn(JSON.stringify({ event: "daily_budget_reached", day, guest: payer === "guest" || undefined }));
+      return { ok: false, error, status: 429 };
     }
     return {
       ok: true,
       async settle(usage) {
         const rest = cost - costOf(usage);
         // If this fails the money stays set aside: the day gets shorter, never more expensive.
-        if (rest > 0) await Promise.all([giveBack(ipSpent, rest), giveBack(spent, rest)]).catch(() => {});
+        if (rest > 0) await giveBack(store, purses, rest, expiresAt).catch(() => {});
       },
     };
   } catch (error) {
     return refuse(error instanceof Error ? error.name : "store");
   }
+}
+
+/** The counters of codes nobody has typed back: this address, its network and the day. */
+function unconfirmed(ip: string, { day, hash }: ReturnType<typeof today>): Counter[] {
+  const network = ipNetwork(ip);
+  return [
+    [`ip#unconfirmed#${day}#${hash(ipBucket(ip))}`, UNCONFIRMED_LIMITS.ip, "limit_ip"],
+    ...(network ? [[`net#unconfirmed#${day}#${hash(network)}`, UNCONFIRMED_LIMITS.network, "limit_ip"] satisfies Counter] : []),
+    [`global#unconfirmed#${day}`, UNCONFIRMED_LIMITS.day, "limit_global"],
+  ];
+}
+
+export type MailTurn = { ok: true; notSent: () => Promise<void> } | { ok: false; error: "limit_ip" | "limit_global" | "unavailable" };
+
+/**
+ * Asked right before sending a code, with the address already checked: may this one go out? If the mailer then
+ * refuses the message, `notSent` gives the turn back.
+ */
+export async function takeMail(request: Request, inbox: string, options: { store?: LimitStore; now?: Date } = {}): Promise<MailTurn> {
+  const production = process.env.NODE_ENV === "production";
+  const store = options.store ?? defaultStore(production);
+  const secret = hashSecret(production);
+  const ip = addressOf(request, production);
+  const max = limitFrom(GLOBAL_VARIABLES.mail, GLOBAL_LIMITS.mail);
+  const missing = !store ? "LIMITS_TABLE" : !secret ? "LIMITS_SECRET" : max === null ? GLOBAL_VARIABLES.mail : !ip ? "viewer_address" : null;
+  if (!store || !secret || max === null || !ip) {
+    refuse(missing!);
+    return { ok: false, error: "unavailable" };
+  }
+  const now = options.now ?? new Date();
+  const counting = today(secret, now);
+  const { day, expiresAt, hash } = counting;
+  const counters: Counter[] = [
+    [`inbox#${Math.floor(now.getTime() / 3_600_000)}#${hash(inbox)}`, INBOX_LIMITS.hour, "limit_ip"],
+    [`inbox#${day}#${hash(inbox)}`, INBOX_LIMITS.day, "limit_ip"],
+    ...unconfirmed(ip, counting),
+    [`global#mail#${day}`, max, "limit_global"],
+  ];
+  try {
+    const full = await take(store, counters, 1, expiresAt);
+    if (!full) return { ok: true, notSent: async () => void (await giveBack(store, counters, 1, expiresAt).catch(() => {})) };
+    const [key, , error] = full;
+    // For whoever runs the site: nobody else can sign up today.
+    if (error === "limit_global") console.warn(JSON.stringify({ event: "codes_stopped", day, reason: key.includes("unconfirmed") ? "unconfirmed" : "daily_limit" }));
+    return { ok: false, error };
+  } catch (error) {
+    refuse(error instanceof Error ? error.name : "store");
+    return { ok: false, error: "unavailable" };
+  }
+}
+
+/** A code was typed back: that inbox is real. If this fails there is only less room. */
+export async function mailConfirmed(request: Request, options: { store?: LimitStore; now?: Date } = {}): Promise<void> {
+  const production = process.env.NODE_ENV === "production";
+  const store = options.store ?? defaultStore(production);
+  const secret = hashSecret(production);
+  const ip = addressOf(request, production);
+  if (!store || !secret || !ip) return;
+  const counting = today(secret, options.now ?? new Date());
+  await giveBack(store, unconfirmed(ip, counting), ROOM_PER_CONFIRMED, counting.expiresAt).catch(() => {});
+}
+
+/** A keyed hash for something short-lived, such as a code. Null when production has no secret. */
+export function keyedHash(purpose: string, value: string): string | null {
+  const secret = hashSecret(process.env.NODE_ENV === "production");
+  return secret && createHmac("sha256", secret).update(`${purpose}|${value}`).digest("hex");
 }

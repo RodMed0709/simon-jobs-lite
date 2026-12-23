@@ -8,7 +8,7 @@ The code says `cv` where the page says "resume".
 
 | Folder | What is there |
 |---|---|
-| `src/app` | Two pages (`/`, `/editor`) and four routes (`/api/chat`, `/api/import`, `/api/translate`, and `/api/jobs`, which uses no AI) |
+| `src/app` | Two pages (`/`, `/editor`) and four routes (`/api/chat`, `/api/import`, `/api/translate`, and `/api/jobs`, which uses no AI). With registration on, also `/account`, `/privacy` and `/api/users` |
 | `src/app/styles` | CSS by area. `tokens.css` has the design variables; `responsive.css` loads last because it overrides the rest |
 | `src/components/home` | The front page: upload a file, start from scratch, see the example |
 | `src/components/editor` | The editor. `desk.tsx` joins the chat (`chat.tsx`), the list of sections (`outline.tsx`), the page (`sheet.tsx`) and its tools (`toolbar.tsx`) |
@@ -20,7 +20,9 @@ The code says `cv` where the page says "resume".
 | `src/lib/state` | Browser only: the saved document, the store with undo, and what the chat and proposal cards show |
 | `src/lib/import`, `src/lib/export` | Reading PDF and DOCX, and creating them, in the browser |
 | `src/lib/photo` | Browser only: reading, cutting and keeping the photo of the "photo" style |
-| `src/lib/limits` | Daily counters per address and for the whole site |
+| `src/lib/limits` | Daily counters per address, per account and for the whole site |
+| `src/lib/users` | Registration, off by default: codes by email, sessions and who may use the AI. Behind two interfaces, `store.ts` and `mailer.ts`. See [ACCOUNTS.md](ACCOUNTS.md) |
+| `src/components/account` | The sign-up dialog, the account page and the privacy notice |
 | `src/i18n` | Every text of the interface, in Spanish and English |
 
 | `evals` | Real requests to the model, run by hand. They cost money |
@@ -96,6 +98,7 @@ The six fixed sections have their own shape. Any other one (projects, volunteeri
 | Lines of the file that did not fit are listed | `lib/state/omitted.ts` | `omitted.test.ts` |
 | Moving something between sections keeps every word, or is refused | `lib/cv/convert.ts`, `lib/cv/structure.ts` | `structure.test.ts` |
 | The photo never leaves the browser, and its metadata is dropped | `lib/photo`: it lives in IndexedDB, apart from the CV every request is built from | `photo.test.ts` |
+| With registration on, the AI only works on a resume of one's own after confirming an email | `lib/users/access.ts` | `app/api/users/skip.test.ts` |
 | A proposal applies whole or not at all | `lib/cv/operations.ts` | `operations.test.ts` |
 
 A source is the text of the uploaded file, what the person typed, or a value they confirmed (`Sources` in `lib/cv/contracts.ts`).

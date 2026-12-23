@@ -1,6 +1,8 @@
 import { ConditionalCheckFailedException, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { checkLimit, DAILY_BUDGET_USD, GLOBAL_LIMITS, IP_BUDGET_USD, IP_LIMITS } from "./index";
+import {
+  checkLimit, DAILY_BUDGET_USD, GLOBAL_LIMITS, GUEST_BUDGET_USD, GUEST_IP_BUDGET_USD, IP_BUDGET_USD, IP_LIMITS, type Payer,
+} from "./index";
 import { costOf, highestCost, usd } from "./cost";
 import { ipBucket, parseViewerAddress } from "./ip";
 import { DynamoLimitStore, MemoryLimitStore, type LimitStore } from "./store";
@@ -182,6 +184,59 @@ describe("daily budget", () => {
     expect(results.at(-1)).toMatchObject({ ok: false, error: "limit_ip" });
     expect(await checkLimit(address(2), "chat", body, { store, now: NOW })).toMatchObject({ ok: true });
   });
+  describe.each<[string, Payer | ((n: number) => Payer), number, number]>([
+    ["everybody, with accounts off", "open", IP_BUDGET_USD, DAILY_BUDGET_USD],
+    ["guests", "guest", GUEST_IP_BUDGET_USD, GUEST_BUDGET_USD],
+    ["a different account each time", (n) => ({ account: `a${n}` }), IP_BUDGET_USD, DAILY_BUDGET_USD - GUEST_BUDGET_USD],
+  ])("one home with many IPv6 addresses: %s", (_name, payer, perAddress, perDay) => {
+    /** Dollars set aside by requests that never finish, one after another, each from the next address. */
+    async function spend(from: (n: number) => string, tries = 300) {
+      const store = new MemoryLimitStore(() => NOW.getTime());
+      const ask = (address: string, n: number) =>
+        checkLimit(request(address), "chat", body, { store, now: NOW, payer: typeof payer === "function" ? payer(n) : payer });
+      let granted = 0;
+      for (let n = 0; n < tries; n++) if ((await ask(from(n), n)).ok) granted++;
+      return { dollars: (granted * highestCost("chat", body)) / 1e6, neighbour: await ask("203.0.113.77:1", 9999) };
+    }
+
+    it("spends its own part and leaves the rest of the day alone", async () => {
+      const { dollars, neighbour } = await spend((n) => `2001:db8:1:${(n % 60).toString(16)}::1:443`);
+      expect(dollars).toBeGreaterThan(perAddress);
+      expect(dollars).toBeLessThanOrEqual(1.5 * perAddress);
+      expect(dollars).toBeLessThan(perDay / 2);
+      expect(neighbour).toMatchObject({ ok: true });
+    });
+
+    it("IPv4 is counted as before: by address, and only the day stops many of them", async () => {
+      const one = await spend(() => "198.51.100.9:443");
+      expect(one.dollars).toBeLessThanOrEqual(perAddress);
+      expect(one.dollars).toBeGreaterThan(perAddress - highestCost("chat", body) / 1e6);
+      const many = await spend((n) => `198.51.100.${n % 200}:443`);
+      expect(many.dollars).toBeGreaterThan(perDay - highestCost("chat", body) / 1e6);
+      expect(many.neighbour).toMatchObject({ error: "limit_global" });
+    });
+  });
+
+  it("gives the network back what was not used, also when a later counter refuses", async () => {
+    vi.stubEnv("DAILY_BUDGET_USD", ((1.5 * highestCost("chat", body)) / 1e6).toFixed(2));
+    const counts = new Map<string, number>();
+    const memory = new MemoryLimitStore(() => NOW.getTime());
+    const store: LimitStore = {
+      increment: async (key, max, expiresAt, amount = 1) => {
+        const done = await memory.increment(key, max, expiresAt, amount);
+        if (done) counts.set(key, (counts.get(key) ?? 0) + amount);
+        return done;
+      },
+    };
+    const ask = (subnet: number) => checkLimit(request(`2001:db8:1:${subnet}::1:443`), "chat", body, { store, now: NOW });
+    const net = () => [...counts].find(([key]) => key.startsWith("net#usd#"))![1];
+    const first = await ask(1);
+    expect(await ask(2)).toMatchObject({ error: "limit_global" });
+    expect(net()).toBe(highestCost("chat", body));
+    if (first.ok) await first.settle([{ inputTokens: 1000, outputTokens: 0 }]);
+    expect(net()).toBe(costOf([{ inputTokens: 1000, outputTokens: 0 }]));
+  });
+
   it("counts what came from the cache at its own price", () => {
     const usage = { inputTokens: 10_000, outputTokens: 0 };
     expect(costOf([usage])).toBe(11_000);

@@ -11,6 +11,24 @@ Parameters:
     Type: String
     Default: anthropic.claude-haiku-4-5-20251001-v1:0
     Description: Bedrock model. The app calls it through its "us." inference profile.
+  MailDomain:
+    Type: String
+    Default: ""
+    Description: >-
+      Domain already verified in Amazon SES in this region. Leave it empty to run without registration:
+      then no table of people and no permission to send email is created.
+  MailSender:
+    Type: String
+    Default: no-reply
+    Description: What goes before the @. The app can send from this one address and no other.
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Who hears that bounces or complaints are rising. Amazon SNS asks this address to confirm first.
+
+Conditions:
+  Accounts: !Not [!Equals [!Ref MailDomain, ""]]
+  Alerts: !And [!Condition Accounts, !Not [!Equals [!Ref AlertEmail, ""]]]
 
 Resources:
   Limits:
@@ -22,6 +40,142 @@ Resources:
       KeySchema: [{ AttributeName: pk, KeyType: HASH }]
       # Counters delete themselves a day later.
       TimeToLiveSpecification: { AttributeName: expiresAt, Enabled: true }
+
+  # One table of people per environment, so a preview never touches the real ones.
+  PreviewUsers:
+    Type: AWS::DynamoDB::Table
+    Condition: Accounts
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: pk, AttributeType: S }]
+      KeySchema: [{ AttributeName: pk, KeyType: HASH }]
+      # Only codes carry this date. People stay until they delete their account.
+      TimeToLiveSpecification: { AttributeName: expiresAt, Enabled: true }
+
+  ProductionUsers:
+    Type: AWS::DynamoDB::Table
+    Condition: Accounts
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: pk, AttributeType: S }]
+      KeySchema: [{ AttributeName: pk, KeyType: HASH }]
+      TimeToLiveSpecification: { AttributeName: expiresAt, Enabled: true }
+      DeletionProtectionEnabled: true
+
+  # The codes travel apart from anything else this AWS account sends. SES measures this tenant on its own and pauses
+  # it, and only it, at the first sign of too many bounces or complaints.
+  MailSettings:
+    Type: AWS::SES::ConfigurationSet
+    Condition: Accounts
+    Properties:
+      Name: !Sub "${AppName}-codes"
+      SuppressionOptions:
+        # Drops messages to inboxes that probably do not exist. Those do not count in the account's bounce rate.
+        ValidationOptions:
+          ConditionThreshold:
+            ConditionThresholdEnabled: ENABLED
+            OverallConfidenceThreshold: { ConfidenceVerdictThreshold: MEDIUM }
+
+  MailTenant:
+    Type: AWS::SES::Tenant
+    Condition: Accounts
+    Properties:
+      TenantName: !Ref MailSettings
+      ReputationEntity:
+        Policy: { ReputationEntityPolicy: !Sub "arn:aws:ses:${AWS::Region}:aws:reputation-policy/strict" }
+      # A list of its own: an address that bounces here is not blocked for the account's other messages.
+      SuppressionAttributes: { SuppressionScope: TENANT, SuppressedReasons: [BOUNCE, COMPLAINT] }
+      ResourceAssociations:
+        - ResourceArn: !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/${MailDomain}"
+        - ResourceArn: !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/${MailSettings}"
+
+  MailAlerts:
+    Type: AWS::SNS::Topic
+    Condition: Alerts
+    Properties:
+      Subscription: [{ Protocol: email, Endpoint: !Ref AlertEmail }]
+
+  # The rates of the whole AWS account, well before SES reviews it (5% and 0.1%).
+  BounceAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: Alerts
+    Properties:
+      AlarmDescription: Amazon SES bounce rate of the account at 2% or more
+      Namespace: AWS/SES
+      MetricName: Reputation.BounceRate
+      Statistic: Maximum
+      Period: 3600
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 0.02
+      TreatMissingData: ignore
+      AlarmActions: [!Ref MailAlerts]
+
+  ComplaintAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: Alerts
+    Properties:
+      AlarmDescription: Amazon SES complaint rate of the account at 0.05% or more
+      Namespace: AWS/SES
+      MetricName: Reputation.ComplaintRate
+      Statistic: Maximum
+      Period: 3600
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 0.0005
+      TreatMissingData: ignore
+      AlarmActions: [!Ref MailAlerts]
+
+  # No Scan and no Query: the app can open an item it knows, and cannot list people.
+  PreviewUsersPolicy:
+    Type: AWS::IAM::RolePolicy
+    Condition: Accounts
+    Properties:
+      RoleName: !Ref PreviewRole
+      PolicyName: accounts
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: KeepAccounts
+            Effect: Allow
+            Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
+            Resource: !GetAtt PreviewUsers.Arn
+          - Sid: SendCodes
+            Effect: Allow
+            Action: ses:SendEmail
+            Resource:
+              - !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/${MailDomain}"
+              - !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/${MailSettings}"
+            Condition:
+              StringEquals:
+                ses:FromAddress: !Sub "${MailSender}@${MailDomain}"
+                ses:TenantName: !Ref MailTenant
+
+  ProductionUsersPolicy:
+    Type: AWS::IAM::RolePolicy
+    Condition: Accounts
+    Properties:
+      RoleName: !Ref ProductionRole
+      PolicyName: accounts
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: KeepAccounts
+            Effect: Allow
+            Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
+            Resource: !GetAtt ProductionUsers.Arn
+          - Sid: SendCodes
+            Effect: Allow
+            Action: ses:SendEmail
+            Resource:
+              - !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/${MailDomain}"
+              - !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/${MailSettings}"
+            Condition:
+              StringEquals:
+                ses:FromAddress: !Sub "${MailSender}@${MailDomain}"
+                ses:TenantName: !Ref MailTenant
 
   AppPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -83,5 +237,8 @@ Resources:
 
 Outputs:
   LimitsTable: { Value: !Ref Limits }
+  PreviewUsersTable: { Condition: Accounts, Value: !Ref PreviewUsers }
+  ProductionUsersTable: { Condition: Accounts, Value: !Ref ProductionUsers }
+  MailTenantName: { Condition: Accounts, Value: !Ref MailTenant }
   PreviewRoleArn: { Value: !GetAtt PreviewRole.Arn }
   ProductionRoleArn: { Value: !GetAtt ProductionRole.Arn }

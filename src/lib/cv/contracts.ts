@@ -21,7 +21,8 @@ export type Sources = {
 };
 
 // HTTP. Errors are JSON: { error: ApiError }.
-export type ApiError = "limit_ip" | "limit_global" | "too_large" | "bad_request" | "model_error";
+/** "needs_account": registration is on and this is not the sample. */
+export type ApiError = "needs_account" | "limit_ip" | "limit_global" | "too_large" | "bad_request" | "model_error";
 /** POST /api/import */
 export type ImportRequest = { text: string; lang: Lang };
 export type ImportResponse = { cv: Cv };

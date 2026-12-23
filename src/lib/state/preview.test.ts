@@ -96,7 +96,7 @@ suite("texts", () => {
   });
 
   it("explains every API error", () => {
-    const codes: ApiError[] = ["limit_ip", "limit_global", "too_large", "bad_request", "model_error"];
+    const codes: ApiError[] = ["needs_account", "limit_ip", "limit_global", "too_large", "bad_request", "model_error"];
     for (const code of codes) expect(dictionaries.es.apiErrors[code]).toBeTruthy();
   });
 });
