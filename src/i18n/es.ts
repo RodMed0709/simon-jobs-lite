@@ -301,8 +301,6 @@ export const es = {
     moveHint: "Arrastra para cambiar el orden, o usa las flechas arriba y abajo.",
     moved: (name: string, at: number, total: number) => `${name}: lugar ${at} de ${total}`,
     cvLang: "Idioma del CV",
-    es: "Español",
-    en: "Inglés",
     translating: "Traduciendo tu CV…",
     translated: "Listo, tu CV está traducido. Con Deshacer regresas al anterior.",
     kept: (n: number) => (n === 1 ? "Un texto se quedó como estaba porque no encontré una traducción fiel." : `${n} textos se quedaron como estaban porque no encontré una traducción fiel.`),

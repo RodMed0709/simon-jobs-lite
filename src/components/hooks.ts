@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useSyncExternalStore } from "react";
-import { dictionaries } from "@/i18n";
+import { dictionaryOf } from "@/i18n";
 import type { Lang } from "@/lib/cv/schema";
 import { photoStore, type PhotoState } from "@/lib/photo/store";
 import { loadingState, store } from "@/lib/state/store";
@@ -23,5 +23,6 @@ export const ServerLang = createContext<Lang>("es");
 export function useUi() {
   const first = useContext(ServerLang);
   const lang = useSyncExternalStore<Lang>(uiLang.subscribe, uiLang.get, () => first);
-  return { lang, t: dictionaries[lang] };
+  // LangProvider waited for the first one, and uiLang never changes to one that is not here.
+  return { lang, t: dictionaryOf(lang)! };
 }

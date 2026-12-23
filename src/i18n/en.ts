@@ -302,8 +302,6 @@ export const en: Dictionary = {
     moveHint: "Drag to change the order, or use the up and down arrows.",
     moved: (name, at, total) => `${name}: place ${at} of ${total}`,
     cvLang: "Resume language",
-    es: "Spanish",
-    en: "English",
     translating: "Translating your resume…",
     translated: "Done, your resume is translated. Undo takes you back to the previous one.",
     kept: (n) => (n === 1 ? "One text stayed as it was because I found no faithful translation." : `${n} texts stayed as they were because I found no faithful translation.`),

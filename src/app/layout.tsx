@@ -2,8 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, Outfit, Source_Serif_4 } from "next/font/google";
 import { cookies, headers } from "next/headers";
 import { LangProvider } from "@/components/chrome";
-import { dictionaries } from "@/i18n";
+import { loadDictionary } from "@/i18n";
 import { LANG_COOKIE, pickLang } from "@/i18n/pick";
+import { htmlLang } from "@/lib/lang";
 import "./globals.css";
 
 const ui = Outfit({ variable: "--font-ui", subsets: ["latin"] });
@@ -16,7 +17,7 @@ async function visitLang() {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = dictionaries[await visitLang()];
+  const t = await loadDictionary(await visitLang());
   return { title: t.title, description: t.home.lead, icons: { icon: { url: "/brand/pencil.svg", type: "image/svg+xml" } } };
 }
 
@@ -27,7 +28,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const lang = await visitLang();
   return (
     // Some browser extensions add attributes to <html> before React starts.
-    <html lang={lang === "es" ? "es-MX" : "en"} className={`${ui.variable} ${serif.variable} ${sans.variable}`} suppressHydrationWarning>
+    <html lang={htmlLang(lang)} className={`${ui.variable} ${serif.variable} ${sans.variable}`} suppressHydrationWarning>
       <body>
         <LangProvider lang={lang}>{children}</LangProvider>
       </body>

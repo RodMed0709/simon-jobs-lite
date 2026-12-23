@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import type { Cv, Lang } from "@/lib/cv/schema";
+import { localeOf } from "@/lib/lang";
 import { profileOf } from "@/lib/jobs/profile";
 import type { RankedJob } from "@/lib/jobs/rank";
 import { countries, MAX_WORDS, SOURCE_NAMES, type Country, type Job } from "@/lib/jobs/schema";
@@ -149,7 +150,7 @@ function Row({ ranked, t, lang, country, wasOpen, onOpen }: { ranked: RankedJob;
 }
 
 function Facts({ job, t, lang, country }: { job: Job; t: Dictionary; lang: Lang; country: Country | null }) {
-  const date = new Intl.DateTimeFormat(lang === "es" ? "es-MX" : "en-US", { day: "numeric", month: "short", year: "numeric" }).format(new Date(job.published));
+  const date = new Intl.DateTimeFormat(localeOf[lang], { day: "numeric", month: "short", year: "numeric" }).format(new Date(job.published));
   return (
     <p className="jobs-soft">
       {[job.company, placesText(job.places, t, lang, country)].filter(Boolean).join(" · ")}

@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { use, useEffect, type ReactNode } from "react";
+import { loadDictionary } from "@/i18n";
 import type { Lang } from "@/lib/cv/schema";
+import { htmlLang } from "@/lib/lang";
 import { uiLang } from "@/lib/state/ui-lang";
 import { Pencil } from "./brand/pencil";
 import { ServerLang, useUi } from "./hooks";
+import { LangSelect } from "./lang-select";
 
 export function LangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
+  use(loadDictionary(lang));
   return <ServerLang value={lang}>{children}</ServerLang>;
 }
 
@@ -22,25 +26,14 @@ export function Wordmark() {
   );
 }
 
-const names: Record<Lang, string> = { es: "Español", en: "English" };
-
 export function LangSwitch() {
   const { lang, t } = useUi();
 
   useEffect(() => {
-    document.documentElement.lang = lang === "es" ? "es-MX" : "en";
+    document.documentElement.lang = htmlLang(lang);
     document.title = t.title;
     document.querySelector('meta[name="description"]')?.setAttribute("content", t.home.lead);
   }, [lang, t]);
 
-  return (
-    <div className="lang" role="group" aria-label={t.uiLanguage}>
-      {(["es", "en"] as const).map((code) => (
-        <button key={code} type="button" lang={code} aria-pressed={lang === code} aria-label={names[code]} onClick={() => uiLang.set(code)}>
-          <span className="lang-long">{names[code]}</span>
-          <span className="lang-short">{code.toUpperCase()}</span>
-        </button>
-      ))}
-    </div>
-  );
+  return <LangSelect className="lang" label={t.uiLanguage} value={lang} onChange={uiLang.set} />;
 }

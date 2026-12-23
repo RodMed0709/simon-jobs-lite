@@ -60,17 +60,12 @@
   .wordmark { font-size: 17px; gap: 6px; }
   .wordmark .mascot { width: 30px; height: 30px; }
   .editor-top { gap: 0 4px; }
-  /* Room for one: it offers the other language */
-  .editor-top .lang button[aria-pressed="true"] { display: none; }
   .home-top { padding: 6px 12px 6px 16px; }
   .hero h1 { font-size: clamp(38px, 12vw, 60px); }
   .drop { min-height: 320px; --fold: 52px; padding: 48px 16px 18px; }
   .way { padding: 14px; }
   .way strong { font-size: 17.5px; }
   .mat { padding: 0 10px 40px; }
-  .lang-long { display: none; }
-  .lang-short { display: inline; }
-  .lang button { padding: 0 6px; min-height: 44px; }
   .choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tools-row { gap: 0 10px; }
   .styles.is-open { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; }

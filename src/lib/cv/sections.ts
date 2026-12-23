@@ -21,22 +21,58 @@ export const defaultHeadings: Record<Lang, Record<SectionKey, string>> = {
     skills: "Skills",
     languages: "Languages",
   },
+  fr: {
+    summary: "Profil professionnel",
+    experience: "Expérience professionnelle",
+    education: "Formation",
+    certifications: "Certifications",
+    skills: "Compétences",
+    languages: "Langues",
+  },
+  de: {
+    summary: "Profil",
+    experience: "Berufserfahrung",
+    education: "Ausbildung",
+    certifications: "Zertifikate",
+    skills: "Kenntnisse",
+    languages: "Sprachen",
+  },
+  pt: {
+    summary: "Resumo profissional",
+    experience: "Experiência profissional",
+    education: "Formação acadêmica",
+    certifications: "Certificações",
+    skills: "Habilidades",
+    languages: "Idiomas",
+  },
+  it: {
+    summary: "Profilo professionale",
+    experience: "Esperienza lavorativa",
+    education: "Istruzione e formazione",
+    certifications: "Certificazioni",
+    skills: "Competenze",
+    languages: "Lingue",
+  },
 };
 
 /** What "Add section" offers, in the language of the CV because the title is printed on it. */
 export const suggestedSections: Record<Lang, string[]> = {
   es: ["Proyectos", "Voluntariado", "Premios", "Publicaciones", "Intereses"],
   en: ["Projects", "Volunteering", "Awards", "Publications", "Interests"],
+  fr: ["Projets", "Bénévolat", "Prix et distinctions", "Publications", "Centres d'intérêt"],
+  de: ["Projekte", "Ehrenamt", "Auszeichnungen", "Veröffentlichungen", "Interessen"],
+  pt: ["Projetos", "Trabalho voluntário", "Prêmios", "Publicações", "Interesses"],
+  it: ["Progetti", "Volontariato", "Premi", "Pubblicazioni", "Interessi"],
 };
 
-/** Other names people give to the fixed sections, so "the languages part" is found in either language. */
+/** Other names people give to the fixed sections, so "the languages part" is found in any language. */
 const alsoCalled: Record<SectionKey, string[]> = {
-  summary: ["summary", "profile", "perfil", "resumen"],
-  experience: ["experience", "experiencia", "experiencia laboral"],
-  education: ["education", "educacion", "estudios", "formacion"],
-  certifications: ["certifications", "certificates", "certificaciones", "certificados"],
-  skills: ["skills", "habilidades"],
-  languages: ["languages", "idiomas"],
+  summary: ["summary", "profile", "perfil", "resumen", "profil", "resume", "zusammenfassung", "kurzprofil", "resumo", "profilo", "sommario"],
+  experience: ["experience", "experiencia", "experiencia laboral", "experiences", "parcours professionnel", "erfahrung", "berufspraxis", "beruflicher werdegang", "esperienza", "esperienze", "esperienza professionale", "esperienze professionali"],
+  education: ["education", "educacion", "estudios", "formacion", "formation", "formations", "etudes", "diplomes", "bildung", "studium", "bildungsweg", "ausbildung", "formacao", "escolaridade", "istruzione", "formazione", "studi"],
+  certifications: ["certifications", "certificates", "certificaciones", "certificados", "certificats", "zertifikate", "zertifizierungen", "certificacoes", "certificazioni", "certificati"],
+  skills: ["skills", "habilidades", "competences", "fahigkeiten", "kompetenzen", "competencias", "competenze", "abilita"],
+  languages: ["languages", "idiomas", "langues", "sprachkenntnisse", "linguas", "lingue"],
 };
 
 export const refOf = (section: Pick<CustomSection, "id">): SectionRef => `custom.${section.id}`;

@@ -8,6 +8,7 @@ import type { Doc } from "@/lib/state/doc";
 import { store, type State } from "@/lib/state/store";
 import { Dialog } from "../dialog";
 import { Icon } from "../icons";
+import { LangSelect } from "../lang-select";
 import { DownloadMenu } from "./download-menu";
 import { StylePicker } from "./style-picker";
 import { useCvFiles } from "./use-cv-files";
@@ -60,13 +61,10 @@ export function Toolbar({ doc, state, t, flags, translating, setTranslating, sho
             </button>
           </div>
 
-          <Choice
-            label={t.sheet.cvLang}
-            value={doc.cv.lang}
-            options={[["es", t.sheet.es], ["en", t.sheet.en]]}
-            onChange={(lang) => void translate(lang)}
-            disabled={translating}
-          />
+          <div className="choice">
+            <span aria-hidden="true">{t.sheet.cvLang}</span>
+            <LangSelect className="cv-lang" label={t.sheet.cvLang} value={doc.cv.lang} onChange={(lang) => void translate(lang)} disabled={translating} />
+          </div>
 
           <StylePicker doc={doc} t={t} open={panel === "style"} />
         </div>
@@ -132,24 +130,5 @@ export function Toolbar({ doc, state, t, flags, translating, setTranslating, sho
         </Dialog>
       ) : null}
     </>
-  );
-}
-
-function Choice<T extends string>({ label, value, options, onChange, disabled }: {
-  label: string;
-  value: T;
-  options: [T, string][];
-  onChange: (value: T) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="choice" role="group" aria-label={label}>
-      <span aria-hidden="true">{label}</span>
-      {options.map(([key, name]) => (
-        <button key={key} type="button" aria-pressed={value === key} disabled={disabled} onClick={() => onChange(key)}>
-          {name}
-        </button>
-      ))}
-    </div>
   );
 }

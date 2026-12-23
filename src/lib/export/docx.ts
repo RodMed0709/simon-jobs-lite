@@ -18,6 +18,7 @@ import {
   type ParagraphChild,
 } from "docx";
 import type { Cv } from "../cv/schema";
+import { localeOf } from "../lang";
 import { buildModel, CONTACT_SEPARATOR, type CvModel, type Entry, type Section } from "./model";
 import type { ExportPhoto } from "./photo";
 import { PHOTO_SIZE, type CvAccent, type CvStyle } from "./styles";
@@ -108,7 +109,7 @@ export async function renderDocx(cv: Cv, style: CvStyle, accent: CvAccent, photo
     styles: {
       default: {
         document: {
-          run: { font: theme.font, size: theme.size, color: ink, language: { value: model.lang === "es" ? "es-MX" : "en-US" } },
+          run: { font: theme.font, size: theme.size, color: ink, language: { value: localeOf[model.lang] } },
           paragraph: { spacing: { after: theme.gap.line, line: theme.line } },
         },
         title: { run: { ...theme.name, color: ink, font: headingFont }, paragraph: { alignment: align, spacing: { after: 40, line: 240 }, keepNext: true } },

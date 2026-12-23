@@ -7,7 +7,6 @@
 .editor-top .wordmark, .editor-top .sample-note a, .editor-top .erase { color: var(--on-main); }
 .editor-top .erase:hover { color: var(--marker); }
 .editor-top .lang { color: var(--ink); }
-.editor-top .lang button { color: var(--ink); }
 .editor-top .downloads > .btn { background: var(--wood); color: var(--ink); border-color: var(--wood); }
 .editor { position: relative; overflow: hidden; height: var(--viewport, 100dvh); display: flex; flex-direction: column; background: var(--surface); }
 .editor-top { display: flex; align-items: center; gap: 6px 18px; padding: 6px 20px; border-bottom: 1px solid var(--rule); }

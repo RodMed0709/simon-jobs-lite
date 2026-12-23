@@ -1,5 +1,6 @@
 import { describe as suite, expect, it } from "vitest";
-import { dictionaries } from "../../i18n";
+import { loadDictionary, type Dictionary } from "../../i18n";
+import { langs } from "../lang";
 import type { ApiError } from "../cv/contracts";
 import { getAt, isProse, removeFact, setAt, typedText } from "./paths";
 import { describe, diffWords, touchedBlocks } from "./preview";
@@ -89,14 +90,22 @@ suite("texts", () => {
         ? [[path, String(value(2)) + String(value(1))]]
         : Object.entries(value as object).flatMap(([key, inner]) => leaves(inner, `${path}.${key}`));
 
-  it("has both languages complete and without long dashes", () => {
-    const [es, en] = [leaves(dictionaries.es), leaves(dictionaries.en)];
-    expect(en.map(([path]) => path)).toEqual(es.map(([path]) => path));
-    for (const [path, text] of [...es, ...en]) expect(text, path).toMatch(/^[^—–]+$/);
+  it.each(langs)("%s is complete, in the same order and without long dashes", async (lang) => {
+    const [es, own] = [leaves(await loadDictionary("es")), leaves(await loadDictionary(lang))];
+    expect(own.map(([path]) => path)).toEqual(es.map(([path]) => path));
+    for (const [path, text] of own) expect(text, path).toMatch(/^[^\u2013\u2014]+$/);
   });
 
-  it("explains every API error", () => {
+  it.each(langs.filter((lang) => lang !== "en"))("%s has no text left in English", async (lang) => {
+    const [en, own] = [leaves(await loadDictionary("en")), leaves(await loadDictionary(lang))];
+    // Names, and words both languages write alike.
+    const alike = own.filter(([, text], i) => text === en[i][1] && text.split(" ").length > 2 && !/Simón Jobs Lite$/.test(text));
+    expect(alike).toEqual([]);
+  });
+
+  it("explains every API error", async () => {
     const codes: ApiError[] = ["limit_ip", "limit_global", "too_large", "bad_request", "model_error"];
-    for (const code of codes) expect(dictionaries.es.apiErrors[code]).toBeTruthy();
+    const texts: Dictionary[] = await Promise.all(langs.map(loadDictionary));
+    for (const { apiErrors } of texts) for (const code of codes) expect(apiErrors[code]).toBeTruthy();
   });
 });
