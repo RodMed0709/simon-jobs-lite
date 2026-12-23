@@ -10,7 +10,7 @@ export const es = {
 
   home: {
     headline: ["Pon tu CV al día", "platicando."],
-    lead: "Cuéntale al lápiz qué cambió en tu trabajo y te propone el texto. Tú decides qué se queda. Si aparece un dato que no diste, la página te lo marca.",
+    lead: "Un editor de CV gratis al que le platicas. Cuéntale al lápiz qué cambió, o pega la vacante que quieres, y te propone el cambio. No te cuela datos que no diste.",
     drop: "Suelta aquí tu CV",
     dropHint: "PDF o Word (.docx), máximo 5 MB",
     choose: "Subir mi CV",
@@ -34,6 +34,34 @@ export const es = {
     youDecideText: "Lo que propone el lápiz no entra a tu CV hasta que aceptas. Si un dato no salió de ti ni de tu archivo, te lo marca.",
     beforeLine: "Cajera, 2022 - Actual",
     afterLine: "Jefa de turno, Marzo 2026 - Actual",
+  },
+
+  pitch: {
+    problem: "Cada vacante pide un CV distinto. Casi nadie tiene tiempo.",
+    problemText: "Encuentras una buena vacante, abres tu archivo de siempre y le faltan dos trabajos. Rehacerlo te toma toda la tarde, así que mandas el mismo otra vez.",
+    numbers: [
+      ["58%", "de quienes buscan trabajo dice que adaptar el CV a la vacante da mejores resultados."],
+      ["17%", "lo hace siempre. Una razón común: toma demasiado tiempo."],
+    ],
+    source: "Encuesta de Resume Genius a 900 personas que buscan trabajo en EE. UU., 2026",
+    benefits: "Lo que te llevas, gratis",
+    benefitList: [
+      ["Al día con una plática", "Di \"me ascendieron en marzo\". El lápiz agrega el puesto nuevo, cierra el anterior y la hoja queda ordenada."],
+      ["Nada inventado", "Lo que escribe el lápiz se revisa contra tu archivo y tus palabras. Lo que no tiene respaldo se frena o se marca."],
+      ["Listo para cada vacante", "Pega la vacante. Ves qué ya tienes, qué te falta y cambios que solo usan tu experiencia real."],
+      ["Es tuyo", "Descárgalo en PDF o Word, en español o inglés. Sin cuenta y sin marca de agua."],
+    ],
+    compare: "¿Por qué no pedírselo a un chat de IA?",
+    compareHead: ["Lo que importa", "Chat de IA general", "Simón Jobs Lite"],
+    compareRows: [
+      ["El diseño", "Copias el texto de vuelta y acomodas todo", "El cambio entra directo en la hoja"],
+      ["Datos inventados", "Te toca descubrirlos", "El código revisa cada propuesta antes de mostrártela"],
+      ["Qué cambió", "Comparas las dos versiones a ojo", "Antes y después, y tú aceptas o rechazas"],
+      ["Qué escribir", "Tienes que saber qué pedir", "Botones para los cambios de siempre"],
+    ],
+    closing: "Tu próximo trabajo puede publicarse hoy. Ten listo tu CV.",
+    closingButton: "Poner al día mi CV",
+    closingNote: "Gratis y sin cuenta.",
   },
 
   replace: {

@@ -12,6 +12,7 @@ import { Icon } from "../icons";
 import { Demo } from "./demo";
 import { DropZone } from "./drop-zone";
 import { HowItWorks } from "./how-it-works";
+import { Benefits, Closing, Compare, Problem } from "./pitch";
 import { useImport } from "./use-import";
 
 /** The front page: upload a file, start from scratch or see the example. */
@@ -77,7 +78,7 @@ export function Home() {
             {unreadable ? <p className="hero-note" role="status">{t.home.unreadable}</p> : null}
           </div>
 
-          <div className="desk">
+          <div className="desk" id="upload">
             <DropZone t={t} upload={upload} over={over} onFile={(file) => guard(() => void upload.load(file))} />
             <div className="other-ways">
               <button type="button" className="way" disabled={upload.busy} onClick={() => guard(() => leaveWith(() => openScratch(store, lang)))}>
@@ -99,8 +100,12 @@ export function Home() {
           </div>
         </section>
 
+        <Problem t={t} />
         <Demo t={t} />
+        <Benefits t={t} />
         <HowItWorks t={t} />
+        <Compare t={t} />
+        <Closing t={t} />
       </main>
 
       <footer className="home-foot">

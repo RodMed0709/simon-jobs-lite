@@ -12,7 +12,7 @@ export const en: Dictionary = {
 
   home: {
     headline: ["Update your resume", "by chatting."],
-    lead: "Tell the pencil what changed at work and it proposes the text. You decide what stays. If a fact shows up that you didn't give, the page marks it.",
+    lead: "A free resume editor you talk to. Tell the pencil what changed, or paste the job you want, and it proposes the edit. It never sneaks in a fact you didn't give.",
     drop: "Drop your resume here",
     dropHint: "PDF or Word (.docx), up to 5 MB",
     choose: "Upload my resume",
@@ -36,6 +36,34 @@ export const en: Dictionary = {
     youDecideText: "Nothing the pencil proposes goes in until you accept it. If a fact didn't come from you or your file, it gets marked.",
     beforeLine: "Cashier, 2022 - Present",
     afterLine: "Shift Lead, March 2026 - Present",
+  },
+
+  pitch: {
+    problem: "Every job asks for a different resume. Almost nobody has the time.",
+    problemText: "You find a good opening, open your old file and it is two jobs behind. Rewriting it takes the evening, so you send the same one again.",
+    numbers: [
+      ["58%", "of job seekers say tailoring their resume to a job gets better results."],
+      ["17%", "do it every time. A common reason: it takes too much time."],
+    ],
+    source: "Resume Genius survey of 900 US job seekers, 2026",
+    benefits: "What you get, for free",
+    benefitList: [
+      ["Up to date in a chat", "Say \"I got promoted in March\". The pencil adds the new job, closes the old one and the page stays tidy."],
+      ["Nothing made up", "What the pencil writes is checked against your file and your words. What has no backing is stopped or marked."],
+      ["Ready for each opening", "Paste the job post. You see what you already have, what is missing, and changes that only use your real experience."],
+      ["Yours to take", "Download it in PDF or Word, in English or Spanish. No account and no watermark."],
+    ],
+    compare: "Why not just ask an AI chat?",
+    compareHead: ["What matters", "General AI chat", "Simón Jobs Lite"],
+    compareRows: [
+      ["The layout", "You copy the text back and fix the layout", "The change goes straight onto the page"],
+      ["Made-up facts", "You have to catch them yourself", "Code checks each proposal before you see it"],
+      ["What changed", "You compare the two versions by eye", "Before and after, and you accept or reject"],
+      ["What to type", "You need to know what to ask for", "Buttons for the usual changes"],
+    ],
+    closing: "Your next job might be posted today. Have your resume ready.",
+    closingButton: "Update my resume",
+    closingNote: "Free, with no account.",
   },
 
   replace: {
