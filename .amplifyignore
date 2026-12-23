@@ -1,0 +1,4 @@
+# Not needed to build the site. The recordings alone are 10 MB.
+docs/
+evals/
+.github/
