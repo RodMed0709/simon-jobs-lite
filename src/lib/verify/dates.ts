@@ -8,11 +8,11 @@ export type DateFact = { start: number; end: number; year?: number; month?: numb
 const monthNames = Array.from({ length: 12 }, (_, i) =>
   [...new Set([...langs.flatMap((lang) => [months[lang].long[i], months[lang].short[i]]).map((name) => fold(name).replace(".", "")), ...(i === 8 ? ["setiembre", "sept"] : [])])].sort((a, b) => b.length - a.length),
 );
-/** Months that are also words or names: "rolled out 15 stores", "Marco", "gen 2". They need a date around them. */
+/** Months that are also words or names: "rolled out 15 stores", "Marco", "gen 2". They need a date around them, or a year that ends the line or opens a range: "Gerente Março 2021 - Atual". */
 const DOUBTFUL = "out|gen|mag|marco";
 const anyMonth = (names: string[]) => `(?<![a-z])(?:${names.join("|")})(?![a-z])\\.?`;
 const sure = monthNames.flat().filter((name) => !DOUBTFUL.split("|").includes(name));
-const MONTH = `(?:${anyMonth(sure)}|(?<=(?:^|[\\n(;]|\\d\\s*(?:de\\s+)?|(?<![a-z])(?:em|desde|ate|dal|di|nel|a|da)\\s|\\s-\\s*)\\s*)(?:${DOUBTFUL})(?![a-z])\\.?(?=[\\s/]*(?:de\\s+)?(?:19|20)?\\d\\d(?!\\d)|\\s*$))`;
+const MONTH = `(?:${anyMonth(sure)}|(?<=(?:^|[\\n(;]|\\d\\s*(?:de\\s+)?|(?<![a-z])(?:em|desde|ate|dal|di|nel|a|da)\\s|\\s-\\s*)\\s*)(?:${DOUBTFUL})(?![a-z])\\.?(?=[\\s/]*(?:de\\s+)?(?:19|20)?\\d\\d(?!\\d)|\\s*$)|(?<![a-z])(?:${DOUBTFUL})\\.?(?=\\s+(?:de\\s+)?(?:19|20)\\d\\d\\s*(?:-|\\n|$)))`;
 const SURE_MONTH = anyMonth(sure);
 const YEAR = "(?:19[4-9]\\d|20[0-4]\\d)(?![\\da-z%]|[.,]\\d)";
 const ORDINAL = "(?:st|nd|rd|th|er|o|\u00ba|\u00b0|\\.)?";

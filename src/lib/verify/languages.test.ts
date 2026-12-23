@@ -146,3 +146,15 @@ describe("languages that look alike", () => {
     expect(splitCompound("filialleiter").length).toBeGreaterThan(1);
   });
 });
+
+it.each([
+  ["pt", "Março 2021", "Gerente de loja  Março 2021 – Atual"],
+  ["pt", "out 2019", "Vendedor out 2019 – fev 2021"],
+  ["it", "mag 2020", "Commesso mag 2020 – oggi"],
+  ["it", "gen 2020", "Commesso gen 2020"],
+] as const)("reads a month that is also a word next to the job: %s %s", (lang, start, file) => {
+  const cv = emptyCv(lang);
+  cv.experience = [{ id: "a", role: "", company: "", location: "", start, end: "", bullets: [] }];
+  expect(findUnsupported(cv, { file, said: [], confirmed: [] })).toEqual([]);
+  expect(findUnsupported(cv, { file: "Marco 2 lojas, rolled out 15 stores, gen 2", said: [], confirmed: [] })).not.toEqual([]);
+});
