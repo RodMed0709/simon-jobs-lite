@@ -12,11 +12,9 @@ type Options = {
   /** The button starts or stops filling up. */
   onHolding: (holding: boolean) => void;
   onFull: () => void;
-  /** A click, a tap, or a press from a screen reader: it asks instead. */
-  onTap: () => void;
 };
 
-export function createHold({ ms, onHolding, onFull, onTap }: Options) {
+export function createHold({ ms, onHolding, onFull }: Options) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let since = 0;
 
@@ -38,10 +36,8 @@ export function createHold({ ms, onHolding, onFull, onTap }: Options) {
       }, ms);
       onHolding(true);
     },
-    /** Let go on the button. After it filled up there is nothing left to do. */
-    release() {
-      if (stop() && Date.now() - since < TAP_MS) onTap();
-    },
+    /** Let go on the button. True when it was so short that it was a click or a tap. */
+    release: (): boolean => stop() && Date.now() - since < TAP_MS,
     /** The pointer left, the page scrolled, focus went away or Escape. */
     cancel: () => void stop(),
   };

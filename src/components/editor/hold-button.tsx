@@ -24,15 +24,27 @@ export function HoldButton({ t, label, className, onErase, ms = HOLD_MS, ask, ch
   const [asking, setAsking] = useState(false);
   const hint = useId();
   const latest = useRef(onErase);
+  const button = useRef<HTMLButtonElement>(null);
   const hold = useRef<ReturnType<typeof createHold>>(null);
   useEffect(() => {
     latest.current = onErase;
   });
   useEffect(() => {
-    const made = createHold({ ms, onHolding: setHolding, onFull: () => latest.current(), onTap: () => setAsking(true) });
+    const target = button.current;
+    const made = createHold({
+      ms,
+      onHolding: setHolding,
+      onFull: () => {
+        // The finger is still down, and what it erased is gone: without this, lifting it would tap whatever took its place.
+        target?.addEventListener("touchend", (event) => event.preventDefault(), { once: true, passive: false });
+        latest.current();
+      },
+    });
     hold.current = made;
     return made.cancel;
   }, [ms]);
+  /** The question waits for the click: opened before, that same click would land on its answer. */
+  const tapped = useRef(false);
   const cancel = () => hold.current?.cancel();
 
   /** A finger keeps sending its events here after it slides off. */
@@ -44,6 +56,7 @@ export function HoldButton({ t, label, className, onErase, ms = HOLD_MS, ask, ch
   return (
     <>
       <button
+        ref={button}
         type="button"
         className={`hold ${holding ? "is-holding" : ""} ${className}`}
         style={{ "--hold": `${ms}ms` } as CSSProperties}
@@ -54,7 +67,9 @@ export function HoldButton({ t, label, className, onErase, ms = HOLD_MS, ask, ch
           if (event.button === 0) hold.current?.press();
         }}
         onPointerMove={onPointerMove}
-        onPointerUp={() => hold.current?.release()}
+        onPointerUp={() => {
+          tapped.current = Boolean(hold.current?.release());
+        }}
         onPointerLeave={cancel}
         onPointerCancel={cancel}
         onContextMenu={(event) => event.preventDefault()}
@@ -67,12 +82,13 @@ export function HoldButton({ t, label, className, onErase, ms = HOLD_MS, ask, ch
         onKeyUp={(event) => {
           if (!isPress(event)) return;
           event.preventDefault();
-          hold.current?.release();
+          if (hold.current?.release()) setAsking(true);
         }}
         onBlur={cancel}
-        // A screen reader or a voice command presses without a pointer. The other clicks were already dealt with.
+        // A screen reader or a voice command clicks without a pointer.
         onClick={(event) => {
-          if (event.detail === 0) setAsking(true);
+          if (tapped.current || event.detail === 0) setAsking(true);
+          tapped.current = false;
         }}
       >
         {children}

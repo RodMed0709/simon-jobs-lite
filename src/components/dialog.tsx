@@ -32,7 +32,8 @@ export function Dialog({ title, children, actions, onClose }: {
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        // React also tells the dialog that this one was opened from.
+        if (event.target === ref.current) onClose();
       }}
       onClick={(event) => {
         if (event.target === ref.current) onClose();
