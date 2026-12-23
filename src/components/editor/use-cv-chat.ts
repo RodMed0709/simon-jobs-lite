@@ -1,0 +1,105 @@
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
+import { useEffect, useState } from "react";
+import type { Dictionary } from "@/i18n";
+import { applyOperations } from "@/lib/cv/operations";
+import { failureOf, outgoing, rejectCall, rewind, shouldContinue, type ChatMessage, type ProposalPart } from "@/lib/state/chat";
+import type { Doc } from "@/lib/state/doc";
+import { store } from "@/lib/state/store";
+import { uiLang } from "@/lib/state/ui-lang";
+
+/** A block of the page that a message is about. */
+export type About = { block: string; name: string };
+
+type Options = {
+  doc: Doc;
+  t: Dictionary;
+  locked: boolean;
+  about: About | null;
+  onAbout: (about: About | null) => void;
+  onTalkingAbout: (block: string | null) => void;
+  onSee: (blocks: string[]) => void;
+  onAccepted: () => void;
+};
+
+/** The talk with the model: sending, retrying and deciding on proposals. Accepting is the only way one reaches the CV. */
+export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onSee, onAccepted }: Options) {
+  const [transport] = useState(
+    () =>
+      new DefaultChatTransport<ChatMessage>({
+        api: "/api/chat",
+        prepareSendMessagesRequest: ({ messages }) => ({
+          // Read when sending: the CV may have changed since the last render.
+          body: { messages: outgoing(messages), cv: store.get().doc?.cv, lang: uiLang.get() },
+        }),
+      }),
+  );
+  /** The stream closed politely but halfway. */
+  const [cut, setCut] = useState(false);
+  const [stale, setStale] = useState<string[]>([]);
+  const { messages, status, error, sendMessage, setMessages, addToolOutput, stop } = useChat<ChatMessage>({
+    id: doc.id,
+    messages: doc.messages,
+    transport,
+    throttle: 50,
+    sendAutomaticallyWhen: shouldContinue,
+    onFinish: ({ isAbort, isError, finishReason }) => {
+      if (!isAbort && !isError && finishReason === undefined) setCut(true);
+    },
+  });
+  const busy = status === "submitted" || status === "streaming";
+  const failure = busy ? null : error ? failureOf(error) : cut ? "network" : null;
+
+  // Not on every token: when the person speaks, decides, or an answer ends.
+  useEffect(() => {
+    if (status !== "streaming") store.setMessages(doc.id, messages);
+  }, [doc.id, messages, status]);
+
+  useEffect(() => () => void stop(), [stop]);
+
+  useEffect(() => {
+    if (!busy) onTalkingAbout(null);
+  }, [busy, onTalkingAbout]);
+
+  function send(text: string, isQuick = false, target = about) {
+    if (busy || locked) return;
+    setCut(false);
+    if (!isQuick) store.say(text);
+    // The name of the block travels as its own part: only what the person typed counts as said.
+    const parts = [...(target ? [t.chat.about(target.name)] : []), text].map((value) => ({ type: "text" as const, text: value }));
+    void sendMessage({ role: "user", parts, metadata: { quick: isQuick, about: target !== null } });
+    store.clearChanged();
+    onTalkingAbout(target?.block ?? null);
+    onAbout(null);
+  }
+
+  function retry() {
+    setCut(false);
+    setMessages(rewind(messages));
+    void sendMessage();
+  }
+
+  function decide(part: ProposalPart & { state: "input-available" }, decision: "accepted" | "rejected") {
+    if (decision === "accepted") {
+      try {
+        store.accept((cv) => applyOperations(cv, part.input.operations));
+      } catch {
+        setStale((ids) => [...ids, part.toolCallId]);
+        return;
+      }
+      onAccepted();
+      onSee(store.get().changed);
+    }
+    setCut(false);
+    void addToolOutput({ tool: "proposeChanges", toolCallId: part.toolCallId, output: { decision } });
+  }
+
+  /** Same proposal, another way: the open one is closed and the axolotl writes a new one. */
+  function redo(part: ProposalPart, text: string) {
+    if (busy || locked) return;
+    setMessages(rejectCall(messages, part.toolCallId));
+    send(text, true, null);
+  }
+
+  return { messages, status, busy, failure, stale, send, retry, decide, redo, stop };
+}

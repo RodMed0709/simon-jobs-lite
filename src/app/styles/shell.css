@@ -1,0 +1,63 @@
+/* The editor around the CV: header, toolbar, notices, progress and style picker. */
+
+.editor { position: relative; overflow: hidden; height: var(--viewport, 100dvh); display: flex; flex-direction: column; background: var(--surface); }
+.editor-top { display: flex; align-items: center; gap: 6px 18px; padding: 6px 20px; border-bottom: 1px solid var(--rule); }
+.editor-top .wordmark { margin-right: auto; }
+.sample-note { margin: 0; font-size: 15.5px; }
+.sample-note a { display: inline-block; padding: 6px 0; color: var(--green); font-weight: 700; }
+.erase { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px; background: none; border: 0; color: var(--ink-soft); font-size: 15.5px; }
+.erase:hover { color: var(--danger); text-decoration: underline; }
+.desk-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); }
+.bar, .steps, .veil { display: none; }
+.polish { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; margin: 6px 8px 0 0; padding: 2px 11px; border: 1.5px solid var(--green); border-radius: var(--radius); background: var(--surface); color: var(--green); font: 700 14.5px/1.2 var(--body); }
+.polish:hover { background: var(--lime); color: var(--ink); }
+.nothing { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; font-size: 20px; text-align: center; }
+
+.mat .paper { background: var(--paper); }
+.mat .paper::before { content: none; }
+.mat { position: relative; min-height: 0; overflow-y: auto; padding: 0 clamp(16px, 4vw, 56px) 64px; outline: none; scrollbar-color: var(--edge-soft) transparent; }
+.tools { position: sticky; top: 0; z-index: 3; margin: 0 calc(-1 * clamp(16px, 4vw, 56px)); padding: 10px clamp(16px, 4vw, 56px) 8px; background: var(--page); border-bottom: 1px solid var(--rule); }
+.tools-row { max-width: 1000px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; }
+.tool-pair { display: flex; }
+.tool { display: inline-grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: inherit; }
+.tool:disabled { opacity: 0.4; }
+.tool:hover:not(:disabled) { background: var(--green-soft); }
+.choice, .downloads { display: flex; align-items: center; font-size: 15.5px; }
+.choice > span { margin-right: 6px; color: var(--ink-soft); }
+.choice button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--ink-soft); }
+.choice button[aria-pressed="true"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--lime); text-decoration-thickness: 4px; text-underline-offset: 6px; }
+.choice button:hover:not(:disabled) { color: var(--ink); background: var(--green-soft); }
+.downloads { position: relative; }
+.downloads > .btn { gap: 7px; }
+.download-menu { position: absolute; z-index: 9; top: calc(100% + 8px); right: 0; display: flex; gap: 8px; padding: 10px; background: var(--surface); border: 1.5px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow-lift); }
+.download-menu .btn { min-width: 96px; }
+.toast-place { position: absolute; z-index: 6; left: 0; right: 0; bottom: 22px; display: grid; justify-items: center; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 10px; margin: 0; padding: 4px 18px; background: var(--ink); color: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-lift); pointer-events: auto; animation: arrive var(--normal) ease-out; }
+.toast .link { min-height: 44px; color: var(--main); }
+.toast :focus-visible { outline-color: var(--main); }
+.notice { max-width: 860px; margin: 8px auto 0; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; background: var(--lime); color: var(--ink); font-size: 16px; }
+.notice-bad { background: var(--peach); }
+.notice .tool:hover { color: inherit; }
+.mat-help { max-width: 816px; margin: 6px auto 12px; color: var(--ink-soft); font-size: 15.5px; }
+.is-waiting { opacity: 0.55; }
+
+/* What the CV has and what it lacks */
+.progress { max-width: 816px; margin: 16px auto 0; font-size: 15.5px; }
+.progress-bar { display: flex; gap: 3px; }
+.progress-bar i { flex: 1; height: 9px; background: var(--surface); border: 1px solid var(--edge-soft); transition: background-color var(--slow); }
+.progress-bar .is-done { background: var(--green); border-color: var(--green); }
+.progress p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 6px 0 0; }
+.progress .link { color: var(--green); }
+.progress .to-check { margin-left: auto; padding: 4px 8px; background: var(--peach); color: var(--ink); }
+
+/* Style picker: the person's own CV in each style */
+.styles { --mini: 62px; --mini-scale: 0.076; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; }
+.style { flex: none; padding: 4px 6px 2px; border: 0; background: none; font-size: 14px; text-align: center; }
+.style:hover .mini { border-color: var(--edge); }
+.style[aria-pressed="true"] { font-weight: 700; }
+.mini { position: relative; display: block; width: var(--mini); height: calc(var(--mini) * 1.2); margin: 0 auto 4px; overflow: hidden; background: var(--paper); border: 1.5px solid var(--rule); border-radius: var(--radius); text-align: left; font-weight: 400; }
+.style[aria-pressed="true"] .mini { border-color: var(--green); box-shadow: 0 0 0 1.5px var(--green); }
+.mini .sheet { position: absolute; top: 0; left: 0; width: 816px; max-width: none; margin: 0; background: var(--paper); transform: scale(var(--mini-scale)); transform-origin: 0 0; }
+.accents { display: grid; grid-template-columns: repeat(2, auto); gap: 8px; margin-left: 8px; }
+.accents button { display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--surface); border-radius: var(--radius-round); box-shadow: 0 0 0 1px var(--edge); color: var(--paper); padding: 0; }
+.accents [aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }

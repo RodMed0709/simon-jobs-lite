@@ -1,0 +1,19 @@
+/* The axolotl and its poses. The drawing is in components/brand/axolotl.tsx */
+.mascot { flex: none; overflow: visible; }
+.mascot-eyes { transform-box: fill-box; transform-origin: center; animation: blink calc(var(--slow) * 15.5) infinite; }
+.mascot-wave .mascot-arm { animation: wave calc(var(--slow) * 1.5) ease-in-out 6 alternate; }
+.mascot-write .mascot-arm { animation: write var(--slow) ease-in-out infinite alternate; }
+@keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-12px) rotate(-4deg); } }
+@keyframes burst { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+@keyframes nudge { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
+.mascot-cheer { animation: hop calc(var(--slow) * 1.5) ease-out 4; }
+.mascot-confetti { transform-origin: 100px 60px; animation: burst calc(var(--slow) * 3.5) ease-out 2 both; }
+.mascot-point .mascot-arm { animation: nudge calc(var(--slow) * 2) ease-in-out infinite alternate; }
+.mascot-gills { animation: gills calc(var(--slow) * 9) ease-in-out infinite alternate; }
+.mascot-think .mascot-gills, .mascot-write .mascot-gills { animation-duration: calc(var(--slow) * 2.5); }
+@keyframes gills { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+.mascot-think { animation: sway calc(var(--slow) * 5) ease-in-out infinite alternate; }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes wave { from { transform: rotate(-8deg); } to { transform: rotate(24deg); } }
+@keyframes write { from { transform: translate(-2px, 2px); } to { transform: translate(3px, -2px); } }
+@keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }

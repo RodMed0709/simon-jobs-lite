@@ -1,3 +1,5 @@
+/** Calls to /api/import and /api/translate from the browser. The chat has its own transport in use-cv-chat.ts. */
+
 import type { ImportRequest, ImportResponse, TranslateRequest, TranslateResponse } from "../cv/contracts";
 import { cvSchema, type Cv } from "../cv/schema";
 

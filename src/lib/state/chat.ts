@@ -1,3 +1,5 @@
+/** Pure functions over the messages of the talk: what is pending, what is shown, what is sent and what failed. */
+
 import type { UIMessage } from "ai";
 import type { ApiError } from "../cv/contracts";
 import { proposalSchema, type Proposal, type ProposalOutcome } from "../cv/proposal";

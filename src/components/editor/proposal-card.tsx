@@ -26,7 +26,7 @@ export function ProposalCard({ part, cv, sources, t, disabled, stale, onAccept, 
   const parsed = proposalSchema.safeParse(part.input);
 
   if (part.state === "input-streaming") return <p className="slip slip-draft">{t.chat.preparing}…</p>;
-  // The server turned it down (made-up facts, bad format). the axolotl tries again by himself.
+  // The server turned it down (made-up facts, bad format) and the model tries again.
   if (part.state === "output-error" || !parsed.success) return null;
 
   const { reason, operations } = parsed.data;

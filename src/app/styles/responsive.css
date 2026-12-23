@@ -1,0 +1,96 @@
+/* Narrow screens, touch and reduced motion. Loaded last because it overrides the other files. */
+
+@media (max-width: 960px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero-words, .desk { justify-self: center; max-width: 560px; }
+  .how ol { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+  .editor-top { padding: 4px 12px; flex-wrap: wrap; gap: 0 6px; }
+  .sample-note { order: 5; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
+  .erase span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .erase { min-width: 40px; justify-content: center; }
+  .bar { display: grid; grid-template-columns: repeat(3, 1fr); z-index: 9; background: var(--surface); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
+  .bar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; padding: 4px 2px; border: 0; background: none; color: var(--ink-soft); font-size: 14.5px; line-height: 1.1; }
+  .bar button[aria-pressed="true"], .bar button[aria-expanded="true"] { color: var(--ink); font-weight: 700; background: var(--lime); }
+  .bar b { position: absolute; top: 2px; left: calc(50% + 10px); min-width: 20px; padding: 0 5px; background: var(--peach); color: var(--ink); font-size: 13px; line-height: 20px; }
+  .veil { display: block; position: fixed; inset: 0; z-index: 7; border: 0; background: var(--backdrop); }
+  .styles { display: none; }
+  .styles.is-open, .download-menu { position: fixed; z-index: 8; top: auto; left: 0; right: 0; bottom: calc(59px + env(safe-area-inset-bottom)); display: flex; padding: 16px 14px; background: var(--surface); border: 0; border-top: 1.5px solid var(--rule); border-radius: 0; animation: rise var(--normal) ease-out; }
+  .styles.is-open { --mini: 104px; --mini-scale: 0.1275; }
+  .download-menu .btn { flex: 1; min-height: 56px; font-size: 19px; }
+  .toast-place { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .bullets .moves { position: static; display: none; opacity: 1; }
+  .bullets li:focus-within > .moves { display: flex; justify-content: flex-end; }
+  .moves button { width: 44px; height: 44px; }
+  .steps { display: flex; margin-left: auto; }
+  .section-head { display: flex; align-items: center; }
+  .steps button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--green); }
+  .steps button:disabled { opacity: 0.3; }
+  .is-sorting .steps { display: none; }
+  .btn-small, .add, .add-small, .polish, .link, .choice button, .quick button, .style, .accents button { min-height: 44px; }
+  .accents button { width: 44px; }
+  .tool, .erase, .block-tools button { min-width: 44px; min-height: 44px; }
+  .grip { width: 44px; height: 44px; }
+  .desk-grid { grid-template-columns: minmax(0, 1fr); }
+  .desk-grid[data-tab="chat"] .mat, .desk-grid[data-tab="cv"] .chat { display: none; }
+  .log { padding: 14px 14px 16px; }
+  .quick { flex-wrap: nowrap; overflow-x: auto; padding: 8px 14px 4px; scrollbar-width: none; }
+  .quick button { flex: none; }
+  .slip-more .link { min-height: 44px; }
+  .wordmark { min-height: 44px; }
+  .sample-note a { padding: 10px 0; }
+  .composer { margin: 8px 14px 12px; }
+  .about { margin: 8px 14px 0; }
+  .chat { border-right: 0; }
+}
+
+@media (max-width: 640px) {
+  :root { --fold: 34px; }
+  .wordmark { font-size: 17px; gap: 6px; }
+  .wordmark .mascot { width: 30px; height: 30px; }
+  .editor-top { gap: 0 4px; }
+  /* Room for one: it offers the other language */
+  .editor-top .lang button[aria-pressed="true"] { display: none; }
+  .home-top { padding: 6px 12px 6px 16px; }
+  .hero h1 { font-size: clamp(38px, 12vw, 60px); }
+  .drop { min-height: 320px; --fold: 52px; }
+  .mat { padding: 0 10px 40px; }
+  .lang-long { display: none; }
+  .lang-short { display: inline; }
+  .lang button { padding: 0 6px; min-height: 44px; }
+  .choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tools { position: static; margin: 0 -10px; padding: 6px 10px 10px; }
+  .tools-row { gap: 0 10px; }
+  .styles.is-open { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; }
+  .downloads > .btn { width: 44px; padding: 0; }
+  .downloads > .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Two sizes: 16px keeps iOS from zooming in on every tap */
+  .mat .sheet:not(.mini *) { --side: 22px; padding: 38px var(--side) 32px; font-size: 16px; min-height: 0; }
+  .mat .sheet:not(.mini *) .cv-name { font-size: 1.8em; }
+  .mat .sheet:not(.mini *).sheet-editorial .cv-name { font-size: 2.6em; }
+  .mat .sheet:not(.mini *) .contact { font-size: 1em; }
+  .mat .sheet:not(.mini *).sheet-color .sheet-head { margin-top: -43px; }
+  .mat .sheet:not(.mini *) .section-body { margin-left: 0; }
+  .mat .sheet:not(.mini *) .section-head { padding-left: 36px; }
+  .mat .sheet:not(.mini *) .line:not(.line-sub, .line-pair) { flex-direction: column; }
+  .mat .sheet:not(.mini *) .line { padding-right: 42px; }
+  .section-body > .block > .field, .sheet .cv-name.field { margin-right: 42px; }
+  .mat .sheet:not(.mini *) .line-pair { flex-wrap: wrap; }
+  .mat .sheet:not(.mini *) .dates { max-width: 100%; font-size: 1em; }
+  .grip { left: -12px; }
+  .section-head > .marker { right: 0; bottom: 60%; }
+  .is-sorting .section { padding-left: 14px; }
+  .block-tools, .sheet > .block > .block-tools, .sheet-color > .block > .block-tools { position: static; display: flex; justify-content: flex-end; opacity: 1; }
+  .block-tools .ask { position: absolute; top: 0; right: -4px; }
+  .field textarea, .field-copy { padding-block: 10px; }
+  .field { min-height: 44px; }
+  .bullets li::before { top: 10px; }
+  /* Titles wrap here: leave the axolotl a place of his own above the block */
+  .section-body > .block:has(> .marker .mascot) { margin-top: 48px; }
+}
+@media (hover: none) {
+  .block-tools { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

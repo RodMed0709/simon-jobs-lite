@@ -1,0 +1,61 @@
+/* What every page shares: elements, buttons, brand, language switch, the pen line and the paper. */
+
+* { box-sizing: border-box; }
+html { background: var(--page); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); font: 400 16px/1.5 var(--body); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 10; background: var(--main); color: var(--ink); padding: 10px 16px; }
+.skip:focus { top: 12px; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px;
+  border: 2px solid transparent; border-radius: var(--radius); font-weight: 700; line-height: 1.2; text-align: center;
+  text-decoration: none; transition: background-color var(--fast), color var(--fast);
+}
+.btn:disabled { opacity: 0.55; }
+.btn-main, .btn-accept { background: var(--main); color: var(--on-main); }
+.btn-main:hover:not(:disabled), .btn-accept:hover:not(:disabled) { background: var(--main-dark); }
+.btn-plain { background: var(--paper); color: var(--ink); border-color: var(--rule); }
+.btn-plain:hover:not(:disabled) { background: var(--green-soft); border-color: var(--green); }
+.btn-danger { background: var(--danger); color: var(--on-danger); }
+.btn-danger:hover { background: var(--danger-dark); }
+.btn-line { color: var(--ink); background: var(--paper); border-color: var(--rule); }
+.btn-line:hover:not(:disabled) { background: var(--green-soft); }
+.btn-big { min-height: 56px; padding: 12px 30px; font-size: 20px; }
+.btn-small { min-height: 36px; padding: 4px 12px; font-size: 15px; }
+.link { background: none; border: 0; padding: 4px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Brand and language */
+.wordmark { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font: 700 19px/1 var(--display); white-space: nowrap; }
+.wordmark em { font-style: normal; padding: 1px 6px; background: var(--lime); }
+.lang { display: flex; padding: 2px; border: 1.5px solid var(--rule); border-radius: var(--radius); background: var(--surface); }
+.lang button { min-width: 44px; min-height: 40px; padding: 0 12px; background: none; border: 0; border-radius: var(--radius-small); font-weight: 700; font-size: 15px; }
+.lang button[aria-pressed="true"] { background: var(--lime); }
+.lang-short { display: none; }
+
+/* A pen line being drawn while there is something to wait for */
+.scribble {
+  display: block; width: 120px; height: 14px; background: currentColor; opacity: 0.8;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath d='M2 8q7-10 14 0t14 0 14 0 14 0 14 0 14 0 14 0 14 0' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") left / 120px 14px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath d='M2 8q7-10 14 0t14 0 14 0 14 0 14 0 14 0 14 0 14 0' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") left / 120px 14px no-repeat;
+  animation: draw calc(var(--slow) * 4.5) ease-in-out infinite;
+}
+@keyframes draw { from { clip-path: inset(0 100% 0 0); } 70%, to { clip-path: inset(0); } }
+
+/* Paper: a folded corner */
+.paper {
+  position: relative; color: var(--ink);
+  background: linear-gradient(225deg, transparent calc(var(--fold) * 0.707), var(--paper) calc(var(--fold) * 0.707 + 0.5px));
+  filter: var(--shadow-paper);
+}
+.paper::before {
+  content: ""; position: absolute; top: 0; right: 0; width: var(--fold); height: var(--fold);
+  background: var(--lime); clip-path: polygon(0 0, 100% 100%, 12% 100%, 0 88%); border-bottom-left-radius: 8px;
+}

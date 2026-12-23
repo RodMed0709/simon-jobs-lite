@@ -1,3 +1,5 @@
+/** Reads and writes one value of the CV by its path, such as "experience.<id>.bullets.0". */
+
 import type { Cv, SectionKey } from "../cv/schema";
 
 export type ListSection = Exclude<SectionKey, "summary">;
@@ -102,4 +104,13 @@ export function changedBlocks(before: Cv, after: Cv): string[] {
     for (const item of after[section]) if (!same(old.get(item.id), item)) keys.push(`${section}.${item.id}`);
   }
   return keys;
+}
+
+/** The same list when there is nowhere to go. */
+export function swap<T>(list: T[], from: number, step: 1 | -1): T[] {
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= list.length) return list;
+  const next = [...list];
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
 }

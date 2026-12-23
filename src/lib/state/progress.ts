@@ -1,3 +1,5 @@
+/** Which parts of the CV are done and where to go to fill the ones that are not. */
+
 import type { Cv } from "../cv/schema";
 import type { ListSection } from "./paths";
 

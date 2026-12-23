@@ -1,0 +1,10 @@
+/* Dialog */
+.dialog { width: min(480px, calc(100vw - 32px)); margin: auto; padding: 0; border: 1.5px solid var(--rule); border-radius: var(--radius-bubble); background: var(--surface); color: var(--ink); }
+.dialog::backdrop { background: var(--backdrop); }
+.dialog-body { padding: 24px 26px 26px; }
+.dialog h2 { margin: 0 0 8px; font-size: 26px; font-weight: 700; line-height: 1.1; }
+.dialog p { margin: 0; }
+.pending-list { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; max-height: 30dvh; overflow-y: auto; }
+.pending-list li { padding: 1px 8px; background: var(--peach); overflow-wrap: anywhere; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.dialog-actions .btn { flex: 1 1 auto; }

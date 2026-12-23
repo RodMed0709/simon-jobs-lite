@@ -1,3 +1,5 @@
+/** Sorts the text of an uploaded file into the sections of a CV. Keeps only contact details that are in the text. */
+
 import { randomBytes, randomUUID } from "node:crypto";
 import { generateText, NoObjectGeneratedError, Output, type LanguageModel, type LanguageModelUsage } from "ai";
 import { z } from "zod";
