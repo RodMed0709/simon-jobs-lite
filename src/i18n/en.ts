@@ -147,6 +147,7 @@ export const en: Dictionary = {
     label: "Your resume",
     help: "Click any text to change it, or click the axolotl next to a block to ask about it.",
     removed: "Deleted",
+    downloaded: "Done, your file was downloaded.",
     itemUp: (name) => `Move ${name} up`,
     itemDown: (name) => `Move ${name} down`,
     undo: "Undo",

@@ -18,12 +18,11 @@ type Options = {
   about: About | null;
   onAbout: (about: About | null) => void;
   onTalkingAbout: (block: string | null) => void;
-  onSee: (blocks: string[]) => void;
-  onAccepted: () => void;
+  onAccepted: (blocks: string[]) => void;
 };
 
 /** The talk with the model: sending, retrying and deciding on proposals. Accepting is the only way one reaches the CV. */
-export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onSee, onAccepted }: Options) {
+export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAccepted }: Options) {
   const [transport] = useState(
     () =>
       new DefaultChatTransport<ChatMessage>({
@@ -93,8 +92,7 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onSe
         setStale((ids) => [...ids, part.toolCallId]);
         return;
       }
-      onAccepted();
-      onSee(store.get().changed);
+      onAccepted(store.get().changed);
     }
     setCut(false);
     // The library only answers calls of the last message. An older one is closed without giving the turn back.

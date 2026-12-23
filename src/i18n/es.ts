@@ -145,6 +145,7 @@ export const es = {
     label: "Tu CV",
     help: "Toca cualquier texto para cambiarlo, o toca al ajolote junto a un bloque para preguntarle por él.",
     removed: "Eliminado",
+    downloaded: "Listo, tu archivo se descargó.",
     itemUp: (name: string) => `Subir ${name}`,
     itemDown: (name: string) => `Bajar ${name}`,
     undo: "Deshacer",

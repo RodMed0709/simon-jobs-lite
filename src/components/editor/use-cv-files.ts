@@ -9,7 +9,7 @@ import { store } from "@/lib/state/store";
 type Notice = { text: string; bad: boolean; offerWord?: boolean };
 
 /** Translating the whole CV and downloading it, with the one notice both share. */
-export function useCvFiles(doc: Doc, t: Dictionary, setTranslating: (value: boolean) => void) {
+export function useCvFiles(doc: Doc, t: Dictionary, setTranslating: (value: boolean) => void, onDownloaded: () => void) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [preparing, setPreparing] = useState(false);
 
@@ -49,6 +49,7 @@ export function useCvFiles(doc: Doc, t: Dictionary, setTranslating: (value: bool
       link.download = fileName(cv, ext);
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      onDownloaded();
     } catch (error) {
       if (ext === "pdf" && exporter && error instanceof exporter.ExportError && error.code === "unsupported_characters") {
         setNotice({ text: t.sheet.unsupportedLetters([...error.characters].slice(0, 12).join(" ")), bad: true, offerWord: true });
