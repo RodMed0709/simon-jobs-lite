@@ -5,7 +5,7 @@ import { checkImprovements, checkMatch, checkPaths } from "../advice/check";
 import { askSchema, cardSchemas, cardTools, improveSchema, matchSchema, pathsSchema, type Ask, type CardTool } from "../advice/schema";
 import { borrowedWord, missingWord, type Outside } from "../advice/words";
 import type { Operation, Proposal } from "../cv/proposal";
-import type { Cv } from "../cv/schema";
+import type { Cv, Lang } from "../cv/schema";
 import { plain, strings } from "../text";
 
 const parts = (messages: UIMessage[]) => messages.flatMap((message) => message.parts);
@@ -91,8 +91,7 @@ function outsideTexts(messages: UIMessage[]): Outside[] {
 
 /** Texts a proposal would write that the CV does not have yet. */
 function newTexts(operation: Operation, cv: Cv): string[] {
-  const { sectionOrder: _order, ...content } = cv;
-  const old = new Set(strings(content));
+  const old = new Set(strings({ ...cv, sectionOrder: [] }));
   return strings("item" in operation ? operation.item : "patch" in operation ? operation.patch : operation.op === "setSummary" ? operation.value : null).filter((text) => !old.has(text));
 }
 
@@ -119,8 +118,14 @@ const knownTexts = (cv: Cv, said: string) => `${strings({ ...cv, sectionOrder: [
 /** A sentence for the person that names something of the ad as if it were theirs. */
 export const namesOutside = (text: string, cv: Cv, said: string, messages: UIMessage[]) => borrowedWord([text], knownTexts(cv, said), outsideTexts(messages)) !== null;
 
+/** For when the reason of the model names what may not go in, or what was taken out. */
+export const OWN_REASON: Record<Lang, string> = {
+  es: "Puse primero lo que ya tienes y más cuenta aquí.",
+  en: "I put first what you already have that matters most here.",
+};
+
 /** What is wrong with a proposal when the talk has an ad or advice in it. */
-export function outsideGap({ operations }: Proposal, cv: Cv, said: string, messages: UIMessage[]): string | null {
+export function outsideGap({ reason, operations }: Proposal, cv: Cv, said: string, messages: UIMessage[]): string | null {
   const known = knownTexts(cv, said);
   const outside = outsideTexts(messages);
   const isOurs = isAfterMatch(messages) || currentAsk(messages) !== null;
@@ -131,6 +136,9 @@ export function outsideGap({ operations }: Proposal, cv: Cv, said: string, messa
     if (figure) return `Nobody gave the figure ${figure}. Do not count years of experience or anything else: leave the figure out.`;
     const wrong = isOurs ? overreach(operation, cv, said) : null;
     if (wrong) return wrong;
+  }
+  if (isAfterMatch(messages) && !Object.values(OWN_REASON).includes(reason) && namesOutside(reason, cv, said, messages)) {
+    return "The reason names something the person does not have. Say only what you put first.";
   }
   return null;
 }

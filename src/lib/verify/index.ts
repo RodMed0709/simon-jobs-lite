@@ -13,7 +13,8 @@ import { clean, fold, guessLang, mask, words } from "./text";
  *
  * What it cannot see, by design: it looks for the value, not for what was said
  * about it. A number the person denied ("no eran 40") counts as given, and so
- * does one from a job ad they pasted, or a real figure moved to another job.
+ * does a real figure moved to another job. A job ad pasted with its button never
+ * gets here; one sent as a normal message, after saying it is not an ad, does.
  */
 export function findUnsupported(cv: Cv, sources: Sources): Flag[] {
   const given: Source[] = [

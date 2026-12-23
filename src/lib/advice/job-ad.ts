@@ -13,7 +13,7 @@ const SIGNALS = [
 
 /** A job ad pasted in the box to write in. The page asks before treating it as one. */
 export function looksLikeJobAd(text: string): boolean {
-  if (text.length < 250) return false;
+  if (text.length < 150) return false;
   const base = plain(text).replaceAll("’", "'");
   return SIGNALS.filter((signal) => signal.test(base)).length >= 3;
 }

@@ -99,6 +99,12 @@ describe("mending what a button asked for", () => {
     expect(fixed.operations[1].patch).toEqual({ bullets: ["Capacité a 4 cajeros", "Ayudé con el inventario de 1,200 productos"] });
     expect(JSON.stringify(fixed)).not.toMatch(/SAP|Gerente/);
   });
+  it("does not let the reason promise what the ad asks for", () => {
+    const fixed = mend({ op: "setSummary", value: "Supervisora de tienda. Uso Excel." });
+    expect(fixed.reason).not.toContain("SAP");
+    expect(outsideGap({ ...fixed, reason: "Agrego SAP" }, cv, "", input.messages)).not.toBeNull();
+    expect(outsideGap(fixed, cv, "", input.messages)).toBeNull();
+  });
   it("gives up when nothing true is left, and stays out of other messages", () => {
     expect(mend({ op: "setSummary", value: "Experta en SAP." })).toBeNull();
     expect(repairAsked(JSON.stringify(summary("Experta en SAP.")), { ...input, messages: [user("hola")] }, "")).toBeNull();

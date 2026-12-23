@@ -4,18 +4,14 @@
  */
 
 import { proposalSchema, type Operation, type Proposal } from "../cv/proposal";
-import type { Cv, Lang } from "../cv/schema";
+import type { Lang } from "../cv/schema";
 import { plain } from "../text";
 import type { ChatInput } from "./chat-request";
-import { currentAsk, isAfterMatch, namesOutside, outsideGap } from "./advice";
+import { currentAsk, isAfterMatch, namesOutside, outsideGap, OWN_REASON } from "./advice";
 import { proposalGap } from "./proposal-rules";
 
 const YEARS = /(?:(?:m[aá]s de|over|more than|about|unos|casi|almost|nearly)\s+)?\d+\+?\s*(?:a[nñ]os|years?)(?:\s+(?:de|of)\s+(?:experiencia|experience))?/gi;
 const EXPERIENCE: Record<Lang, string> = { es: "experiencia", en: "experience" };
-const REASON: Record<Lang, string> = {
-  es: "Puse primero lo que ya tienes y más cuenta aquí.",
-  en: "I put first what you already have that matters most here.",
-};
 
 export function repairAsked(input: string, { cv, messages, lang }: ChatInput, said: string): string | null {
   if (!isAfterMatch(messages) && !currentAsk(messages)) return null;
@@ -53,5 +49,5 @@ export function repairAsked(input: string, { cv, messages, lang }: ChatInput, sa
   if (operations.length === 0) return null;
   // The reason was written for the whole proposal: it must not name what was taken out.
   const isWhole = JSON.stringify(operations) === JSON.stringify(parsed.data.operations);
-  return JSON.stringify({ reason: isWhole && !namesOutside(parsed.data.reason, cv, said, messages) ? parsed.data.reason : REASON[lang], operations });
+  return JSON.stringify({ reason: isWhole && !namesOutside(parsed.data.reason, cv, said, messages) ? parsed.data.reason : OWN_REASON[lang], operations });
 }
