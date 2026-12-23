@@ -7,6 +7,8 @@ import { borrowedWord, missingWord, type Outside } from "../advice/words";
 import type { Operation, Proposal } from "../cv/proposal";
 import type { Cv, Lang } from "../cv/schema";
 import { plain, strings } from "../text";
+import { nameGap } from "./names";
+import { asksForPresent } from "./present";
 
 const parts = (messages: UIMessage[]) => messages.flatMap((message) => message.parts);
 
@@ -48,7 +50,11 @@ export function cardToolsFor(cv: Cv, said: string) {
     suggestImprovements: tool({
       description: "Show 3 to 5 recommendations for this CV, the most important first. Call it when the person asks what to improve in general.",
       inputSchema: improveSchema,
-      execute: async (card) => checkImprovements(card, cv),
+      execute: async (card) => {
+        const { items } = checkImprovements(card, cv);
+        const useful = items.filter(({ title }) => !asksForPresent(title, cv));
+        return { items: useful.length > 0 ? useful : items };
+      },
     }),
     showPaths: tool({
       description: "Show 2 or 3 directions this person's working life could take. Call it when they ask about their career, what to study or which jobs they could aim for.",
@@ -192,8 +198,8 @@ export const OWN_REASON: Record<Lang, string> = {
   en: "I put first what you already have that matters most here.",
 };
 
-/** What is wrong with a proposal when the talk has an ad or advice in it. */
-export function outsideGap({ reason, operations }: Proposal, cv: Cv, said: string, messages: UIMessage[]): string | null {
+/** What a proposal claims or erases on its own, when the talk has an ad or advice in it. */
+export function claimGap({ reason, operations }: Proposal, cv: Cv, said: string, messages: UIMessage[]): string | null {
   const known = knownTexts(cv, said);
   const outside = outsideTexts(messages);
   const isOurs = isAfterMatch(messages) || currentAsk(messages) !== null;
@@ -211,4 +217,10 @@ export function outsideGap({ reason, operations }: Proposal, cv: Cv, said: strin
     return "The reason names something the person does not have. Say only what you put first.";
   }
   return null;
+}
+
+/** What is wrong with a proposal when the talk has an ad or advice in it. */
+export function outsideGap(proposal: Proposal, cv: Cv, said: string, messages: UIMessage[]): string | null {
+  const isOurs = isAfterMatch(messages) || currentAsk(messages) !== null;
+  return claimGap(proposal, cv, said, messages) ?? (isOurs ? (proposal.operations.map((operation) => nameGap(operation, cv)).find(Boolean) ?? null) : null);
 }

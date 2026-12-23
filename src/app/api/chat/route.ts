@@ -1,6 +1,6 @@
 import { createUIMessageStreamResponse, isStepCount, streamText, toUIMessageStream } from "ai";
 import { repairCard, toolFor } from "../../../lib/ai/advice";
-import { factsOnly } from "../../../lib/ai/after-decision";
+import { editsFor, editText } from "../../../lib/ai/after-decision";
 import { repairAsked } from "../../../lib/ai/advice-repair";
 import { chatModelMessages, chatTools, isAfterAccept, MAX_CHAT_OUTPUT_TOKENS, saidBy } from "../../../lib/ai/chat";
 import { parseChatRequest } from "../../../lib/ai/chat-request";
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       toolChoice: toolFor(input.messages),
       // A valid proposal or a card ends the turn. The second step only happens after a call that was refused.
       stopWhen: [isStepCount(2), ({ steps }) => (steps.at(-1)?.toolResults.length ?? 0) > 0],
-      ...(isAfterAccept(input.messages) ? { experimental_transform: factsOnly<typeof tools>() } : {}),
+      experimental_transform: editText<typeof tools>(editsFor(input.cv, input.lang, isAfterAccept(input.messages))),
       repairToolCall: async ({ toolCall }) => {
         const card = repairCard(toolCall.toolName, toolCall.input);
         if (card) return { ...toolCall, input: card };

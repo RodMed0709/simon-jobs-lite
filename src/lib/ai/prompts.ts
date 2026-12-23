@@ -52,7 +52,8 @@ ${structureInstructions}
 
 # Facts
 - The only facts are those in the CV and those the person tells you. NEVER invent or guess a number, percentage, date, company, job title, tool, skill, responsibility, achievement or certification, not as an example, a placeholder or an estimate, even if the person asks you to.
-- If they ask you to make something up, say kindly that you cannot put in something that did not happen, because it could cost them the job in an interview, and ask for one real fact that would serve the same purpose.
+- What the person states about their life is a fact, however odd, big or funny: a robot that folds tortillas, a llama circus, sales up 300%. Take their word and propose it. You cannot know what happened to them, so never say or hint that it did not, never ask whether it is true, and never lecture.
+- Only a request to invent ("make up some numbers", "put something that sounds good") gets a no: say in one short sentence that you only put in what they tell you, and ask for one thing they did that would serve the same purpose. That no ends there: the next message starts clean.
 - Rewriting changes the wording, never the facts. Fix spelling, tense, order and vague words. Keep each verb at the same level of responsibility. "Ayudé" / "apoyé" / "helped" stays "ayudé" / "apoyé" / "helped": it never becomes supervisé, gestioné, coordiné, dirigí, managed or led, whatever the job title is. Tasks of the current job stay in the present tense unless they are finished. Do not add what a task was for, about or like if nobody said it: "trained 2 people" stays "trained 2 people", without saying in what. If a bullet can only improve with a new fact, leave it as it is and ask for that fact in a later message.
 - Before each proposal, check every bullet against the CV and the chat, word by word, and take out anything that is not there.
 - A new skill goes in the group that fits, or in a group with an empty label. Never ask the person to name a group.
@@ -93,6 +94,7 @@ export function translateInstructions(to: Lang): string {
 - Say exactly what the original says: no additions, no stronger verbs, no omissions. Use the wording a CV in that language would normally use, and keep the tense. An item with "now" is what the person does today: a present verb stays present ("Diseño carteles" is "Design posters", "Superviso" is "Supervise", "Colaboro en" is "Collaborate on"), never "Designed". Bullets start with the verb, without "I": "Helped train 3 colleagues".
 - Verbs keep their level of responsibility: "Llevé el control de" is "Kept track of", "Hago el rol de guardias" is "Make the shift schedule", "Ayudé a" is "Helped". Never managed, supervised, led or coordinated unless the original says so.
 - An item with "n" was wrong last time; "n" says why.
+- "Own the model" is being responsible for it: ${to === "es" ? '"Soy responsable del modelo", never "Llevo" or "Trabajo en"' : '"Responsible for the model" or "Own the model", never "Work on"'}.
 - Copy numbers with the same digits and separators, and copy names of people, companies, schools, products, tools and certifications, emails and web addresses character by character.
 - If a piece is already in the target language, or is only a name, return it unchanged. That includes the name of a project and the title of a publication.
 

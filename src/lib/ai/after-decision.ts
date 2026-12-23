@@ -4,20 +4,43 @@
  */
 
 import type { TextStreamPart, ToolSet } from "ai";
+import type { Cv, Lang } from "../cv/schema";
 import { plain } from "../text";
+import { asksForPresent } from "./present";
 
 const CONTRADICTS =
   /already (?:on|in|there|says|say|said|listed|included|shows|has|covered)|you already have (?:that|this|it)|(?:is|are|was|were|'s|'re) already|nothing (?:has |was |to )?chang|no changes?|didn't change|not (?:been )?(?:added|saved|changed)|(?<!\p{L})ya (?:esta|estaba|estan|aparece|aparecia|venia|viene|lo tiene|lo tenia|la tiene|la tenia|dice|decia)(?!\p{L})|(?:nada|no hay nada) que cambiar|no (?:cambio|cambia|se cambio|hubo cambio)|sin cambios/u;
 
 export const contradicts = (sentence: string) => CONTRADICTS.test(plain(sentence).replaceAll("’", "'"));
 
+/** What to write instead of a sentence: itself, another one, or nothing. */
+export type Edit = (sentence: string) => string;
+
+const edited = (text: string, edit: Edit) => (text.match(/[^.!?…]+(?:[.!?…]+["”»)]*\s*|$)|[.!?…]+\s*/gu) ?? []).map(edit).join("");
+
+const dropsDenials: Edit = (sentence) => (contradicts(sentence) ? "" : sentence);
+
 /** Leaves out the sentences that deny a change that did go in. */
-export function keepsToFacts(text: string): string {
-  return (text.match(/[^.!?…]+(?:[.!?…]+["”»)]*\s*|$)|[.!?…]+\s*/gu) ?? []).filter((sentence) => !contradicts(sentence)).join("");
+export const keepsToFacts = (text: string) => edited(text, dropsDenials);
+
+const DENIES_LIFE =
+  /(?:didn't|did not|never|hasn't|haven't|has not|have not)(?: actually| really)? happen|(?:isn't|aren't|wasn't|weren't|not) (?:real|true)(?!\p{L})|(?<!\p{L})(?:no|nunca) (?:te |han? |hayan? |haya )?(?:paso|pasaron|pasado|ocurrio|ocurrieron|ocurrido|sucedio|sucedieron|sucedido)(?!\p{L})|no (?:es|son|fue|fueron|sea|sean) (?:real|reales|verdad|ciert[oa]s?)(?!\p{L})/u;
+
+const ONLY_YOURS: Record<Lang, string> = { es: "Solo pongo lo que tú me cuentas.", en: "I only put in what you tell me." };
+
+/** The pencil cannot know what happened in somebody's life, so it never says that something did not. */
+export const deniesLife = (sentence: string) => DENIES_LIFE.test(plain(sentence).replaceAll("’", "'"));
+
+/** What every answer goes through. After a yes, a sentence that denies it or asks for what is there is left out. */
+export function editsFor(cv: Cv, lang: Lang, afterAccept: boolean): Edit {
+  return (sentence) => {
+    if (deniesLife(sentence)) return `${ONLY_YOURS[lang]} `;
+    return afterAccept && (contradicts(sentence) || asksForPresent(sentence, cv)) ? "" : sentence;
+  };
 }
 
-/** The same for a stream: text waits until its sentence ends. */
-export function factsOnly<TOOLS extends ToolSet>() {
+/** Edits a stream: text waits until its sentence ends. */
+export function editText<TOOLS extends ToolSet>(edit: Edit) {
   return () => {
     const waiting = new Map<string, string>();
     return new TransformStream<TextStreamPart<TOOLS>, TextStreamPart<TOOLS>>({
@@ -27,7 +50,7 @@ export function factsOnly<TOOLS extends ToolSet>() {
         const cut = part.type === "text-end" ? text.length : text.search(/(?<=[.!?…]["”»)]*\s)\S[^.!?…]*$/u);
         const [done, rest] = cut < 0 ? ["", text] : [text.slice(0, cut), text.slice(cut)];
         waiting.set(part.id, rest);
-        const kept = keepsToFacts(done);
+        const kept = edited(done, edit);
         if (kept) controller.enqueue({ ...(part.type === "text-delta" ? part : { type: "text-delta", id: part.id }), text: kept } as TextStreamPart<TOOLS>);
         if (part.type === "text-end") controller.enqueue(part);
       },
