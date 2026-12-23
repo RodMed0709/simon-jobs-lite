@@ -53,6 +53,8 @@ const IP_VARIABLES: Record<LimitKind, string> = {
 };
 /** A home or an office may share an IPv6 /48, so it gets a few times what one address does. */
 const NETWORK_FACTOR = 3;
+/** Money is tighter: with three times the dollars, two homes could spend everyone's day. */
+const NETWORK_MONEY_FACTOR = 1.5;
 const DAY_SECONDS = 24 * 60 * 60;
 const MIN_SECRET_LENGTH = 32;
 
@@ -186,6 +188,7 @@ export async function checkLimit(
     const cost = highestCost(kind, body);
     const purses: Counter[] = [
       [`ip#${money}#${day}#${hash(ipBucket(ip))}`, settings.ipBudget, "limit_ip"],
+      ...(network ? [[`net#${money}#${day}#${hash(network)}`, settings.ipBudget * NETWORK_MONEY_FACTOR, "limit_ip"] satisfies Counter] : []),
       // Changing address does not give an account a new allowance.
       ...(typeof payer === "object" ? [[`user#${money}#${day}#${hash(payer.account)}`, settings.ipBudget, "limit_ip"] satisfies Counter] : []),
       [`global#${money}#${day}`, settings.budget, "limit_global"],
