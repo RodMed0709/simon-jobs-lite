@@ -12,10 +12,13 @@ import { DynamoDBClient, paginateScan } from "@aws-sdk/client-dynamodb";
 
 const COLUMNS = ["name", "email", "lang", "createdAt", "confirmedAt", "newsSince"];
 
-/** A cell that starts like a formula would run in a spreadsheet: people choose their own names. */
+/**
+ * People choose their own names, and a cell that starts like a formula runs in a spreadsheet. Where the decimal sign is
+ * a comma, Excel splits at semicolons, so what follows one counts as a start too.
+ */
 function cell(value) {
-  const safe = /^[\s]*[=+\-@]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  const safe = value.replace(/(^|[;,\t\r\n])([\s"']*)(?=[=+\-@＝＋－＠])/g, "$1$2'");
+  return `"${safe.replaceAll('"', '""')}"`;
 }
 
 /** Oldest first, with the mark that makes Excel read the accents well. */
