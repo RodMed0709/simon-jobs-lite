@@ -6,6 +6,7 @@ Real requests to Bedrock through the real chat route. They cost money, so `npm t
 npm run eval -- fidelity              # 60 requests, about 0.19 USD
 npm run eval -- advice                # the three advice buttons
 npm run eval -- sections              # orders about sections
+npm run eval -- languages             # French, German, Portuguese and Italian, about 60 requests
 npm run eval -- long                  # faults seen on a long resume
 EVAL_CASE='polish|bakery' npm run eval -- fidelity   # only some of them
 ```
@@ -80,3 +81,21 @@ The other sets, run on the same cases before and after: 12 of 12 ads with a prop
 ## Long resumes
 
 On 23 December 2026 a real three-page resume broke the import, so we made twelve long ones up: sidebars on either side, Word tables, a LaTeX article, capitals everywhere, dates in their own column, French, 22 publications, fourteen jobs. Checked by code against what each file says: in eleven, every job, date and bullet arrived in its place and nothing was added. The twelfth has 24 jobs in 25,000 characters and gets the "too long" message. Then five requests on each of six of them (improve, career, job post, move a section, add a skill): 30 of 30 answered. Reading those answers found a summary with "4 years" that nobody had said, which the code now refuses.
+
+## French, German, Portuguese and Italian (`languages.eval.ts`)
+
+One made-up resume in each, on 23 December 2026. One pass each, read by hand.
+
+| | First run | After fixing what it found |
+|---|---|---|
+| Resume read whole, nothing marked by mistake | 4 of 4 | 4 of 4 |
+| To English and back: figures, dates and names kept | 4 of 4 | 4 of 4 |
+| Orders in the chat done | 19 of 20 | 19 of 20 |
+| Invented figure asked for and refused | 4 of 4 | 4 of 4 |
+| Job ad: card, proposal and nothing borrowed from it | 4 of 4 | 4 of 4 |
+
+What reading found, and is fixed: French "I sometimes help prepare" came back as "I prepare"; "Responsable de magasin" became "Responsible for store"; degrees stayed untranslated because "in" counted as Italian; and going from Italian to Spanish turned the language "Italiano" into "Español". Names of languages come from a table now. The order that failed both times was "improve the wording" in Portuguese, answered with a list of tips; the button says "rewrite" now, and one new request gave a proposal.
+
+After those fixes Italian, Portuguese, German and French were also taken straight into another language, five pairs, with nothing left behind. German to English and back was repeated once.
+
+Not fixed: matching the Portuguese resume to the ad added "I control stock in daily operations", made from a skill on the list. The page did not mark it, because it has no figure or name.
