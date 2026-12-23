@@ -1,14 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Lang } from "@/lib/cv/schema";
+import { accounts } from "@/lib/state/account";
 import { uiLang } from "@/lib/state/ui-lang";
+import { SignUp } from "./account/sign-up";
 import { Pencil } from "./brand/pencil";
 import { ServerLang, useUi } from "./hooks";
 
-export function LangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
-  return <ServerLang value={lang}>{children}</ServerLang>;
+/** `registering`: whether this deployment asks people to register. */
+export function LangProvider({ lang, registering, children }: { lang: Lang; registering: boolean; children: ReactNode }) {
+  // While rendering, so the pages inside find it set in their own effects.
+  useState(() => accounts.configure(registering));
+  return (
+    <ServerLang value={lang}>
+      {children}
+      {registering ? <SignUp /> : null}
+    </ServerLang>
+  );
 }
 
 export function Wordmark() {

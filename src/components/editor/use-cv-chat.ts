@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import type { Ask } from "@/lib/advice/schema";
 import { applyOperations } from "@/lib/cv/operations";
+import { accounts } from "@/lib/state/account";
 import { chatBody, closeReplaced, failureOf, isProposal, rewind, settle, shouldContinue, throwIfBlocked, type ChatMessage, type ProposalPart } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
 import { store } from "@/lib/state/store";
@@ -28,7 +29,7 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
     () =>
       new DefaultChatTransport<ChatMessage>({
         api: "/api/chat",
-        fetch: async (input, init) => throwIfBlocked(await fetch(input, init)),
+        fetch: async (input, init) => throwIfBlocked(await accounts.withAccount(() => fetch(input, init))),
         prepareSendMessagesRequest: ({ messages }) => ({
           // Read when sending: the CV may have changed since the last render.
           body: chatBody(messages, store.get().doc, uiLang.get()),
