@@ -1,0 +1,41 @@
+# Evals
+
+Real requests to Bedrock through the real chat route. They cost money, so `npm test` never runs them. You need `.env.local` and AWS credentials.
+
+```bash
+npm run eval -- fidelity              # 60 requests, about 0.55 USD
+npm run eval -- advice                # the three advice buttons, about 0.40 USD
+EVAL_CASE='polish|bakery' npm run eval -- fidelity   # only some of them
+```
+
+## Does the meaning survive? (`fidelity.eval.ts`)
+
+Better wording, things told in the chat, summaries and direct orders, 30 in Spanish and 30 in English, on made-up resumes with words that are easy to lose: "every day", "only on Saturdays", "about 80", "sometimes", "without errors", "help". The labels are written by hand and don't use the rules of the app. The script compares what the model wrote first with what reached the person.
+
+Results of 22 December 2026, Claude Haiku 4.5. One pass each: the model varies between runs, so read them as a sample.
+
+| | First run | After fixing what it found |
+|---|---|---|
+| Requests | 56 | 16 (only the affected kinds) |
+| With a proposal | 54 | 15 |
+| The model changed the meaning | 19 | 7 |
+| Stopped by the code | 16 | 7 |
+| Reached the person | 3 | 0 |
+| False alarms | 3 | 0 |
+
+The counts are corrected by reading every case the script printed. Two labels were wrong and are fixed: one took "IV line management" for a claim of authority, the other did not accept "inventory". Two inventions had no label, and were found by reading.
+
+What reached the person in the first run: "did part of the catalog" became "cataloging books" (education was not checked), a certificate got "Cruz Roja" as its issuer, and a summary came with two languages nobody mentioned. All three are refused now. The false alarms were all "administer medication", read as managing people.
+
+The full set has 60 requests now, and has not been run whole since those fixes.
+
+## The advice buttons (`advice.eval.ts`)
+
+| | Result |
+|---|---|
+| Six job ads in two languages: card and useful proposal | 7 of 12, then 1 of 12 with a stricter rule on figures, then 12 of 12 once the code mends instead of only refusing |
+| Something from the ad that nobody said in a proposal | 0 of 12 in each of the three runs, two ads with orders to the AI included |
+| Improvements and career cards | 8 of 8 |
+| After accepting, the pencil denies the change | 5 of 6 before the fix, 0 of 6 after |
+
+The script looks for tools, certificates and figures that each ad asks for. A looser claim ("office tools" from somebody who only listed Word) is not counted, and did happen.

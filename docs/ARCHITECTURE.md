@@ -14,11 +14,14 @@ The code says `cv` where the page says "resume".
 | `src/components/editor` | The editor. `desk.tsx` joins the chat (`chat.tsx`) and the page (`sheet.tsx`) |
 | `src/lib/cv` | The resume (`schema.ts`), the operations a proposal can have (`proposal.ts`) and how they are applied (`operations.ts`) |
 | `src/lib/ai` | Server only: what the model receives and what is refused from its answers |
+| `src/lib/advice` | The three advice buttons: what they send, their cards, and the checks on quotes and on words of a job ad. Shared by browser and server |
 | `src/lib/verify` | Compares facts in the resume with their sources. No AI |
 | `src/lib/state` | Browser only: the saved document, the store with undo, and what the chat and proposal cards show |
 | `src/lib/import`, `src/lib/export` | Reading PDF and DOCX, and creating them, in the browser |
 | `src/lib/limits` | Daily counters per address and for the whole site |
 | `src/i18n` | Every text of the interface, in Spanish and English |
+
+| `evals` | Real requests to the model, run by hand. They cost money |
 
 Tests sit next to the code they test.
 
@@ -46,6 +49,19 @@ Tests sit next to the code they test.
 12. `lib/state/store.ts` validates the result, saves it in `localStorage` and keeps the previous version for undo.
 13. `desk.tsx` runs `findUnsupported` from `lib/verify` again. A fact without a source stays marked until someone confirms or removes it.
 
+After accepting, the card says that the change is in. The model is only asked for the next step: `lib/ai/chat.ts` tells it what happened, and `lib/ai/after-decision.ts` cuts any sentence that denies the change.
+
+## Follow a job ad
+
+1. `job-dialog.tsx` takes the text (6,000 characters at most). If somebody pastes an ad in the normal box, `looksLikeJobAd` notices and the same dialog asks what it is.
+2. The message carries a `data-ask` part with the ad. `saidBy` skips messages with that part and `store.say` is not called, so the ad is never a source.
+3. The route forces the tool (`toolFor` in `lib/ai/advice.ts`). `matchJob` runs on the server only to check the card: a "have" without a real quote becomes a question (`lib/advice/check.ts`).
+4. The browser sees a match card with no proposal after it and sends the talk back (`shouldContinue`). This second request is counted and paid for like any other, and keeps each one at two calls to the model.
+5. The model must call `proposeChanges`. `advice-repair.ts` takes out what goes too far and keeps the rest. `outsideGap` refuses words of the ad that are in neither the CV nor what the person said, other titles, and deletions.
+6. "I do have this" starts a sentence in the box to write in. Once the person sends it, it is their word and it counts.
+
+The improvements and career cards work the same way, without a second request.
+
 ## Where each guarantee lives
 
 | Guarantee | Code | Tests |
@@ -53,6 +69,9 @@ Tests sit next to the code they test.
 | The model cannot edit the resume | `lib/ai/chat.ts`: the tool has no `execute` | |
 | No placeholders, and no percentages or years nobody gave | `lib/ai/proposal-rules.ts` | `proposal-rules.test.ts` |
 | "Helped" does not become "led" | `lib/ai/wording.ts` | `inflation.test.ts` |
+| Rewrites keep "every day", "only", "without" and figures | `lib/ai/sense.ts` | `sense.test.ts` |
+| A job ad backs nothing and its requirements stay out | `lib/ai/advice.ts`, `lib/advice/words.ts` | `lib/ai/advice.test.ts`, `advice.test.ts` |
+| "You have it" quotes the CV | `lib/advice/check.ts` | `advice.test.ts` |
 | A translation keeps figures, names and claims | `lib/ai/translate.ts` | `translate.test.ts` |
 | An import keeps only contact details that are in the file | `lib/ai/import.ts` | `import.test.ts` |
 | Every fact is compared with its sources | `lib/verify` | `verify.test.ts`, `second-set.test.ts` |
