@@ -1,5 +1,6 @@
 import type { Operation } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
+import { plain } from "../text";
 
 type Job = Cv["experience"][number];
 
@@ -23,4 +24,10 @@ export function jobLeftOpen(operations: Operation[], cv: Cv, said: string): { id
     if (open && !closed) return { id: open.id, end: operation.item.start };
   }
   return null;
+}
+
+/** A duty of an earlier job copied into a new one: having done it before does not mean doing it now. */
+export function copiedDuty(bullet: string, cv: Cv, said: string): boolean {
+  const duty = plain(bullet).trim();
+  return !plain(said).includes(duty) && cv.experience.some((job) => job.bullets.some((other) => plain(other).trim() === duty));
 }

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { emptyCv } from "../cv/schema";
-import { jobLeftOpen, overwritesJob } from "./promotion";
+import { copiedDuty, jobLeftOpen, overwritesJob } from "./promotion";
 
 const job = { id: "e", role: "Subgerenta", company: "Luna", location: "", start: "Mar 2026", end: "Actual", bullets: [] };
 
@@ -18,4 +18,10 @@ it("notices the earlier job that was left open", () => {
   expect(jobLeftOpen([add], cv, "me ascendieron")).toEqual({ id: "e", end: "Nov 2026" });
   expect(jobLeftOpen([add, { op: "updateExperience", id: "e", patch: { end: "Nov 2026" } }], cv, "me ascendieron")).toBeNull();
   expect(jobLeftOpen([add], cv, "también tengo otro trabajo ahí")).toBeNull();
+});
+it("does not carry a duty over to the new job on its own", () => {
+  const cv = { ...emptyCv("es"), experience: [{ ...job, bullets: ["Hago el rol de guardias"] }] };
+  expect(copiedDuty("Hago el rol de guardias", cv, "me ascendieron")).toBe(true);
+  expect(copiedDuty("Hago el rol de guardias", cv, "todavía hago el rol de guardias")).toBe(false);
+  expect(copiedDuty("Llevo la caja", cv, "ahora llevo la caja")).toBe(false);
 });

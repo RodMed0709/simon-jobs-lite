@@ -1,6 +1,6 @@
 import { proposalSchema, type Operation } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
-import { jobLeftOpen } from "./promotion";
+import { copiedDuty, jobLeftOpen } from "./promotion";
 import { changesNothing, LEAKED_MARKUP, month } from "./proposal-rules";
 import { restoreBullets } from "./wording";
 
@@ -23,6 +23,10 @@ export function repairProposal(input: string, cv: Cv, said: string): string | nu
     let restored = false;
     const promotion = parsed.data.operations.find((operation) => operation.op === "addExperience");
     const operations = parsed.data.operations.flatMap((operation): Operation[] => {
+      if (operation.op === "addExperience") {
+        const bullets = operation.item.bullets.filter((bullet) => !copiedDuty(bullet, cv, said));
+        return [{ ...operation, item: { ...operation.item, bullets } }];
+      }
       if (operation.op !== "updateExperience") return [operation];
       const job = cv.experience.find(({ id }) => id === operation.id);
       if (!job) return [operation];

@@ -3,7 +3,7 @@
 import type { Operation, Proposal } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
 import { strings } from "../text";
-import { jobLeftOpen, overwritesJob } from "./promotion";
+import { copiedDuty, jobLeftOpen, overwritesJob } from "./promotion";
 import { inflatedBullet, inflatedVerb, inventedTask, lostHelp } from "./wording";
 
 const PLACEHOLDER = /\[[^\]]*\]|_{2,}|\bX{1,3}\s?%/;
@@ -117,6 +117,8 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
     }
     if (operation.op === "addExperience") {
       const { role, company, start, bullets } = operation.item;
+      const copied = bullets.find((bullet) => copiedDuty(bullet, cv, said));
+      if (copied) return `"${copied}" belongs to an earlier job. Leave it out of the new one unless the person says they still do it.`;
       if (!role.trim() || (!company.trim() && !start.trim() && bullets.length === 0)) {
         return "The new job is missing its title, or everything else about it. Ask the person for one of them.";
       }
