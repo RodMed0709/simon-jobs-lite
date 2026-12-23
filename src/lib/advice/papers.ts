@@ -3,7 +3,7 @@
 import type { Cv, CustomSection } from "../cv/schema";
 import { plain, strings } from "../text";
 
-const PAPERS = /publicaci|publicati|peer.?review|(?<!\p{L})papers?(?!\p{L})|articulos? (?:cient|arbitr|publicad|en revist)/u;
+const PAPERS = /publicaci|publicati|peer.?review|veroffentlichung|publicac|pubblicazion|(?<!\p{L})papers?(?!\p{L})|artigos? cient|articoli scient|articles? scient|articulos? (?:cient|arbitr|publicad|en revist)/u;
 const NOT_PAPERS = /social|redes|blog|(?<!\p{L})ads?(?!\p{L})/u;
 
 export const asksForPapers = (what: string) => PAPERS.test(plain(what)) && !NOT_PAPERS.test(plain(what));

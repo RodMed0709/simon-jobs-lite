@@ -5,6 +5,7 @@ import type { Cv } from "../cv/schema";
 import { allSections } from "../cv/sections";
 import { itemsOf } from "../cv/structure";
 import { plain, strings } from "../text";
+import { toolsIn } from "../advice/words";
 import { allLostSenses } from "../ai/wording";
 import { findUnsupported } from "../verify";
 import { describe } from "./preview";
@@ -85,8 +86,14 @@ const loose = (cv: Cv) => [
 
 const MONTH = /^(?:January|February|March|April|May|June|July|August|September|October|November|December)$/;
 
-/** "SAP", "Salesforce": names written with a capital in the middle of a sentence. */
+/**
+ * "SAP", "Salesforce": names written with a capital in the middle of a sentence. In German every noun has one, so
+ * there only codes and known tools are looked at.
+ */
 const properNames = (cv: Cv) =>
+  cv.lang === "de" ? strings([cv.summary, [...cv.experience, ...entries(cv)].map((e) => e.bullets)]).flatMap(toolsIn) : capitalNames(cv);
+
+const capitalNames = (cv: Cv) =>
   [cv.summary, ...[...cv.experience, ...entries(cv)].flatMap((e) => e.bullets)].flatMap((text) =>
     [...text.matchAll(/(?<=[\p{L}\p{N},;)] )\p{Lu}[\p{L}\p{N}+#]+/gu)].map(([name]) => name).filter((name) => !MONTH.test(name)),
   );

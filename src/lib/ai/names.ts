@@ -1,16 +1,16 @@
 /** What a rewrite asked for by a button may not lose: organizations, products, places, awards, degrees and figures. */
 
-import { concreteWords, missingWord } from "../advice/words";
+import { missingName, missingWord } from "../advice/words";
 import type { Operation } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
 import { plain, sentences } from "../text";
 import { heirs } from "./wording";
 
-const HONORS = /(?<!\p{L})(?:awards?|prizes?|medals?|winners?|scholarships?|premios?|medallas?|ganador\p{L}*|becas?|bachelor|master'?s|doctorate|degree|maestria|licenciatura|doctorado)(?!\p{L})/gu;
+const HONORS = /(?<!\p{L})(?:awards?|prizes?|medals?|winners?|scholarships?|premios?|medallas?|ganador\p{L}*|becas?|bachelor|master'?s|doctorate|degree|maestria|licenciatura|doctorado|prix|bourses?|doctorat|auszeichnung(?:en)?|stipendi\p{L}*|preistrager\p{L}*|\p{L}*preis|doktor\p{L}*|premio|premi(?!\p{L})|bolsa|medalhas?|mestrado|doutorado|bacharel\p{L}*|medaglia|laurea|dottorato|borsa di studio)(?!\p{L})/gu;
 
 /** The first name, honor or figure of `before` that `after` does not have. */
 export function lostName(before: string, after: string): string | null {
-  return missingWord(concreteWords(before), after) ?? missingWord(plain(before).match(HONORS) ?? [], after);
+  return missingName(before, after) ?? missingWord(plain(before).match(HONORS) ?? [], after);
 }
 
 /** Each bullet that lost a name is put back as it was. The others stay rewritten, in their new order. */

@@ -5,7 +5,7 @@ import { plain } from "../text";
 
 type Job = Cv["experience"][number];
 
-const PROMOTED = /\b(ascend|ascens|promov|promoc|promot|nuevo puesto|new (?:title|position|role|job))/i;
+const PROMOTED = /\b(ascend|ascens|promov|promoc|promot|nuevo puesto|new (?:title|position|role|job)|promu|promue|nouveau poste|bef[oö]rdert|bef[oö]rderung|neue (?:stelle|position|rolle)|novo cargo|promoss[oa]|promozion|nuov[oa] (?:ruolo|posizione|incarico))/i;
 
 /** True when an edit would turn a past job into the new one, which erases what the person did before. */
 export function overwritesJob(job: Job, patch: Partial<Job>, said: string): boolean {

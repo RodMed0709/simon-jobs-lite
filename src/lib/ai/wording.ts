@@ -5,25 +5,38 @@ import { addedFrequency, asksForChange, lostSenses } from "./sense";
 
 const word = (source: string) => new RegExp(`(?<!\\p{L})(?:${source})`, "u");
 
-const LEAD = "dirig|dirij|direct(?!ament|ly|a(?!\\p{L})|o(?!\\p{L})|[ao]s(?!\\p{L}))|lider|encabe[zc]|led(?!\\p{L})|lead(?:s|er|ing|ership)?(?!\\p{L})|headed|heading|spearhead";
+/**
+ * The lists read every language at once: a text may be in one and its source in another. Each line after the first
+ * adds French, German, Portuguese and Italian. Words that mean something else in Spanish or English stay out
+ * ("chef" alone is a cook, "leite" is milk), so those lists catch less.
+ */
+const either = (...lines: string[]) => lines.join("|");
+
+const LEAD = either("dirig|dirij|direct(?!ament|ly|a(?!\\p{L})|o(?!\\p{L})|[ao]s(?!\\p{L}))|lider|encabe[zc]|led(?!\\p{L})|lead(?:s|er|ing|ership)?(?!\\p{L})|headed|heading|spearhead",
+  "encadr[ea]|pilote(?!d)|chapeaut|mene (?:une? |l')(?:equipe|projet)|geleitet|leitet|leite(?:n)? (?:das|die|den|ein)|leitung|leiter(?:in)?(?!\\p{L})|gefuhrt|fuhr(?:t|te|en) (?:das|die|den|ein)|chefi(?:ei|ou|ar|o(?!\\p{L}))|comand(?:ei|ou|ar(?!\\p{L}))|guid(?:ato|avo|are|ai)(?!\\p{L})|dirett(?:o|ore|rice)(?!\\p{L})|diretto(?:re)?|diriger",
+);
 // A nurse who "administers medication" manages nobody.
-const MANAGE = "gestion|administr(?!\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:medic|medec|dos[ei]|vacun|vaccin|tratam|treatm|insulin|suero|oxig|oxyg|iv(?!\\p{L})))(?<!medication administr)|manag(?!ement)";
-const SUPERVISE = "supervis|oversaw|oversee";
-const COORDINATE = "coordin";
-const CHARGE = "jef[ae]|gerent|encargad|responsable (?:de|del)|a cargo|responsible for|in charge|head of|boss";
-const MULTIPLY = "duplique|duplico|triplique|triplico|doubled|tripled|quadrupled";
+const MANAGE = either("gestion|administr(?!\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:medic|medec|dos[ei]|vacun|vaccin|tratam|treatm|insulin|suero|oxig|oxyg|iv(?!\\p{L})))(?<!medication administr)|manag(?!ement)",
+  "gere(?:r|s|e|es)?(?!\\p{L})|verwalt|gesteuert|steuer(?:te|n) (?:das|die|den|ein)|gerenci(?:ei|ou|ar|ando|o(?!\\p{L}))|geri(?!\\p{L})|gerir|gest(?:ito|ivo|ire|isco|endo)(?!\\p{L})",
+);
+const SUPERVISE = either("supervis|oversaw|oversee", "beaufsichtig|uberwach");
+const COORDINATE = either("coordin", "koordin|coorden(?:ei|ou|ar|ando|acao|o(?!\\p{L})|ador)|coordonn");
+const CHARGE = either("jef[ae]|gerent|encargad|responsable (?:de|del)|a cargo|responsible for|in charge|head of|boss",
+  "responsable d'|en charge de|chef(?:fe)? (?:de (?!cuisine|partie)|d')|verantwort|zustandig|chefe(?!\\p{L})|responsavel|encarregad|responsabile|capo(?!\\p{L})|incaricat",
+);
+const MULTIPLY = either("duplique|duplico|triplique|triplico|doubled|tripled|quadrupled", "(?:ai|a|avons|ont) (?:double|triple)(?!\\p{L})|verdoppel|verdreifach|dup?liquei|duplicou|dobr(?:ei|ou)|triplicou|raddoppiat|triplicat[oa]");
 
 /**
- * Verbs that claim authority, and the words that already say as much in either language. A rewrite may not
+ * Verbs that claim authority, and the words that already say as much in any language. A rewrite may not
  * bring one in on its own: "helped with inventory" must not come back as "managed inventory".
  */
 const CLAIMS: { claim: RegExp; backed: RegExp }[] = [
   { claim: word(LEAD), backed: word(`${LEAD}|${CHARGE}|manag`) },
-  { claim: word(MANAGE), backed: word(`${MANAGE}|management|manej|dirig|dirij|supervis|${CHARGE}`) },
+  { claim: word(MANAGE), backed: word(`${MANAGE}|management|manej|dirig|dirij|supervis|gestao|gestione|leit|${CHARGE}`) },
   { claim: word(SUPERVISE), backed: word(`${SUPERVISE}|${CHARGE}|manag`) },
   { claim: word(COORDINATE), backed: word(COORDINATE) },
   { claim: word(CHARGE), backed: word(`${CHARGE}|${LEAD}|${SUPERVISE}|manag`) },
-  { claim: word(MULTIPLY), backed: word(`${MULTIPLY}|dobl|double|triple|duplic|triplic`) },
+  { claim: word(MULTIPLY), backed: word(`${MULTIPLY}|dobl|double|triple|duplic|triplic|doppel|dobr|doppi`) },
 ];
 
 /** The first word in `text` that claims an authority `known` never mentions. */
@@ -37,10 +50,12 @@ export function inflatedVerb(text: string, known: string): string | null {
 }
 
 // "Customer support", "assistant" and "help desk" are names of jobs, not of helping.
-const HELP = "ayud(?!ant)|apoy|colabor|particip|contribu|help(?! ?desk)|assist(?!an)|support(?:ed|ing)";
+const HELP = either("ayud(?!ant)|apoy|colabor|particip|contribu|help(?! ?desk)|assist(?!an)|support(?:ed|ing)",
+  "aider(?!\\p{L})|aidais|aidant(?!\\p{L})|(?:ai|a|avons) aide(?!\\p{L})|aide (?:a|au|aux|les|la|le|des)(?!\\p{L})|soutien(?!\\p{L})|collabore(?!d)|collaborat[oa](?!\\p{L})|half (?:bei|den|dem|der|beim|mit|neue)|helfe(?!\\p{L})|hilf|mithilfe|geholfen|unterstutz|mitgewirkt|mitgearbeitet|beteilig|ajud(?!ante)|apoi(?:ei|ou|ar|o(?!\\p{L})|ando)|aiut(?!ante)|supporto|supportat|affianc",
+);
 const HELPED = new RegExp(`(?<!\\p{L})(?:${HELP})|^support(?!\\p{L})`, "u");
 const HELPED_CLAUSE = new RegExp(`(?<!\\p{L})(?:${HELP})\\p{L}*(?:\\s+\\p{L}+){0,3}`, "gu");
-const DENIED = /(?<!\p{L})(?:no|not|never|nunca|didn't|don't)\s+(?:(?:me|se|lo|la|los|las|yo)\s+)?\p{L}+/gu;
+const DENIED = /(?<!\p{L})(?:no|not|never|nunca|didn't|don't|pas|jamais|nicht|nie|nao|non)\s+(?:(?:me|se|lo|la|los|las|yo)\s+)?\p{L}+/gu;
 
 /** What the person claims as their own: without what they only helped with, or said they do not do. */
 const claimedBy = (said: string) => plain(said).replace(HELPED_CLAUSE, " ").replace(DENIED, " ");
@@ -78,7 +93,7 @@ export function lostHelp(before: string[], after: string[], said: string): strin
   return before.find((original, i) => to[i] !== null && dropsHelp(original, after[to[i]!], said)) ?? null;
 }
 
-const clauses = (text: string) => text.split(/[,;]|\s(?:y|e|and|&)\s/iu).filter((clause) => clause.trim());
+const clauses = (text: string) => text.split(/[,;]|\s(?:y|e|and|et|und|&)\s/iu).filter((clause) => clause.trim());
 
 /** A part of a rewritten bullet that nobody told: "do inventory" must not come back as "do inventory and report shortages". */
 function addedTask(parents: string[], bullet: string, said: string): string | null {
@@ -130,7 +145,7 @@ export function allLostSenses(before: string[], after: string[]): string[] {
 
 /** A new text that takes the credit for what the person said they only helped with: "helped train 3 people" as "Trained 3 people". */
 export function takesCredit(text: string, told: string): string | null {
-  const clausesTold = told.split(/[\n.;,]|\s(?:y|and|pero|but)\s/iu);
+  const clausesTold = told.split(/[\n.;,]|\s(?:y|and|pero|but|et|und|mais|aber|ma)\s/iu);
   const helped = clausesTold.filter((clause) => HELPED.test(plain(clause)));
   const own = clausesTold.filter((clause) => !HELPED.test(plain(clause)));
   for (const part of text.split(/[\n.;]/)) {
@@ -158,24 +173,25 @@ export function restoreBullets(before: string[], after: string[], said: string):
 
 /** "Own the model" is being responsible for it. Plain CHARGE does not know the verb, which is also an adjective: "their own". */
 const OWNS = /^(?:i )?(?:own|owns|owned|owning)(?!\p{L})|(?:took|take|taking|full|have|had) ownership/u;
-const IN_CHARGE = word(`${CHARGE}|responsab|me hice cargo|own(?:s|ed|ing|ership)?(?!\\p{L})`);
+const IN_CHARGE = word(`${CHARGE}|responsab|me hice cargo|verantwort|zustandig|encarreg|incaricat|chef|leit(?:et|ung)|own(?:s|ed|ing|ership)?(?!\\p{L})`);
 
 /** The original answers for something, and the translation only works on it. */
 export const dropsCharge = (source: string, translated: string) =>
-  (OWNS.test(plain(source)) || /^(?:soy |fui )?responsable de|^me hice cargo/u.test(plain(source))) && !IN_CHARGE.test(plain(translated));
+  (OWNS.test(plain(source)) || /^(?:soy |fui )?responsable d[e']|^me hice cargo|^(?:sou |fui )?responsavel|^(?:sono )?responsabile|^(?:ich bin )?verantwortlich/u.test(plain(source))) && !IN_CHARGE.test(plain(translated));
 
 /** A translation may not claim an authority the original has no word for, nor drop "helped to". */
 export function inflatesTranslation(source: string, translated: string): boolean {
   if (OWNS.test(plain(source))) return inflatedVerb(translated, `${source}\nresponsable de`) !== null;
   if (HELPED.test(plain(source)) && !HELPED.test(plain(translated))) return true;
-  return inflatedVerb(translated, "") !== null && inflatedVerb(source, "") === null && !word("manej|responsab|charge|head").test(plain(source));
+  return inflatedVerb(translated, "") !== null && inflatedVerb(source, "") === null && !word("manej|responsab|charge|head|betreu|responsav|verantwort|cura(?!\\p{L})").test(plain(source));
 }
 
 const ASKED_TO_CUT = /quit|borr|elimin|sac(?:a|ar)\b|cort|resum(?:i|el|a)|junt|menos|un solo|remov|delet|drop|tak\w* out|short|merg|combin|trim|cut\b/;
+const ASKED_TO_CUT_MORE = /(?<!\p{L})(?:supprim|enlev|retir(?:e|er|ez) (?:le|la|les|ce|cette)|raccourc|moins|plus court|streich|entfern|losch|kurze|weniger|zusammenfass|tir(?:a|ar|e) (?:o|a|os|as|isso|ess[ea])(?!\p{L})|encurt|apag(?:a|ue|ar)|diminu|togli|accorci|rimuov|meno(?!\p{L})|unisc)/u;
 
 /** A bullet that a rewrite leaves out, when the person's last words did not ask to take anything away. */
 export function lostBullet(before: string[], after: string[], said: string): string | null {
-  if (after.length >= before.length || ASKED_TO_CUT.test(plain(said.trim().split("\n").slice(-3).join("\n")))) return null;
+  if (after.length >= before.length || [ASKED_TO_CUT, ASKED_TO_CUT_MORE].some((asked) => asked.test(plain(said.trim().split("\n").slice(-3).join("\n"))))) return null;
   const stems = (text: string) => [...new Set((plain(text).match(/\p{L}{4,}|\d+/gu) ?? []).map((word) => word.slice(0, 5)))];
   const kept = new Set(after.flatMap(stems));
   return before.find((bullet) => stems(bullet).length > 0 && stems(bullet).filter((stem) => kept.has(stem)).length < stems(bullet).length / 3) ?? null;

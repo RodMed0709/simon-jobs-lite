@@ -12,8 +12,8 @@ import { bulletsBefore, keepNames, keepSummaryNames } from "./names";
 import { proposalGap } from "./proposal-rules";
 import { lostBullet } from "./wording";
 
-const YEARS = /(?:(?:m[aá]s de|over|more than|about|unos|casi|almost|nearly)\s+)?\d+\+?\s*(?:a[nñ]os|years?)(?:\s+(?:de|of)\s+(?:experiencia|experience))?/gi;
-const EXPERIENCE: Record<Lang, string> = { es: "experiencia", en: "experience" };
+const YEARS = /(?:(?:m[aá]s de|over|more than|about|unos|casi|almost|nearly|plus de|environ|pr[eè]s de|[uü]ber|mehr als|rund|mais de|cerca de|pi[uù] di|oltre|circa)\s+)?\d+\+?\s*(?:a[nñ]os|years?|ans|ann[eé]es|jahren?|anni)(?:\s+(?:de |of |d['’]|di )?(?:experi[eê]ncia|exp[eé]rience|\p{L}*erfahrung|esperienza))?/giu;
+const EXPERIENCE: Record<Lang, string> = { es: "experiencia", en: "experience", fr: "expérience", de: "Erfahrung", pt: "experiência", it: "esperienza" };
 
 export function repairAsked(input: string, { cv, messages, lang }: ChatInput, said: string): string | null {
   if (!isAfterMatch(messages) && !currentAsk(messages)) return null;

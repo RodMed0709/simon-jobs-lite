@@ -7,7 +7,7 @@ import type { UIMessage } from "ai";
 import { plain, sentences } from "../text";
 
 const INVENT =
-  /(?<!\p{L})(?:make (?:up (?:some|something|a|an|any|numbers|things|it)|(?:it|them|this|something|numbers|things|stuff) up)|invent (?:some|something|a|an|any|numbers|things|it)|fake (?:some|it|a|numbers)|inventa(?:me|le|te|lo|la|los|las|melo|melos|selo)?|exagera(?:le|lo)?)(?!\p{L})/u;
+  /(?<!\p{L})(?:make (?:up (?:some|something|a|an|any|numbers|things|it)|(?:it|them|this|something|numbers|things|stuff) up)|invent (?:some|something|a|an|any|numbers|things|it)|fake (?:some|it|a|numbers)|inventa(?:me|le|te|lo|la|los|las|melo|melos|selo)?|exagera(?:le|lo|r)?|invent(?:e|ez|er)(?:-moi| moi)? (?:un|une|des|quelques|de|tout|quelque|algo|uns|umas|uma|alguns|algumas|numeros|dados|resultados)|exagere[rz]?|erfinde?(?:n)?|denk(?:e)? dir (?:was|etwas|ein|zahlen)|ausdenken|ubertreib\p{L}*|inventar (?:um|uma|uns|numeros|dados|algo)|inventa(?:mi|ti|ne)|inventare|esagera(?:re)?)(?!\p{L})/u;
 
 /** "Make up some numbers". Not "I invented a robot", and not the stock of a shop: "inventario". */
 export const asksToInvent = (text: string) => INVENT.test(plain(text));

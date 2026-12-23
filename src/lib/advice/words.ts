@@ -1,12 +1,28 @@
 /** Words that come from outside the person: from a job ad, or from ideas of the pencil. */
 
 import { plain } from "../text";
+import { guessLang } from "../verify/text";
 
 const TOKEN = /[\p{L}\p{N}][\p{L}\p{N}+#]*/gu;
 const isCode = (token: string) => /\d/.test(token) || (token.match(/\p{Lu}/gu) ?? []).length > 1;
 
-/** Tools, certifications and figures: words with digits or several capitals, or a capital in the middle of a sentence. */
+/** Tools that a German text names with one capital, like any other noun of its own. */
+const KNOWN_TOOLS = /^(?:Excel|Word|Access|Outlook|Powerpoint|Teams|Office|Windows|Linux|Python|Java|Javascript|Typescript|React|Angular|Docker|Kubernetes|Jira|Confluence|Salesforce|Hubspot|Shopify|Wordpress|Photoshop|Illustrator|Indesign|Figma|Tableau|Navision|Dynamics|Datev|Lexware|Azure|Google|Amazon|Microsoft|Oracle|Scrum|Kanban|Git|Matlab|Stata)$/i;
+
+/** The words of a German text that are a tool, a code or a figure for sure. */
+export const toolsIn = (text: string) => [...text.matchAll(TOKEN)].map(([token]) => token).filter((token) => isCode(token) || KNOWN_TOOLS.test(token));
+
+/**
+ * Tools, certifications and figures: words with digits or several capitals, or a capital in the middle of a sentence.
+ * German gives a capital to every noun, so there a capital proves nothing and only codes and known tools are left.
+ */
 export function concreteWords(text: string): string[] {
+  if (guessLang(text) === "de") return toolsIn(text);
+  return capitalWords(text);
+}
+
+/** The names of a text. In German, every noun: a name can't be told from the rest. */
+function capitalWords(text: string): string[] {
   return [...text.matchAll(TOKEN)]
     .filter(({ 0: token, index }, i) => isCode(token) || (i > 0 && /^\p{Lu}/u.test(token) && token.length > 1 && !/(?:^|[.:!?•\n"“¿¡*-])\s*$/u.test(text.slice(0, index))))
     .map(([token]) => token);
@@ -23,6 +39,16 @@ export function missingWord(words: string[], known: string): string | null {
   return words.find((word) => !have.has(stem(word))) ?? null;
 }
 
+/**
+ * The first name of `before` that `after` lost. In German any noun counts, and it is kept if it is part of another:
+ * "Kunden" is still in "Kundenservice". A reworded noun gets the old text back, which is the safe side.
+ */
+export function missingName(before: string, after: string): string | null {
+  if (guessLang(before) !== "de") return missingWord(concreteWords(before), after);
+  const known = plain(after);
+  return capitalWords(before).find((word) => !known.includes(stem(word))) ?? null;
+}
+
 /** Everyday words of any CV. Reading them in an ad and using them says nothing new about the person. */
 const EVERYDAY = stems(
   `experiencia experience trabajo trabajar work working worked worker laboral empleo job jobs puesto cliente clientes customer customers client clients
@@ -31,7 +57,11 @@ const EVERYDAY = stems(
    para como cuando donde desde hasta entre sobre tambien ademas with from into that this their your when where while also across through
    tienda store negocio business oficina office buena bueno buenas good great strong solida solido amplia profesional professional
    manejo manejar maneje realizar realizo realice hacer hago mantener mantengo maintain keep keeping kept usar uso using used dentro within segun
-   años anos years year meses months turno turnos shift shifts semana week enfocado enfocada focused orientado capaz able dedicado dedicada`,
+   años anos years year meses months turno turnos shift shifts semana week enfocado enfocada focused orientado capaz able dedicado dedicada
+   travail experience client clients clientele equipe entreprise taches quotidien temps personnes accueil aide avec pour dans chez magasin boutique bureau professionnel annees semaine poste utiliser
+   arbeit arbeiten erfahrung kunden team firma unternehmen aufgaben taglich zeit personen hilfe unterstutzung fur eine einen einer nach uber sowie laden geschaft buro beruflich jahre woche schicht nutzen
+   trabalho experiencia empresa tarefas diario tempo pessoas atendimento ajuda apoio ambiente onde tambem loja escritorio profissional anos semana turno usar
+   lavoro esperienza clienti squadra azienda attivita quotidiano tempo persone assistenza aiuto dove anche negozio ufficio professionale anni settimana turno usare`,
 );
 
 export type Outside = {

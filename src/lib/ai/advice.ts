@@ -214,6 +214,10 @@ export const namesOutside = (text: string, cv: Cv, said: string, messages: UIMes
 export const OWN_REASON: Record<Lang, string> = {
   es: "Puse primero lo que ya tienes y más cuenta aquí.",
   en: "I put first what you already have that matters most here.",
+  fr: "J'ai mis en premier ce que tu as déjà et qui compte le plus ici.",
+  de: "Ich habe nach vorne gestellt, was du schon hast und was hier am meisten zählt.",
+  pt: "Coloquei primeiro o que você já tem e que mais importa aqui.",
+  it: "Ho messo per primo quello che hai già e che qui conta di più.",
 };
 
 /** "1,200" is one figure. */

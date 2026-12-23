@@ -1,31 +1,28 @@
+import { langs } from "../lang";
+import { months } from "../months";
 import { fold, mask } from "./text";
 
 export type DateFact = { start: number; end: number; year?: number; month?: number; day?: number };
 
-const monthNames = [
-  "enero|ene|january|jan",
-  "febrero|feb|february",
-  "marzo|mar|march",
-  "abril|abr|april|apr",
-  "mayo|may",
-  "junio|jun|june",
-  "julio|jul|july",
-  "agosto|ago|august|aug",
-  "septiembre|setiembre|september|sept|sep|set",
-  "octubre|oct|october",
-  "noviembre|nov|november",
-  "diciembre|dic|december|dec",
-];
-const MONTH = `(?<![a-z])(?:${monthNames.join("|")})(?![a-z])\\.?`;
+/** Every name of each month, without repeats. English also writes "sept", and Spanish "setiembre". */
+const monthNames = Array.from({ length: 12 }, (_, i) =>
+  [...new Set([...langs.flatMap((lang) => [months[lang].long[i], months[lang].short[i]]).map((name) => fold(name).replace(".", "")), ...(i === 8 ? ["setiembre", "sept"] : [])])].sort((a, b) => b.length - a.length),
+);
+/** Months that are also words or names: "rolled out 15 stores", "Marco", "gen 2". They need a date around them. */
+const DOUBTFUL = "out|gen|mag|marco";
+const anyMonth = (names: string[]) => `(?<![a-z])(?:${names.join("|")})(?![a-z])\\.?`;
+const sure = monthNames.flat().filter((name) => !DOUBTFUL.split("|").includes(name));
+const MONTH = `(?:${anyMonth(sure)}|(?<=(?:^|[\\n(;]|\\d\\s*(?:de\\s+)?|(?<![a-z])(?:em|desde|ate|dal|di|nel|a|da)\\s|\\s-\\s*)\\s*)(?:${DOUBTFUL})(?![a-z])\\.?(?=[\\s/]*(?:de\\s+)?(?:19|20)?\\d\\d(?!\\d)|\\s*$))`;
+const SURE_MONTH = anyMonth(sure);
 const YEAR = "(?:19[4-9]\\d|20[0-4]\\d)(?![\\da-z%]|[.,]\\d)";
-const ORDINAL = "(?:st|nd|rd|th|o|\u00ba|\u00b0)?";
+const ORDINAL = "(?:st|nd|rd|th|er|o|\u00ba|\u00b0|\\.)?";
 const GAP = "[\\s,/'-]*(?:(?:de|del|of)\\s+)?";
 const NUMERIC_START = "(?<![\\d$.,]|\\d[-/])";
 const NUMERIC_END = "(?![\\d%]|[-/.,]\\d)";
 
 const monthNumber = (name: string) => {
   const plain = name.replace(".", "");
-  return monthNames.findIndex((names) => names.split("|").includes(plain)) + 1;
+  return monthNames.findIndex((names) => names.includes(plain)) + 1;
 };
 const fullYear = (yy: string) => (Number(yy) > 49 ? 1900 : 2000) + Number(yy);
 
@@ -36,7 +33,7 @@ const validMonth = (n: number) => n >= 1 && n <= 12;
 const rules: Rule[] = [
   {
     // "enero - agosto 2018": both months share the year
-    pattern: `(${MONTH})\\s*(?:-|a|al|to|y|and|hasta|until)\\s*(${MONTH})${GAP}(${YEAR})`,
+    pattern: `(${MONTH})\\s*(?:-|a|al|to|y|and|hasta|until|au|et|bis|und|ate|e)\\s*(${MONTH})${GAP}(${YEAR})`,
     read: (m) => [
       { year: Number(m[3]), month: monthNumber(m[1]) },
       { year: Number(m[3]), month: monthNumber(m[2]) },
@@ -82,7 +79,7 @@ const rules: Rule[] = [
       return out;
     },
   },
-  { pattern: `(${MONTH})[\\s/'-]{1,2}(\\d{2})(?![\\d%]|[.,:]\\d)`, read: (m) => [{ year: fullYear(m[2]), month: monthNumber(m[1]) }] },
+  { pattern: `(${SURE_MONTH})[\\s/'-]{1,2}(\\d{2})(?![\\d%]|[.,:]\\d)`, read: (m) => [{ year: fullYear(m[2]), month: monthNumber(m[1]) }] },
   {
     pattern: `(?<!\\d)(\\d{1,2})\\s+de\\s+(${MONTH})`,
     read: (m) => [{ month: monthNumber(m[2]), day: Number(m[1]) }],

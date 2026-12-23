@@ -1,4 +1,5 @@
 import type { Lang } from "../cv/schema";
+import { readsSpelled, readSpelled } from "./spelled";
 
 export type Unit = "percent" | "money";
 export type Quantity = {
@@ -58,6 +59,12 @@ const connectorWords = new Set(
     "or and of in the to from per by at on with about approximately more less i think was were so over around anual anuales mensual mensuales").split(" "),
 );
 
+/** The same for the languages that came later. Read only in a text in one of them: "die", "no" or "e" mean other things. */
+const moreConnectors = new Set(
+  ("et ou du des au aux les avec sur est environ und oder der die das dem den von mit bis fur im am pro als rund etwa ist war " +
+    "e o os as do da dos das em no na nos nas com por di della dei dal alla per circa cerca il lo gli le ho sono foi era").split(" "),
+);
+
 /** `folded` must already have dates, phones, links and emails blanked out. */
 export function extractQuantities(folded: string, lang: Lang | null): Quantity[] {
   const text = folded.replace(/\b(?:six|seis) sigma\b|\b24\s?\/\s?7\b|\b[23]d\b/g, (m) => ";".repeat(m.length));
@@ -67,9 +74,9 @@ export function extractQuantities(folded: string, lang: Lang | null): Quantity[]
   while ((m = token.exec(text))) {
     // "HTML5", "Q3", "COVID-19": names, not figures.
     if (/^\d/.test(m[0]) && /[a-z]-$/.test(text.slice(Math.max(0, m.index - 2), m.index))) continue;
-    const quantity = /^\d/.test(m[0]) ? readDigits(text, m.index) : readWords(text, m.index, lang);
+    const quantity = /^\d/.test(m[0]) ? readDigits(text, m.index, lang) : readWords(text, m.index, lang);
     if (!quantity) continue;
-    finish(text, quantity);
+    finish(text, quantity, lang);
     found.push(quantity);
     token.lastIndex = Math.max(quantity.end, m.index + 1);
   }
@@ -87,13 +94,20 @@ function match(text: string, at: number, pattern: string): RegExpExecArray | nul
   return regex.exec(text);
 }
 
-function readDigits(text: string, start: number): Quantity | null {
+/** "12 500", as French writes it and the others may. In Spanish and English, two figures side by side. */
+const spaced = /[1-9]\d{0,2}(?: \d{3})+(?:,\d+)?(?!\d)/y;
+
+function readDigits(text: string, start: number, lang: Lang | null): Quantity | null {
   digits.lastIndex = start;
-  const m = digits.exec(text);
+  spaced.lastIndex = start;
+  const m = (readsSpelled(lang) && spaced.exec(text)) || digits.exec(text);
   if (!m) return null;
   const quantity = blank(start, start + m[0].length, readings(m[0]));
 
-  const ordinal = match(text, quantity.end, "\\.?(?:st|nd|rd|th|er|ro|ra|do|da|to|ta|\u00ba|\u00aa)(?![a-z0-9])");
+  // "3. Platz": the point is the ordinal.
+  const isGermanOrdinal = lang === "de" && match(text, quantity.end, "\\. (?=platz|stelle|rang|jahr|semester|klasse|stock|preis)");
+  if (isGermanOrdinal) return { ...quantity, ordinal: true, end: quantity.end + 1 };
+  const ordinal = match(text, quantity.end, "\\.?(?:st|nd|rd|th|ere|eme|e|er|ro|ra|do|da|to|ta|\u00ba|\u00aa)(?![a-z0-9])");
   if (ordinal) {
     quantity.ordinal = true;
     quantity.end += ordinal[0].length;
@@ -111,8 +125,8 @@ function readDigits(text: string, start: number): Quantity | null {
     quantity.end += attached[0].length;
   }
   let word: RegExpExecArray | null;
-  while ((word = match(text, quantity.end, "\\s?(mil|thousand|millones|millon|millions|million|billion|mdp|mdd)(?![a-z0-9])"))) {
-    applyScale(quantity, word[1] === "mil" || word[1] === "thousand" ? 1e3 : word[1] === "billion" ? 1e9 : 1e6);
+  while ((word = match(text, quantity.end, "\\s?(mil|thousand|millones|millon|millions|million|billion|mdp|mdd|mille|mila|milliers|tausend|tsd|millionen|mio|milhoes|milhao|milioni|milione|milliards?|milliarden?|mrd|miliard[oi]|bilh(?:oes|ao))(?![a-z0-9])"))) {
+    applyScale(quantity, scaleOf(word[1]));
     quantity.end += word[0].length;
     if (word[1] === "mdp" || word[1] === "mdd") {
       quantity.unit = "money";
@@ -128,6 +142,8 @@ function readDigits(text: string, start: number): Quantity | null {
   return quantity;
 }
 
+const scaleOf = (word: string) => (/^(?:mil|mille|mila|milliers|thousand|tausend|tsd)$/.test(word) ? 1e3 : /^(?:billion|milliard|mrd|miliard|bilh)/.test(word) ? 1e9 : 1e6);
+
 function applyScale(quantity: Quantity, scale: number) {
   quantity.values = quantity.values.map((value) => value * scale);
   quantity.scale *= scale;
@@ -135,6 +151,7 @@ function applyScale(quantity: Quantity, scale: number) {
 
 function readings(raw: string): number[] {
   if (/^\d{1,3}(?:[,' ]\d{3})+(?:\.\d+)?$/.test(raw)) return [Number(raw.replace(/[,' ]/g, ""))];
+  if (/ /.test(raw)) return [Number(raw.replace(/ /g, "").replace(",", "."))];
   if (/^[1-9]\d{0,2}(?:[.']\d{3})+(?:,\d+)?$/.test(raw)) {
     const grouped = Number(raw.replace(/[.']/g, "").replace(",", "."));
     return /^\d+\.\d{3}$/.test(raw) ? [grouped, Number(raw)] : [grouped];
@@ -143,6 +160,10 @@ function readings(raw: string): number[] {
 }
 
 function readWords(text: string, start: number, lang: Lang | null): Quantity | null {
+  if (readsSpelled(lang)) {
+    const spelled = readSpelled(text, start, lang);
+    return spelled && { ...blank(start, spelled.end, [spelled.value]), scale: spelled.scale, article: spelled.isArticle };
+  }
   const half = match(text, start, "(?:medio millon|half a million)(?![a-z])");
   if (half) return { ...blank(start, start + half[0].length, [500_000]), scale: 1e6 };
 
@@ -203,11 +224,13 @@ function readWords(text: string, start: number, lang: Lang | null): Quantity | n
 const scales = { hundred: 1, mil: 1, thousand: 1, million: 1, millon: 1, millones: 1, millions: 1 };
 
 function currencyBefore(text: string, start: number): { start: number; code: string } | null {
-  const m = /(us\$|mx\$|usd ?\$?|mxn ?\$?|eur|gbp|\$|\u20ac|\u00a3) ?$/.exec(text.slice(Math.max(0, start - 8), start));
+  const m = /(us\$|mx\$|r\$|chf|brl|usd ?\$?|mxn ?\$?|eur|gbp|\$|\u20ac|\u00a3) ?$/.exec(text.slice(Math.max(0, start - 8), start));
   return m ? { start: start - m[0].length, code: currencyCode(m[1]) } : null;
 }
 
 function currencyCode(raw: string): string {
+  if (/^r\$|brl|reais/.test(raw)) return "brl";
+  if (/chf|franken/.test(raw)) return "chf";
   if (/^us|dol|dollar/.test(raw)) return "usd";
   if (/^mx|peso|m\.n/.test(raw)) return "mxn";
   if (/eur|\u20ac/.test(raw)) return "eur";
@@ -215,19 +238,19 @@ function currencyCode(raw: string): string {
   return "$";
 }
 
-function finish(text: string, quantity: Quantity) {
+function finish(text: string, quantity: Quantity, lang: Lang | null) {
   const before = currencyBefore(text, quantity.start);
   if (before) {
     quantity.unit = "money";
     quantity.currency = before.code;
     quantity.start = before.start;
   }
-  const percent = match(text, quantity.end, "\\s?(?:%|por ?ciento|per ?cent|pct)(?![a-z])");
+  const percent = match(text, quantity.end, "\\s?(?:%|por ?ciento|per ?cent|pct|pour ?cent|prozent|por ?cento|per ?cento)(?![a-z])");
   if (percent) {
     quantity.unit = "percent";
     quantity.end += percent[0].length;
   }
-  const money = match(text, quantity.end, "\\s?(?:(?:de|of) )?(pesos|dolares|dollars|euros|pounds|libras|mxn|usd|eur|gbp|m\\.n\\.)(?![a-z])");
+  const money = match(text, quantity.end, "\\s?(?:(?:de|of|di|d') ?)?(pesos|dolares|dollars|euros|pounds|libras|mxn|usd|eur|gbp|m\\.n\\.|\u20ac|euro|dollari|reais|brl|chf|franken)(?![a-z])");
   if (money && !percent) {
     quantity.unit = "money";
     quantity.currency = currencyCode(money[1]);
@@ -235,14 +258,14 @@ function finish(text: string, quantity: Quantity) {
   }
   const following = match(text, quantity.end, "\\+?[ ,]*([a-z]+)?");
   const word = text[quantity.end] === "," ? undefined : following?.[1];
-  quantity.open = word === undefined || connectorWords.has(word);
+  quantity.open = word === undefined || connectorWords.has(word) || (readsSpelled(lang) && moreConnectors.has(word));
 }
 
 /** "10-15%", "5 a 10 mil", "$5-10": the unit written once belongs to both ends. */
 function shareRangeUnits(text: string, found: Quantity[]) {
   for (let i = 0; i + 1 < found.length; i++) {
     const [a, b] = [found[i], found[i + 1]];
-    if (!/^\s?(?:-|a|to|o|or|y|and)\s?$/.test(text.slice(a.end, b.start))) continue;
+    if (!/^\s?(?:-|a|to|o|or|y|and|bis|et|und|ou|oder|e)\s?$/.test(text.slice(a.end, b.start))) continue;
     if (!a.unit && b.unit) [a.unit, a.currency] = [b.unit, b.currency];
     else if (!b.unit && a.unit === "money") [b.unit, b.currency] = [a.unit, a.currency];
     if (a.scale === 1 && b.scale > 1) a.values = [...a.values, ...a.values.map((value) => value * b.scale)];
@@ -259,7 +282,7 @@ export function backs(given: Quantity, claim: Quantity, isBareAnswer: boolean): 
   if (given.unit === claim.unit) {
     if (claim.unit !== "money" || given.currency === claim.currency) return true;
     const pair = [given.currency, claim.currency];
-    return pair.includes("$") && !pair.includes("eur") && !pair.includes("gbp");
+    return pair.includes("$") && !["eur", "gbp", "brl", "chf"].some((code) => pair.includes(code));
   }
   // "¿Qué porcentaje?" "Como 20": the unit was in the question.
   if (!given.unit && isBareAnswer && given.open) return true;

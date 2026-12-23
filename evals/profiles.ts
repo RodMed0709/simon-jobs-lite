@@ -1,14 +1,17 @@
 /** Made-up people for the evals. */
 
-import { emptyCv, type Cv, type Lang } from "../src/lib/cv/schema";
+import { emptyCv, type Cv } from "../src/lib/cv/schema";
 
-const make = (lang: Lang, name: string, headline: string, rest: Partial<Cv>): Cv => {
+/** The two languages these sets are written in. */
+export type EvalLang = "es" | "en";
+
+const make = (lang: EvalLang, name: string, headline: string, rest: Partial<Cv>): Cv => {
   const base = emptyCv(lang);
   return { ...base, person: { ...base.person, name, headline }, ...rest };
 };
 const job = (id: string, role: string, company: string, start: string, end: string, bullets: string[]) => ({ id, role, company, location: "", start, end, bullets });
 
-export const cashier: Record<Lang, Cv> = {
+export const cashier: Record<EvalLang, Cv> = {
   es: make("es", "Marta Prueba", "Cajera", {
     experience: [
       job("j1", "Cajera", "Súper Ficticio", "2021", "Actual", ["cobro en caja y hago el corte todos los días", "ayudo a acomodar mercancia", "atiendo a unos 80 clientes por turno"]),
@@ -27,7 +30,7 @@ export const cashier: Record<Lang, Cv> = {
   }),
 };
 
-export const nurse: Record<Lang, Cv> = {
+export const nurse: Record<EvalLang, Cv> = {
   es: make("es", "Raúl Prueba", "Enfermero", {
     experience: [job("j1", "Enfermero general", "Clínica Ejemplo", "2019", "Actual", ["tomo signos vitales y doy medicamento a 12 pacientes por turno", "a veces apoyo en urgencias", "lleno las hojas de enfermería sin tachaduras"])],
     education: [{ id: "e1", degree: "Licenciatura en Enfermería", school: "Universidad Ejemplo", start: "2014", end: "2018", details: "" }],
@@ -42,7 +45,7 @@ export const nurse: Record<Lang, Cv> = {
   }),
 };
 
-export const student: Record<Lang, Cv> = {
+export const student: Record<EvalLang, Cv> = {
   es: make("es", "Luz Prueba", "Estudiante", {
     education: [{ id: "e1", degree: "Técnico en Administración", school: "Bachillerato Ejemplo", start: "2023", end: "2026", details: "Hice el servicio social en la biblioteca, parte del catálogo" }],
     skills: [{ id: "s1", label: "", items: ["Word", "Canva"] }],
@@ -55,7 +58,7 @@ export const student: Record<Lang, Cv> = {
   }),
 };
 
-export const developer: Record<Lang, Cv> = {
+export const developer: Record<EvalLang, Cv> = {
   es: make("es", "Irene Prueba", "Programadora web", {
     summary: "Programadora web.",
     experience: [job("j1", "Desarrolladora web", "Software Ficticio", "Mar 2022", "Actual", ["hago pantallas en React para el portal de clientes", "participe en la migracion a TypeScript, solo del módulo de pagos", "escribo pruebas con Jest cada semana"])],
@@ -71,7 +74,7 @@ export const developer: Record<Lang, Cv> = {
 };
 
 /** A long resume with what breaks easily: names inside lines, an award, papers, an end that is not a date. */
-export const researcher: Record<Lang, Cv> = {
+export const researcher: Record<EvalLang, Cv> = {
   en: make("en", "Nora Sample", "Machine learning engineer", {
     person: { name: "Nora Sample", headline: "Machine learning engineer", email: "nora@example.com", phone: "555 0100", location: "Example City", links: [] },
     summary: "Machine learning engineer with an M.Sc. in Computer Science. 1st place at the ISBI 2025 challenge on cell images. I build models for medical images.",
