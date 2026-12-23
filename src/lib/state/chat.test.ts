@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseChatRequest } from "../ai/chat-request";
 import { emptyCv } from "../cv/schema";
-import { dropBroken, failureOf, isEmptyAnswer, outgoing, rewind, shouldContinue, type ChatMessage, type ChatPart } from "./chat";
+import { closeReplaced, dropBroken, failureOf, isEmptyAnswer, isPending, leftOpen, outgoing, rewind, settle, shouldContinue, type ChatMessage, type ChatPart } from "./chat";
 
 const user = (text: string, id = text): ChatMessage => ({ id, role: "user", parts: [{ type: "text", text }] });
 const bot = (...parts: ChatPart[]): ChatMessage => ({ id: "bot", role: "assistant", parts: [{ type: "step-start" }, ...parts] });
@@ -80,4 +80,35 @@ it.each([
 
 it("reads a failed fetch as a network problem", () => {
   expect(failureOf(new TypeError("Failed to fetch"))).toBe("network");
+});
+
+describe("asking for a proposal another way", () => {
+  const again: ChatMessage = { ...user("shorter"), metadata: { quick: true, replaces: "c1" } };
+  const answer = (...parts: ChatPart[]): ChatMessage => ({ ...bot(...parts), id: "bot2" });
+
+  it("keeps the open one when the answer is only a question, and offers it again", () => {
+    const talk = [user("a"), bot(open()), again, answer(text("How many people?"))];
+    expect(closeReplaced(talk)).toBe(talk);
+    expect(leftOpen(talk)).toBe("c1");
+    expect(leftOpen([user("a"), bot(open())])).toBeNull();
+  });
+
+  it("keeps it when there was no answer, or the new one was refused", () => {
+    const failed: ChatPart = { type: "tool-proposeChanges", toolCallId: "c2", state: "output-error", input: undefined, errorText: "bad" };
+    for (const talk of [[bot(open()), again], [bot(open()), again, answer(failed)]]) expect(closeReplaced(talk)).toBe(talk);
+  });
+
+  it("closes it when another one arrives", () => {
+    const closed = closeReplaced([user("a"), bot(open()), again, answer(open("c2"))]);
+    expect(closed[1].parts.at(-1)).toMatchObject({ state: "output-available", output: { decision: "rejected" } });
+    expect(closed[3].parts.filter(isPending)).toHaveLength(1);
+    expect(leftOpen(closed)).toBeNull();
+  });
+
+  it("can still be accepted, and the server takes the talk either way", () => {
+    const talk = [user("a"), bot(open()), again, answer(text("How many?"))];
+    expect(settle(talk, "c1", "accepted")[1].parts.at(-1)).toMatchObject({ output: { decision: "accepted" } });
+    const next = [...talk, user("three", "u3")];
+    expect(() => parseChatRequest({ messages: outgoing(next), cv: emptyCv("es"), lang: "es" })).not.toThrow();
+  });
 });

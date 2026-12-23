@@ -47,7 +47,7 @@ export function ProposalCard({ part, cv, sources, t, disabled, stale, onAccept, 
 
   const groups = describe(cv, operations, (key) => t.sections[key]);
   return (
-    <div className="slip" role="group" aria-label={t.proposal.title}>
+    <div className="slip" data-proposal={part.toolCallId} role="group" aria-label={t.proposal.title}>
       <p className="slip-title">{t.proposal.title}</p>
       <p className="slip-reason">{reason}</p>
       {groups.map((group, i) => (

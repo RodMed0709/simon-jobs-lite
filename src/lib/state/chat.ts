@@ -5,8 +5,11 @@ import type { ApiError } from "../cv/contracts";
 import { proposalSchema, type Proposal, type ProposalOutcome } from "../cv/proposal";
 
 export type ChatMessage = UIMessage<
-  /** `about`: the first text part names the block the person asked about. */
-  { quick?: boolean; about?: boolean },
+  /**
+   * `about`: the first text part names the block the person asked about.
+   * `replaces`: the open proposal this message asks to write another way.
+   */
+  { quick?: boolean; about?: boolean; replaces?: string },
   Record<string, never>,
   { proposeChanges: { input: Proposal; output: ProposalOutcome } }
 >;
@@ -51,20 +54,38 @@ export function visibleParts(message: ChatMessage, streaming = false): ChatPart[
   return [...parts.slice(0, settled + 1), ...parts.slice(from)];
 }
 
-/** Closes a proposal that a newer one replaced. */
-export function rejectCall(messages: ChatMessage[], toolCallId: string): ChatMessage[] {
+/** Writes a decision on an open proposal, wherever it is in the talk. */
+export function settle(messages: ChatMessage[], toolCallId: string, decision: ProposalOutcome["decision"]): ChatMessage[] {
   return messages.map((message) =>
     message.parts.some((part) => isPending(part) && part.toolCallId === toolCallId)
       ? {
           ...message,
           parts: message.parts.map((part): ChatPart =>
             isPending(part) && part.toolCallId === toolCallId
-              ? { type: part.type, toolCallId, state: "output-available", input: part.input, output: { decision: "rejected" } }
+              ? { type: part.type, toolCallId, state: "output-available", input: part.input, output: { decision } }
               : part,
           ),
         }
       : message,
   );
+}
+
+/**
+ * Closes the proposals that a newer one replaced. "Try another" only names the one it wants to replace: if the
+ * answer is a question, or fails, that one is still open.
+ */
+export function closeReplaced(messages: ChatMessage[]): ChatMessage[] {
+  return messages.reduce((talk, message, i) => {
+    const old = message.metadata?.replaces;
+    const answered = old && messages.slice(i + 1).some((later) => later.role === "assistant" && later.parts.some(isPending));
+    const open = answered && pendingProposals(talk).some((part) => part.toolCallId === old);
+    return open ? settle(talk, old, "rejected") : talk;
+  }, messages);
+}
+
+/** The newest open proposal that the talk has already left behind. */
+export function leftOpen(messages: ChatMessage[]): string | null {
+  return pendingProposals(messages.slice(-1)).length > 0 ? null : (pendingProposals(messages).at(-1)?.toolCallId ?? null);
 }
 
 /** Every proposal in the answer was turned down by the server and nothing was said about it. */

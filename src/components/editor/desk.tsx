@@ -5,6 +5,7 @@ import type { Doc } from "@/lib/state/doc";
 import { touchedBlocks } from "@/lib/state/preview";
 import { store } from "@/lib/state/store";
 import { findUnsupported } from "@/lib/verify";
+import { Axolotl } from "../brand/axolotl";
 import { useDoc, useUi } from "../hooks";
 import { Chat, type ChatHandle } from "./chat";
 import { Progress } from "./progress";
@@ -26,6 +27,10 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
   const [talkingAbout, setTalkingAbout] = useState<string | null>(null);
   const [cheering, setCheering] = useState(false);
   const pane = useRef<HTMLDivElement>(null);
+  /** Blocks accepted while a phone was showing the chat: the page opens there. */
+  const unseen = useRef<string[]>([]);
+  /** When the last file was downloaded, while the notice about it is up. */
+  const [downloaded, setDownloaded] = useState<number | null>(null);
 
   const flags = useMemo<Flag[]>(() => findUnsupported(doc.cv, doc.sources), [doc.cv, doc.sources]);
   const proposed = useMemo(
@@ -46,7 +51,13 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
     return () => clearTimeout(timer);
   }, [removed]);
 
-  // One the axolotl on the page, wherever the talk is.
+  useEffect(() => {
+    if (!downloaded) return;
+    const timer = setTimeout(() => setDownloaded(null), 5000);
+    return () => clearTimeout(timer);
+  }, [downloaded]);
+
+  // One axolotl on the page, wherever the talk is.
   const helper = useMemo(() => {
     if (cheering && state.changed[0]) return { block: state.changed[0], pose: "cheer" as const };
     if (talkingAbout) return { block: talkingAbout, pose: "think" as const };
@@ -59,8 +70,14 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
     requestAnimationFrame(() => {
       const target = pane.current?.querySelector(selector);
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      target?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+      // Something taller than the pane is read from its start.
+      const tall = target && pane.current && target.clientHeight > pane.current.clientHeight;
+      target?.scrollIntoView({ block: tall ? "start" : "center", behavior: calm ? "auto" : "smooth" });
     });
+  }
+
+  function revealBlocks(blocks: string[]) {
+    if (blocks[0]) reveal(blocks.map((block) => `[data-block="${CSS.escape(block)}"]`).join(","));
   }
 
   function showFlags() {
@@ -78,15 +95,17 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
           doc={doc}
           t={t}
           locked={translating}
-          onSee={(blocks) => {
-            if (blocks[0]) reveal(blocks.map((block) => `[data-block="${CSS.escape(block)}"]`).join(","));
-          }}
+          onSee={revealBlocks}
           onOpenSheet={() => setTab("cv")}
           about={about}
           onAbout={setAbout}
           onTalkingAbout={setTalkingAbout}
           cheering={cheering}
-          onAccepted={() => setCheering(true)}
+          onAccepted={(blocks) => {
+            setCheering(true);
+            unseen.current = blocks;
+            revealBlocks(blocks);
+          }}
         />
         <div className="mat" ref={pane} id="cv" tabIndex={-1}>
           <Toolbar
@@ -97,6 +116,7 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
             translating={translating}
             setTranslating={setTranslating}
             showFlags={showFlags}
+            onDownloaded={() => setDownloaded(Date.now())}
             panel={panel}
             setPanel={(next) => {
               // On a phone its notices and questions are on the CV tab.
@@ -136,6 +156,11 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
             <span aria-hidden="true">·</span>
             <button type="button" className="link" disabled={translating} onClick={store.undo}>{t.sheet.undo}</button>
           </p>
+        ) : downloaded ? (
+          <p className="toast" key={downloaded}>
+            <Axolotl size={40} pose="cheer" />
+            {t.sheet.downloaded}
+          </p>
         ) : null}
       </div>
       <TabBar
@@ -146,6 +171,9 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
         onTab={(name) => {
           setPanel(null);
           setTab(name);
+          if (name !== "cv") return;
+          revealBlocks(unseen.current);
+          unseen.current = [];
         }}
         onStyles={() => {
           setTab("cv");

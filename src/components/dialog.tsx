@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 
 type Action = { label: string; onClick: () => void; tone?: "main" | "danger" };
 
-/** Native modal: it traps focus, closes with Escape and gives focus back. */
+/** Native modal: it traps focus and closes with Escape. */
 export function Dialog({ title, children, actions, onClose }: {
   title: string;
   children: ReactNode;
@@ -16,8 +16,13 @@ export function Dialog({ title, children, actions, onClose }: {
 
   useEffect(() => {
     const dialog = ref.current;
+    const opener = document.activeElement;
     if (dialog && !dialog.open) dialog.showModal();
-    return () => dialog?.close();
+    return () => {
+      dialog?.close();
+      // By now the dialog is out of the page, so the browser no longer gives focus back by itself.
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
   }, []);
 
   return (

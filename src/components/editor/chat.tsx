@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
+import { useImperativeHandle, type Ref } from "react";
 import type { Dictionary } from "@/i18n";
-import { isLimit, isPending, isProposal, messageText, SAMPLE_CALL } from "@/lib/state/chat";
+import { isLimit, isPending, isProposal, leftOpen, messageText, SAMPLE_CALL } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
 import { Axolotl } from "../brand/axolotl";
 import { Icon } from "../icons";
@@ -10,6 +10,7 @@ import { Message } from "./chat-message";
 import { Composer } from "./composer";
 import { OmittedLines } from "./omitted-lines";
 import { useCvChat, type About } from "./use-cv-chat";
+import { useLogScroll } from "./use-log-scroll";
 
 /** What the page can ask the chat to do. */
 export type ChatHandle = { polish: (about: About) => void };
@@ -30,7 +31,8 @@ type Props = {
   /** A message about a block was sent; null once the axolotl finished answering. */
   onTalkingAbout: (block: string | null) => void;
   cheering: boolean;
-  onAccepted: () => void;
+  /** With the blocks that changed. */
+  onAccepted: (blocks: string[]) => void;
 };
 
 const quick = ["promoted", "newJob", "certificate", "polish", "next"] as const;
@@ -38,7 +40,7 @@ const quickAbout = ["improve", "missing", "question"] as const;
 
 /** Mounted with the doc id as key: another CV is another talk. */
 export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, onTalkingAbout, cheering, onAccepted }: Props) {
-  const chat = useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onSee, onAccepted });
+  const chat = useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAccepted });
   const { messages, status, busy, failure, send, retry, stop } = chat;
 
   useImperativeHandle(ref, () => ({
@@ -49,16 +51,12 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
     },
   }));
 
-  const log = useRef<HTMLDivElement>(null);
-  const following = useRef(true);
-  useEffect(() => {
-    if (following.current) log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [messages, status, failure]);
-
   const last = messages.at(-1);
+  const { log, onScroll } = useLogScroll([messages, status, failure], last?.parts.find(isPending)?.toolCallId);
   const sampleDone =
     last?.role === "assistant" &&
     last.parts.some((part) => isProposal(part) && part.toolCallId.startsWith(SAMPLE_CALL) && part.state === "output-available");
+  const waiting = busy ? null : leftOpen(messages);
   const hello = doc.origin === "file" ? t.chat.helloFile : doc.origin === "scratch" ? t.chat.helloScratch : null;
 
   // Whole answers only: a reader that hears every token hears nothing.
@@ -76,9 +74,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
         tabIndex={0}
         role="region"
         aria-label={t.chat.label}
-        onScroll={({ currentTarget: el }) => {
-          following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
-        }}
+        onScroll={onScroll}
       >
         {hello ? (
           <div className="says">
@@ -105,6 +101,15 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
             onSee={onSee}
           />
         ))}
+
+        {waiting ? (
+          <p className="still-open">
+            {t.chat.stillOpen}{" "}
+            <button type="button" className="link" onClick={() => log.current?.querySelector(`[data-proposal="${CSS.escape(waiting)}"]`)?.scrollIntoView({ block: "start" })}>
+              {t.chat.stillOpenSee}
+            </button>
+          </p>
+        ) : null}
 
         {status === "submitted" ? (
           <div className="says">

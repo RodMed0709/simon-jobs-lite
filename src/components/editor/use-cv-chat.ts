@@ -3,7 +3,7 @@ import { DefaultChatTransport } from "ai";
 import { useEffect, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import { applyOperations } from "@/lib/cv/operations";
-import { failureOf, outgoing, rejectCall, rewind, shouldContinue, type ChatMessage, type ProposalPart } from "@/lib/state/chat";
+import { closeReplaced, failureOf, isProposal, outgoing, rewind, settle, shouldContinue, type ChatMessage, type ProposalPart } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
 import { store } from "@/lib/state/store";
 import { uiLang } from "@/lib/state/ui-lang";
@@ -18,12 +18,11 @@ type Options = {
   about: About | null;
   onAbout: (about: About | null) => void;
   onTalkingAbout: (block: string | null) => void;
-  onSee: (blocks: string[]) => void;
-  onAccepted: () => void;
+  onAccepted: (blocks: string[]) => void;
 };
 
 /** The talk with the model: sending, retrying and deciding on proposals. Accepting is the only way one reaches the CV. */
-export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onSee, onAccepted }: Options) {
+export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAccepted }: Options) {
   const [transport] = useState(
     () =>
       new DefaultChatTransport<ChatMessage>({
@@ -55,19 +54,25 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onSe
     if (status !== "streaming") store.setMessages(doc.id, messages);
   }, [doc.id, messages, status]);
 
+  useEffect(() => {
+    if (busy) return;
+    const settled = closeReplaced(messages);
+    if (settled !== messages) setMessages(settled);
+  }, [busy, messages, setMessages]);
+
   useEffect(() => () => void stop(), [stop]);
 
   useEffect(() => {
     if (!busy) onTalkingAbout(null);
   }, [busy, onTalkingAbout]);
 
-  function send(text: string, isQuick = false, target = about) {
+  function send(text: string, isQuick = false, target = about, replaces?: string) {
     if (busy || locked) return;
     setCut(false);
     if (!isQuick) store.say(text);
     // The name of the block travels as its own part: only what the person typed counts as said.
     const parts = [...(target ? [t.chat.about(target.name)] : []), text].map((value) => ({ type: "text" as const, text: value }));
-    void sendMessage({ role: "user", parts, metadata: { quick: isQuick, about: target !== null } });
+    void sendMessage({ role: "user", parts, metadata: { quick: isQuick, about: target !== null, replaces } });
     store.clearChanged();
     onTalkingAbout(target?.block ?? null);
     onAbout(null);
@@ -87,18 +92,20 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onSe
         setStale((ids) => [...ids, part.toolCallId]);
         return;
       }
-      onAccepted();
-      onSee(store.get().changed);
+      onAccepted(store.get().changed);
     }
     setCut(false);
+    // The library only answers calls of the last message. An older one is closed without giving the turn back.
+    if (!messages.at(-1)?.parts.some((other) => isProposal(other) && other.toolCallId === part.toolCallId)) {
+      setMessages(settle(messages, part.toolCallId, decision));
+      return;
+    }
     void addToolOutput({ tool: "proposeChanges", toolCallId: part.toolCallId, output: { decision } });
   }
 
-  /** Same proposal, another way: the open one is closed and the axolotl writes a new one. */
+  /** Same proposal, another way. The open one stays until a new one replaces it. */
   function redo(part: ProposalPart, text: string) {
-    if (busy || locked) return;
-    setMessages(rejectCall(messages, part.toolCallId));
-    send(text, true, null);
+    send(text, true, null, part.toolCallId);
   }
 
   return { messages, status, busy, failure, stale, send, retry, decide, redo, stop };
