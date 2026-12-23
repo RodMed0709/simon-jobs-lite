@@ -1,7 +1,7 @@
 import { ConditionalCheckFailedException, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkLimit, DAILY_BUDGET_USD, GLOBAL_LIMITS, IP_BUDGET_USD, IP_LIMITS } from "./index";
-import { highestCost, usd } from "./cost";
+import { costOf, highestCost, usd } from "./cost";
 import { ipBucket, parseViewerAddress } from "./ip";
 import { DynamoLimitStore, MemoryLimitStore, type LimitStore } from "./store";
 
@@ -164,12 +164,18 @@ describe("daily budget", () => {
     }
   });
   it("stops one address before it uses up everyone's", async () => {
-    vi.stubEnv("IP_BUDGET_USD", "0.10");
+    vi.stubEnv("IP_BUDGET_USD", ((2.5 * highestCost("chat", body)) / 1e6).toFixed(2));
     const store = new MemoryLimitStore(() => NOW.getTime());
     const results = [];
     for (let i = 0; i < 5; i++) results.push(await checkLimit(address(1), "chat", body, { store, now: NOW }));
     expect(results.at(-1)).toMatchObject({ ok: false, error: "limit_ip" });
     expect(await checkLimit(address(2), "chat", body, { store, now: NOW })).toMatchObject({ ok: true });
+  });
+  it("counts what came from the cache at its own price", () => {
+    const usage = { inputTokens: 10_000, outputTokens: 0 };
+    expect(costOf([usage])).toBe(11_000);
+    expect(costOf([{ ...usage, inputTokenDetails: { cacheReadTokens: 9_000 } }])).toBe(1_100 + 990);
+    expect(costOf([{ ...usage, inputTokenDetails: { cacheWriteTokens: 9_000 } }])).toBe(1_100 + 12_375);
   });
   it.each(["ten", "-1", "1e9"])("refuses to run with a budget of %s", async (value) => {
     vi.stubEnv("DAILY_BUDGET_USD", value);

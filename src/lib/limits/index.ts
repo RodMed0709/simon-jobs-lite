@@ -2,13 +2,13 @@ import { createHmac, randomBytes } from "node:crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import type { ApiError } from "../cv/contracts";
 import { ipBucket, ipNetwork, parseViewerAddress, VIEWER_ADDRESS_HEADER } from "./ip";
-import { costOf, highestCost, usd } from "./cost";
+import { costOf, highestCost, usd, type Usage } from "./cost";
 import { DynamoLimitStore, MemoryLimitStore, type LimitStore } from "./store";
 
 export type LimitKind = "chat" | "import" | "translate";
 export type LimitResult =
   /** Call `settle` with what the model really used, to give back the rest of the money set aside. */
-  | { ok: true; settle: (usage: { inputTokens?: number; outputTokens?: number }[]) => Promise<void> }
+  | { ok: true; settle: (usage: Usage[]) => Promise<void> }
   | { ok: false; error: Extract<ApiError, "limit_ip" | "limit_global" | "model_error">; status: 429 | 503 };
 
 export const IP_LIMITS: Record<LimitKind, number> = { chat: 400, import: 30, translate: 30 };

@@ -4,7 +4,7 @@ import { applyOperations, OperationError } from "../cv/operations";
 import type { Operation } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
 import { allSections, findSection, isEmptySection, sectionTitle } from "../cv/sections";
-import { rewrittenMove } from "./structure-repair";
+import { buriedLast, rewrittenMove } from "./structure-repair";
 import { inflatedBullet, lostBullet } from "./wording";
 
 const options = (cv: Cv) => allSections(cv).map((ref) => `${ref} ("${sectionTitle(cv, ref)}")`).join(", ");
@@ -48,7 +48,8 @@ export function structureGap(operations: Operation[], original: Cv, said: string
     if (claim) return claim;
     cv = next;
   }
-  return null;
+  const buried = buriedLast(operations, original);
+  return buried && `"${buried}" was going last and now something is under it. Finish with a moveSection that puts it last.`;
 }
 
 /** The same care with verbs and lines that jobs have. */

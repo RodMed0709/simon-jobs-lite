@@ -76,18 +76,23 @@ function withoutEcho(operations: Operation[], original: Cv): Operation[] {
   });
 }
 
-/** "This one goes last" stays true when a later step of the same proposal puts something under it. */
-function keepLast(operations: Operation[], cv: Cv): Operation[] {
+/** The section a proposal puts last, when a later step of the same proposal puts something under it. */
+export function buriedLast(operations: Operation[], cv: Cv): string | null {
   const last = operations.flatMap((op) => (op.op === "addSection" && op.position === "last" ? [op.title] : op.op === "moveSection" && op.position === "last" ? [op.section] : []));
-  if (last.length !== 1) return operations;
+  if (last.length !== 1) return null;
   try {
     const after = applyOperations(cv, operations);
     const place = after.sectionOrder.indexOf(findSection(after, last[0]) ?? "summary");
     const isUnder = place !== -1 && place < after.sectionOrder.length - 1;
-    return isUnder ? [...operations, { op: "moveSection", section: last[0], position: "last" }] : operations;
+    return isUnder ? last[0] : null;
   } catch {
-    return operations;
+    return null;
   }
+}
+
+function keepLast(operations: Operation[], cv: Cv): Operation[] {
+  const section = buriedLast(operations, cv);
+  return section ? [...operations, { op: "moveSection", section, position: "last" }] : operations;
 }
 
 export const mendStructure = (operations: Operation[], cv: Cv): Operation[] => withoutEcho(keepLast(asMoves(operations, cv), cv), cv);

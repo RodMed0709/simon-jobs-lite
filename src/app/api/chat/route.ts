@@ -33,7 +33,12 @@ export async function POST(request: Request) {
 
     const result = streamText({
       model,
-      instructions: chatInstructions(input.lang, input.cv.lang),
+      // The same for everyone who shares a language, so Bedrock keeps it, tools included, for five minutes.
+      instructions: {
+        role: "system",
+        content: chatInstructions(input.lang, input.cv.lang),
+        providerOptions: { bedrock: { cachePoint: { type: "default" } } },
+      },
       messages,
       tools,
       toolChoice: toolFor(input.messages),

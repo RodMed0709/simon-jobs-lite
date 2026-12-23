@@ -96,7 +96,14 @@ export function logModelError(route: string, error: unknown): void {
 
 export function logUsage(route: string, usage: LanguageModelUsage): void {
   console.info(
-    JSON.stringify({ event: "usage", route, input: usage.inputTokens, output: usage.outputTokens }),
+    JSON.stringify({
+      event: "usage",
+      route,
+      input: usage.inputTokens,
+      cached: usage.inputTokenDetails?.cacheReadTokens,
+      stored: usage.inputTokenDetails?.cacheWriteTokens,
+      output: usage.outputTokens,
+    }),
   );
 }
 

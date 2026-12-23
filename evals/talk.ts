@@ -17,15 +17,15 @@ const info = console.info;
 console.info = (...args: unknown[]) => {
   const line = String(args[0]);
   if (!line.startsWith('{"event":"usage"')) return info(...args);
-  const { input, output } = JSON.parse(line);
-  spent.usd += costOf([{ inputTokens: input, outputTokens: output }]) / 1e6;
+  const { input, output, cached, stored } = JSON.parse(line);
+  spent.usd += costOf([{ inputTokens: input, outputTokens: output, inputTokenDetails: { cacheReadTokens: cached, cacheWriteTokens: stored } }]) / 1e6;
   spent.calls++;
   spent.input = Math.max(spent.input, input);
   spent.output = Math.max(spent.output, output);
 };
 
 /** A new AWS account may only send 50 requests a minute, and a refused one would look like a wrong answer. */
-const MS_BETWEEN_TURNS = 2200;
+const MS_BETWEEN_TURNS = 1800;
 let nextTurn = 0;
 async function myTurn(): Promise<void> {
   const start = Math.max(Date.now(), nextTurn);
@@ -52,13 +52,24 @@ export class Talk {
     do {
       const last = this.messages.at(-1)!;
       const continued = last.role === "assistant" ? structuredClone(last) : undefined;
-      const stream = await this.transport.sendMessages({ trigger: "submit-message", chatId: "eval", messageId: undefined, messages: this.messages, abortSignal: undefined });
-      let message = continued;
-      for await (const next of readUIMessageStream<ChatMessage>({ message: continued, stream })) message = next;
-      if (!message) throw new Error("No answer");
+      const message = await this.request(continued);
       this.messages = [...(continued ? this.messages.slice(0, -1) : this.messages), message];
     } while (shouldContinue({ messages: this.messages }));
     return this.messages.at(-1)!;
+  }
+
+  /** Tries again when Bedrock is busy, which says nothing about the answers. */
+  private async request(continued: ChatMessage | undefined): Promise<ChatMessage> {
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      await myTurn();
+      const stream = await this.transport.sendMessages({ trigger: "submit-message", chatId: "eval", messageId: undefined, messages: this.messages, abortSignal: undefined });
+      let message = structuredClone(continued);
+      let failed = false;
+      for await (const next of readUIMessageStream<ChatMessage>({ message, stream, onError: () => (failed = true) })) message = next;
+      if (message && !failed) return message;
+      nextTurn = Math.max(nextTurn, Date.now() + 15_000);
+    }
+    throw new Error("No answer");
   }
 
   say(text: string, extra: ChatPart[] = []) {
