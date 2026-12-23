@@ -281,6 +281,10 @@ export const en: Dictionary = {
     bring: "Hidden sections:",
   },
 
+  outline: {
+    label: "The sections of your resume",
+    person: "Contact",
+  },
   progress: {
     count: (done, total) => `${done} of ${total} parts filled in`,
     missing: "Missing:",

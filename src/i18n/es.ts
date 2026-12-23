@@ -280,6 +280,10 @@ export const es = {
     bring: "Secciones ocultas:",
   },
 
+  outline: {
+    label: "Las secciones de tu currículum",
+    person: "Contacto",
+  },
   progress: {
     count: (done: number, total: number) => `${done} de ${total} partes con contenido`,
     missing: "Falta:",

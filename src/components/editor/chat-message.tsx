@@ -18,7 +18,7 @@ type Props = {
   disabled: boolean;
   cheering: boolean;
   onOpenSheet: () => void;
-  onSee: (blocks: string[]) => void;
+  onSee: (blocks: string[], text?: string) => void;
   actions: CardActions;
 };
 

@@ -26,7 +26,7 @@ type Props = {
   /** The CV is being translated: nothing may change it meanwhile. */
   locked: boolean;
   /** Brings blocks of the page into view. */
-  onSee: (blocks: string[]) => void;
+  onSee: (blocks: string[], text?: string) => void;
   /** On a phone the page is behind a tab. */
   onOpenSheet: () => void;
   /** The block the next message is about. */
