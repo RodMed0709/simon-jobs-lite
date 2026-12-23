@@ -185,3 +185,39 @@ describe("facts without backing", () => {
     expect(store.get().doc?.undone).toEqual([]);
   });
 });
+
+describe("dragging and marks", () => {
+  const two = (): Cv => {
+    const cv = cvWithJob();
+    return { ...cv, experience: [...cv.experience, { ...cv.experience[0], id: "j2", bullets: ["Uno.", "Dos."] }] };
+  };
+  const lines = (cv: Cv) => cv.experience.map((job) => job.bullets);
+
+  it("drops a line in its own job and in another, each as one step to undo", () => {
+    const { store, doc } = opened(two());
+    expect(store.dropLine("experience.j2.bullets", 0, "experience.j2.bullets", 1)).toBe(false);
+    expect(store.dropLine("experience.j2.bullets", 0, "experience.j2.bullets", 2)).toBe(true);
+    expect(lines(doc().cv)[1]).toEqual(["Dos.", "Uno."]);
+    expect(store.dropLine("experience.j1.bullets", 1, "experience.j2.bullets", 1)).toBe(true);
+    expect(lines(doc().cv)).toEqual([["Subí ventas 40% en caja."], ["Dos.", "Abrí la tienda.", "Uno."]]);
+    store.undo();
+    store.undo();
+    expect(lines(doc().cv)).toEqual(lines(two()));
+  });
+  it("drops an item in its section and in another", () => {
+    const { store, doc } = opened(two());
+    expect(store.dropItem("j2", "experience", 0)).toBe(true);
+    expect(doc().cv.experience.map((job) => job.id)).toEqual(["j2", "j1"]);
+    const { section } = store.addSection("Proyectos")!;
+    expect(store.dropItem("j1", section as `custom.${string}`, 0)).toBe(true);
+    expect(doc().cv.custom[0].entries[0].id).toBe("j1");
+    expect(store.dropItem("nobody", "experience", 0)).toBe(false);
+  });
+  it("marks nothing after a translation, nor after taking it back", () => {
+    const { store, doc } = opened();
+    store.applyTranslation({ ...doc().cv, lang: "en", summary: "Hello" });
+    expect([store.get().changed, store.get().before]).toEqual([[], null]);
+    store.undo();
+    expect([store.get().changed, store.get().before]).toEqual([[], null]);
+  });
+});
