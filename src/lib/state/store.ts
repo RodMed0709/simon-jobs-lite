@@ -42,6 +42,8 @@ const loading: State = {
 export function createStore(storage: () => Storage | null) {
   let state = loading;
   let loaded = false;
+  /** Which accepted proposal left the CV like this, so Undo and Redo can tell the talk. */
+  const madeBy = new WeakMap<Cv, string>();
   const listeners = new Set<() => void>();
 
   const read = (key: string) => {
@@ -88,6 +90,8 @@ export function createStore(storage: () => Storage | null) {
   function setCv(cv: Cv, options: { said?: string; quiet?: boolean; highlight?: boolean; removed?: boolean } = {}): boolean {
     const { doc, past } = get();
     if (!doc || cv === doc.cv || !cvSchema.safeParse(cv).success) return false;
+    const maker = options.quiet && madeBy.get(doc.cv);
+    if (maker) madeBy.set(cv, maker);
     const sources = options.said ? { ...doc.sources, said: [...doc.sources.said, options.said] } : doc.sources;
     update({
       doc: { ...doc, cv, sources },
@@ -102,8 +106,10 @@ export function createStore(storage: () => Storage | null) {
     const { doc, past, future } = get();
     const target = from === "past" ? past.at(-1) : future[0];
     if (!doc || !target) return;
+    const id = madeBy.get(from === "past" ? doc.cv : target);
+    const others = doc.undone.filter((other) => other !== id);
     update({
-      doc: { ...doc, cv: target },
+      doc: { ...doc, cv: target, undone: id && from === "past" ? [...others, id] : others },
       changed: changedBlocks(doc.cv, target),
       removed: null,
       past: from === "past" ? past.slice(0, -1) : [...past, doc.cv],
@@ -202,10 +208,11 @@ export function createStore(storage: () => Storage | null) {
       setCv(removeIndex(doc.cv, path), { quiet: blank, removed: !blank || get().removed !== null });
     },
     /** `change` is applyOperations bound to the proposal; it throws when it no longer fits. */
-    accept(change: (cv: Cv) => Cv) {
+    accept(change: (cv: Cv) => Cv, proposalId?: string) {
       const { doc } = get();
       if (!doc) return;
       const next = change(doc.cv);
+      if (proposalId) madeBy.set(next, proposalId);
       if (!setCv(next, { highlight: true }) && JSON.stringify(next) !== JSON.stringify(doc.cv)) {
         throw new Error("The result is not a valid CV");
       }

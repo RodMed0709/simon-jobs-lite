@@ -4,6 +4,7 @@ import { generateText, Output, type LanguageModel, type LanguageModelUsage } fro
 import { z } from "zod";
 import { cvSchema, langSchema, type Cv, type Lang } from "../cv/schema";
 import { dataJson, MODEL_TIMEOUT_MS, RequestError } from "./http";
+import { isCurrent } from "../cv/place";
 import { translateInstructions } from "./prompts";
 import { inflatesTranslation } from "./wording";
 
@@ -21,7 +22,7 @@ export function parseTranslateRequest(body: unknown): { cv: Cv; to: Lang } {
   return parsed.data;
 }
 
-type Field = { text: string; max: number; set: (value: string) => void };
+type Field = { now?: true; text: string; max: number; set: (value: string) => void };
 
 /**
  * The only texts the model sees. Ids, names, companies, schools, certifications, places and contact
@@ -29,19 +30,19 @@ type Field = { text: string; max: number; set: (value: string) => void };
  */
 function translatableFields(cv: Cv): Field[] {
   const fields: Field[] = [];
-  const add = <K extends string>(target: Record<K, string>, key: K, max: number) => {
+  const add = <K extends string>(target: Record<K, string>, key: K, max: number, now?: true) => {
     if (/\p{L}/u.test(target[key])) {
-      fields.push({ text: target[key], max, set: (value) => void (target[key] = value) });
+      fields.push({ now, text: target[key], max, set: (value) => void (target[key] = value) });
     }
   };
-  const addList = (list: string[], max: number) =>
-    list.forEach((_, i) => add(list as unknown as Record<string, string>, String(i), max));
+  const addList = (list: string[], max: number, now?: true) =>
+    list.forEach((_, i) => add(list as unknown as Record<string, string>, String(i), max, now));
 
   add(cv.person, "headline", 160);
   add(cv, "summary", 1500);
   for (const job of cv.experience) {
     add(job, "role", 160);
-    addList(job.bullets, 600);
+    addList(job.bullets, 600, isCurrent(job) || undefined);
   }
   for (const item of cv.education) {
     add(item, "degree", 200);
@@ -112,7 +113,7 @@ export function keepsFacts(source: string, translated: string, max: number, name
   );
 }
 
-function chunk(items: { k: number; t: string; n?: string }[]) {
+function chunk(items: { k: number; t: string; n?: string; now?: true }[]) {
   const chunks: (typeof items)[] = [];
   let size = Infinity;
   for (const item of items) {
@@ -151,7 +152,7 @@ export async function translateCv(
   const notes = new Map<number, string>();
 
   const translatePending = async () => {
-    const items = [...pending].map((k) => ({ k, t: fields[k].text, n: notes.get(k) }));
+    const items = [...pending].map((k) => ({ k, t: fields[k].text, n: notes.get(k), now: fields[k].now }));
     await Promise.all(
       chunk(items).map(async (part) => {
         const result = await generateText({

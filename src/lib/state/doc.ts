@@ -19,6 +19,8 @@ export type Doc = {
   style: CvStyle;
   accent: CvAccent;
   messages: ChatMessage[];
+  /** Ids of accepted proposals that Undo took back. */
+  undone: string[];
   /** Lines of the file that are not in the CV, until the person has seen them. */
   omitted: string[];
 };
@@ -43,6 +45,7 @@ const docShape = z.object({
   style: z.enum(cvStyles).catch("classic"),
   accent: z.enum(cvAccents).catch(cvAccents[0]),
   messages: z.array(messageShape).catch([]),
+  undone: z.array(z.string()).catch([]),
   omitted: z.array(z.string()).catch([]),
 });
 
@@ -70,6 +73,7 @@ export function newDoc(init: { origin: Origin; cv: Cv; file?: string } & Partial
     style: init.style ?? "modern",
     accent: DEFAULT_ACCENT,
     messages: init.messages ?? [],
+    undone: [],
     omitted: init.file ? omittedLines(init.file, init.cv) : [],
   };
 }

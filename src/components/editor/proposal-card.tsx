@@ -15,6 +15,7 @@ type Props = {
   t: Dictionary;
   disabled: boolean;
   stale: boolean;
+  undone: boolean;
   onAccept: () => void;
   onReject: () => void;
   onSee: () => void;
@@ -22,7 +23,7 @@ type Props = {
   onShorter: () => void;
 };
 
-export function ProposalCard({ part, cv, sources, t, disabled, stale, onAccept, onReject, onSee, onAnother, onShorter }: Props) {
+export function ProposalCard({ part, cv, sources, t, disabled, stale, undone, onAccept, onReject, onSee, onAnother, onShorter }: Props) {
   const parsed = proposalSchema.safeParse(part.input);
 
   if (part.state === "input-streaming") return <p className="slip slip-draft">{t.chat.preparing}…</p>;
@@ -32,12 +33,12 @@ export function ProposalCard({ part, cv, sources, t, disabled, stale, onAccept, 
   const { reason, operations } = parsed.data;
 
   if (part.state === "output-available") {
-    const accepted = part.output.decision === "accepted";
+    const accepted = part.output.decision === "accepted" && !undone;
     return (
       <div className={`slip slip-done ${accepted ? "" : "is-rejected"}`}>
         <p className="slip-verdict">
           <Icon name={accepted ? "check" : "cross"} size={16} />
-          {accepted ? t.proposal.accepted : t.proposal.rejected}
+          {accepted ? t.proposal.accepted : undone ? t.proposal.undone : t.proposal.rejected}
         </p>
         <p>{reason}</p>
         {accepted ? <button type="button" className="link slip-see" onClick={onSee}>{t.proposal.see}</button> : null}

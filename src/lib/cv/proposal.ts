@@ -43,4 +43,5 @@ export const proposalSchema = z.object({
 export type Proposal = z.infer<typeof proposalSchema>;
 
 /** Output the browser sends back for a proposal. */
-export type ProposalOutcome = { decision: "accepted" | "rejected" };
+/** "undone": accepted and later taken back with Undo. The page works it out when it sends the talk. */
+export type ProposalOutcome = { decision: "accepted" | "rejected" | "undone" };

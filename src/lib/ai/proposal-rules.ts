@@ -4,7 +4,8 @@ import type { Operation, Proposal } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
 import { strings } from "../text";
 import { copiedDuty, jobLeftOpen, overwritesJob } from "./promotion";
-import { inflatedBullet, inflatedVerb, inventedTask, lostHelp } from "./wording";
+import { inventedLevel } from "./language-level";
+import { inflatedBullet, lostBullet, inflatedVerb, inventedTask, lostHelp } from "./wording";
 
 const PLACEHOLDER = /\[[^\]]*\]|_{2,}|\bX{1,3}\s?%/;
 
@@ -91,12 +92,18 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
             ? inflatedBullet(before, operation.patch.bullets ?? [], said)
             : null;
     if (verb) return `"${verb}" claims more responsibility than the person told you. Keep the original verb, or ask what they really did.`;
+    if (operation.op === "addLanguage" || operation.op === "updateLanguage") {
+      const level = operation.op === "addLanguage" ? operation.item.level : operation.patch.level;
+      if (level && inventedLevel(level, said)) return `Nobody gave the level "${level}". Send the language with an empty level, and ask for it in a later message.`;
+    }
     if (content && "bullets" in content && content.bullets?.some((bullet) => !bullet.trim())) {
       return "The proposal has an empty bullet. Ask the person for what is missing.";
     }
     if (operation.op === "updateExperience" && operation.patch.bullets) {
+      const dropped = lostBullet(before, operation.patch.bullets, said);
+      if (dropped) return `This would erase "${dropped}" and nobody asked for that. Send the complete list: every bullet the job has now, plus the change.`;
       const lost = lostHelp(before, operation.patch.bullets, said);
-      if (lost) return `The bullet "${lost}" says the person only helped. Keep that in the same bullet. Send the corrected proposal with no text before it: the person does not see this check.`;
+      if (lost) return `The bullet "${lost}" says the person only helped. Copy that bullet exactly as it is and improve the others. Never mention this to the person or ask whether they did more than help. Send the corrected proposal with no text before it: the person does not see this check.`;
       const task = inventedTask(before, operation.patch.bullets, said);
       if (task) return `Nobody said "${task}". Take it out. If the person did tell you, give it a bullet of its own.`;
     }

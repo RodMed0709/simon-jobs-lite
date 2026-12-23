@@ -34,7 +34,7 @@ const messageSchema = z.discriminatedUnion("role", [
 type ChatMessage = z.infer<typeof messageSchema>;
 
 const bodySchema = z.object({ messages: z.array(z.unknown()).min(1), cv: z.unknown(), lang: langSchema });
-const outcomeSchema = z.object({ decision: z.enum(["accepted", "rejected"]) });
+const outcomeSchema = z.object({ decision: z.enum(["accepted", "rejected", "undone"]) });
 
 export type ChatInput = { messages: UIMessage[]; cv: Cv; lang: Lang };
 
@@ -42,7 +42,7 @@ export type ChatInput = { messages: UIMessage[]; cv: Cv; lang: Lang };
 function cleanProposal(part: z.infer<typeof proposalPart>) {
   const input = proposalSchema.safeParse(part.input);
   if (!input.success || part.state === "input-streaming" || part.state === "output-error") return null;
-  let output: { decision: "accepted" | "rejected" | "pending" } = { decision: "pending" };
+  let output: { decision: "accepted" | "rejected" | "undone" | "pending" } = { decision: "pending" };
   if (part.state === "output-available") {
     const outcome = outcomeSchema.safeParse(part.output);
     if (!outcome.success) throw new RequestError("bad_request");

@@ -124,3 +124,13 @@ export function inflatesTranslation(source: string, translated: string): boolean
   if (HELPED.test(plain(source)) && !HELPED.test(plain(translated))) return true;
   return inflatedVerb(translated, "") !== null && inflatedVerb(source, "") === null && !word("manej|responsab|charge|head").test(plain(source));
 }
+
+const ASKED_TO_CUT = /quit|borr|elimin|sac(?:a|ar)\b|cort|resum|junt|menos|un solo|remov|delet|drop|tak\w* out|short|merg|combin|trim|cut\b/;
+
+/** A bullet that a rewrite leaves out, when the person's last words did not ask to take anything away. */
+export function lostBullet(before: string[], after: string[], said: string): string | null {
+  if (after.length >= before.length || ASKED_TO_CUT.test(plain(said.trim().split("\n").slice(-3).join("\n")))) return null;
+  const stems = (text: string) => [...new Set((plain(text).match(/\p{L}{4,}|\d+/gu) ?? []).map((word) => word.slice(0, 5)))];
+  const kept = new Set(after.flatMap(stems));
+  return before.find((bullet) => stems(bullet).length > 0 && stems(bullet).filter((stem) => kept.has(stem)).length < stems(bullet).length / 3) ?? null;
+}

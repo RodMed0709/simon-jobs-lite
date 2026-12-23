@@ -42,6 +42,7 @@ export function Message({ message, isLast, doc, t, chat, disabled, cheering, onO
             <ProposalCard
               key={part.toolCallId}
               part={part}
+              undone={doc.undone.includes(part.toolCallId)}
               cv={doc.cv}
               sources={doc.sources}
               t={t}

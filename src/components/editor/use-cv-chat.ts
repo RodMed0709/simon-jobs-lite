@@ -29,7 +29,7 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
         api: "/api/chat",
         prepareSendMessagesRequest: ({ messages }) => ({
           // Read when sending: the CV may have changed since the last render.
-          body: { messages: outgoing(messages), cv: store.get().doc?.cv, lang: uiLang.get() },
+          body: { messages: outgoing(messages, store.get().doc?.undone), cv: store.get().doc?.cv, lang: uiLang.get() },
         }),
       }),
   );
@@ -87,7 +87,7 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
   function decide(part: ProposalPart & { state: "input-available" }, decision: "accepted" | "rejected") {
     if (decision === "accepted") {
       try {
-        store.accept((cv) => applyOperations(cv, part.input.operations));
+        store.accept((cv) => applyOperations(cv, part.input.operations), part.toolCallId);
       } catch {
         setStale((ids) => [...ids, part.toolCallId]);
         return;

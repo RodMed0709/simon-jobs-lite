@@ -171,4 +171,17 @@ describe("facts without backing", () => {
     expect(after.experience).toHaveLength(3);
     expect(findUnsupported(after, doc.sources).map((f) => f.value)).toEqual(["30%"]);
   });
+
+  it("tells the talk when an accepted proposal is undone and redone", () => {
+    const store = createStore(() => null);
+    store.open(newDoc({ origin: "file", cv: cvWithJob() }));
+    store.accept((cv) => applyOperations(cv, [{ op: "setSummary", value: "Cobro en caja" }]), "call-1");
+    store.edit("person.location", "Puebla");
+    store.undo();
+    expect(store.get().doc?.undone).toEqual([]);
+    store.undo();
+    expect(store.get().doc?.undone).toEqual(["call-1"]);
+    store.redo();
+    expect(store.get().doc?.undone).toEqual([]);
+  });
 });

@@ -136,10 +136,12 @@ const MAX_PARTS = 45;
 const MAX_CHARS = 45_000;
 
 /** What travels to the server: the end of the talk, ready for the assistant's turn. */
-export function outgoing(messages: ChatMessage[]): ChatMessage[] {
-  const clean = rewind(dropBroken(messages)).map((message) =>
-    message.parts.length > MAX_PARTS ? { ...message, parts: message.parts.slice(-MAX_PARTS) } : message,
-  );
+export function outgoing(messages: ChatMessage[], undone: string[] = []): ChatMessage[] {
+  const told = (part: ChatPart): ChatPart =>
+    isProposal(part) && part.state === "output-available" && part.output.decision === "accepted" && undone.includes(part.toolCallId)
+      ? { ...part, output: { decision: "undone" } }
+      : part;
+  const clean = rewind(dropBroken(messages)).map((message) => ({ ...message, parts: message.parts.slice(-MAX_PARTS).map(told) }));
   let size = 0;
   let start = clean.length;
   while (start > 0 && clean.length - start < MAX_MESSAGES) {

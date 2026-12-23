@@ -1,3 +1,4 @@
+import { placeByDate } from "./place";
 import { operationSchema, type Operation } from "./proposal";
 import { cvSchema, type Cv, type SectionKey } from "./schema";
 
@@ -81,11 +82,11 @@ function applyOne(cv: Cv, op: Operation, index: number, newId: (section: ItemSec
     case "setSummary":
       return { ...cv, summary: op.value };
     case "addExperience":
-      return add("experience", cv.experience, op.item, op.index ?? 0);
+      return add("experience", cv.experience, op.item, op.index || (placeByDate(cv.experience, op.item) ?? 0));
     case "updateExperience":
       return update("experience", cv.experience, op.id, op.patch);
     case "addEducation":
-      return add("education", cv.education, op.item, op.index ?? 0);
+      return add("education", cv.education, op.item, op.index || (placeByDate(cv.education, op.item) ?? 0));
     case "updateEducation":
       return update("education", cv.education, op.id, op.patch);
     case "addCertification":

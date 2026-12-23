@@ -48,7 +48,7 @@ export function chatTools({ cv, messages }: Pick<ChatInput, "cv" | "messages">) 
         if (gap) context.addIssue({ code: "custom", message: gap });
       }),
       // No execute: the browser answers.
-      outputSchema: z.object({ decision: z.enum(["accepted", "rejected", "pending"]) }),
+      outputSchema: z.object({ decision: z.enum(["accepted", "rejected", "undone", "pending"]) }),
     }),
   };
 }
