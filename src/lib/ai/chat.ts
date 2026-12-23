@@ -68,8 +68,9 @@ function reminder({ messages, lang }: ChatInput): string {
   const undone = undoneReasons(messages);
   return [
     `Answer in ${lang === "en" ? "English, unless the person writes in another language" : "Mexican Spanish, unless the person writes in another language"}.`,
+    "Languages the person says they speak are CV content, not a request to change the language of the talk.",
     "If this message gives anything that belongs on the CV and is not there yet, call proposeChanges now with only that. Do not ask for a city, dates, level or anything else first; leave those empty. The exception is a promotion, which needs its title, start date and one real task.",
-    "If it asks for better wording, call proposeChanges now: improve at least one line, and copy exactly any line that says they helped.",
+    "If it asks for better wording, call proposeChanges now: improve at least one line, and copy exactly any line that says they helped. Use a clearer verb of the same rank (\"hago\" can be \"preparo\", \"elaboro\" or \"realizo\"), never coordino, gestiono, superviso, manage or lead. Do not announce it first.",
     ...(undone.length > 0
       ? [`The person took these changes back, so leave all of their parts out, end dates included: ${dataJson(undone)}. If the message adds a task, add it to the job that is current in the CV and touch nothing else.`]
       : []),
