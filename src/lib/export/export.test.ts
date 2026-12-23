@@ -140,6 +140,7 @@ describe("fileName", () => {
   const named = (name: string) => ({ ...shortCv, person: { ...shortCv.person, name } });
   it("is safe on any system", () => {
     expect(fileName(shortCv, "pdf")).toBe("CV-Inigo-Pena-Aguero.pdf");
+    expect(fileName({ ...shortCv, lang: "en" }, "pdf")).toBe("Resume-Inigo-Pena-Aguero.pdf");
     expect(fileName(named("../a\\b:c"), "docx")).toBe("CV-a-b-c.docx");
     expect(fileName(named("  "), "pdf")).toBe("CV.pdf");
     expect(fileName(named("王小明"), "pdf")).toBe("CV-王小明.pdf");

@@ -18,7 +18,7 @@ export async function cvToDocx(cv: Cv, style: CvStyle, accent: string = cvAccent
   return renderDocx(cv, style, safeAccent(accent));
 }
 
-/** "CV-Ana-Lopez.pdf". Plain letters where possible: some job portals reject accents in file names. */
+/** "CV-Ana-Lopez.pdf", or "Resume-Ana-Lopez.pdf" in English. Plain letters where possible: some job portals reject accents in file names. */
 export function fileName(cv: Cv, ext: "pdf" | "docx"): string {
   const name = cv.person.name
     .normalize("NFKD")
@@ -26,5 +26,6 @@ export function fileName(cv: Cv, ext: "pdf" | "docx"): string {
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "");
   const short = Array.from(name).slice(0, 60).join("").replace(/-+$/, "");
-  return short ? `CV-${short}.${ext}` : `CV.${ext}`;
+  const kind = cv.lang === "en" ? "Resume" : "CV";
+  return short ? `${kind}-${short}.${ext}` : `${kind}.${ext}`;
 }
