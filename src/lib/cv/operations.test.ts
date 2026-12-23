@@ -72,10 +72,10 @@ describe("applyOperations", () => {
     expect(next.skills.map((s) => s.label)).toEqual(["Cocina", "Otros"]);
   });
 
-  it("honours index and clamps one past the end", () => {
+  it("honours index when there are no dates, and clamps one past the end", () => {
     const next = applyOperations(sample(), [
-      { op: "addExperience", item: job("Medio"), index: 1 },
-      { op: "addExperience", item: job("Final"), index: 99 },
+      { op: "addExperience", item: { ...job("Medio"), start: "", end: "" }, index: 1 },
+      { op: "addExperience", item: { ...job("Final"), start: "", end: "" }, index: 99 },
     ]);
     expect(next.experience.map((e) => e.role)).toEqual(["Panadera", "Medio", "Ayudante", "Final"]);
   });
