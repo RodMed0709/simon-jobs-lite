@@ -12,7 +12,7 @@ export const en: Dictionary = {
 
   home: {
     headline: ["Update your resume", "by chatting."],
-    lead: "A free resume editor you talk to. Tell the pencil what changed, or paste the job you want, and it proposes the edit. It never sneaks in a fact you didn't give.",
+    lead: "A free resume editor you talk to. Tell the pencil what changed, or paste the job you want, and it proposes the edit. Anything you didn't say gets stopped or marked.",
     drop: "Drop your resume here",
     dropHint: "PDF or Word (.docx), up to 5 MB",
     choose: "Upload my resume",
@@ -30,12 +30,12 @@ export const en: Dictionary = {
     demoLabel: "Recording of the page: the pencil proposes changes and the person accepts them",
     how: "How it works",
     youSay: "You tell it",
-    youSayText: "I got promoted to shift lead in March.",
+    youSayText: "I got promoted to tech lead in March.",
     heWrites: "The pencil proposes",
     youDecide: "You decide",
     youDecideText: "Nothing the pencil proposes goes in until you accept it. If a fact didn't come from you or your file, it gets marked.",
-    beforeLine: "Cashier, 2022 - Present",
-    afterLine: "Shift Lead, March 2026 - Present",
+    beforeLine: "Software Engineer, 2023 - Present",
+    afterLine: "Tech Lead, March 2026 - Present",
   },
 
   pitch: {

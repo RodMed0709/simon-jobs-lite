@@ -6,9 +6,9 @@ const SURVEY = "https://resumegenius.com/blog/job-hunting/state-of-job-hunting";
 /** The problem, in two numbers with their source. */
 export function Problem({ t }: { t: Dictionary }) {
   return (
-    <section className="problem" aria-labelledby="problem">
+    <section className="need" aria-labelledby="problem">
       <h2 id="problem">{t.pitch.problem}</h2>
-      <p className="problem-text">{t.pitch.problemText}</p>
+      <p className="need-text">{t.pitch.problemText}</p>
       <dl>
         {t.pitch.numbers.map(([value, text]) => (
           <div key={value}>

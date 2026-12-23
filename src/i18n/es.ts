@@ -10,7 +10,7 @@ export const es = {
 
   home: {
     headline: ["Pon tu CV al día", "platicando."],
-    lead: "Un editor de CV gratis al que le platicas. Cuéntale al lápiz qué cambió, o pega la vacante que quieres, y te propone el cambio. No te cuela datos que no diste.",
+    lead: "Un editor de CV gratis al que le platicas. Cuéntale al lápiz qué cambió, o pega la vacante que quieres, y te propone el cambio. Lo que no dijiste, lo frena o lo marca.",
     drop: "Suelta aquí tu CV",
     dropHint: "PDF o Word (.docx), máximo 5 MB",
     choose: "Subir mi CV",
@@ -28,12 +28,12 @@ export const es = {
     demoLabel: "Grabación de la página en inglés: el lápiz propone cambios y la persona los acepta",
     how: "Cómo funciona",
     youSay: "Tú lo cuentas",
-    youSayText: "Me ascendieron a jefa de turno en marzo.",
+    youSayText: "Me ascendieron a tech lead en marzo.",
     heWrites: "El lápiz propone",
     youDecide: "Tú decides",
     youDecideText: "Lo que propone el lápiz no entra a tu CV hasta que aceptas. Si un dato no salió de ti ni de tu archivo, te lo marca.",
-    beforeLine: "Cajera, 2022 - Actual",
-    afterLine: "Jefa de turno, Marzo 2026 - Actual",
+    beforeLine: "Ingeniera de software, 2023 - Actual",
+    afterLine: "Tech Lead, Marzo 2026 - Actual",
   },
 
   pitch: {
