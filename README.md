@@ -2,7 +2,7 @@
 
 Update your resume (CV) by chatting. Tell the pencil what changed at work, read its proposal next to the text you already had, and accept or reject it. Then download a PDF or a Word file. No account.
 
-**Try it:** https://preview-hgfg--simon-jobs-lite.amplify.app ("See an example" opens a made-up resume without calling the AI)
+**Try it:** https://preview-hgfg--simon-jobs-lite.amplify.app ("Try it with a sample resume" opens a made-up resume without calling the AI)
 
 <!-- GIF: a rewrite shown as before/after, a flagged fact, Accept, and the page changing. Save it as docs/demo.gif and uncomment:
 ![A proposal with a fact nobody provided, flagged before accepting](docs/demo.gif)
@@ -120,7 +120,12 @@ You need AWS CLI v2 with the `amplifygen3` commands, and access to the model in 
    aws amplifygen3 deploy
    ```
 
-For the public site, repeat the last two steps with `production` and its role, and finish with `aws amplifygen3 deploy -e production`.
+For the public site, repeat the last step with `production`, and give that environment its role and the same permissions mode first. Without `full` the counters fail and every AI request is refused:
+
+   ```bash
+   aws amplifygen3 env edit --env production --role-arn <ProductionRoleArn> --role-permissions-mode full
+   aws amplifygen3 deploy -e production
+   ```
 
 ## Tests
 
@@ -135,7 +140,7 @@ The tests never call Bedrock. The verifier has [its own tests](src/lib/verify/ve
 
 ## Privacy
 
-- The resume and the chat are saved in this browser's `localStorage`. "Erase everything" removes them.
+- The resume and the chat are saved in this browser's `localStorage`. "Erase my resume" removes them.
 - The uploaded file never leaves the device. Its text goes to the server and to Amazon Bedrock to be sorted into sections. Chat sends the resume and the conversation, and translation sends the resume.
 - The app's own logs hold token counts and error names, not resume text.
 - The counters use a keyed hash of the IP address that changes every day.
