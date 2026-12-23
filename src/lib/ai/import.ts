@@ -6,6 +6,7 @@ import { z } from "zod";
 import { cvSchema, langSchema, MAX_CUSTOM_SECTIONS, sectionKeys, type Cv, type CustomSection, type Lang, type SectionRef } from "../cv/schema";
 import { isFixed, refOf } from "../cv/sections";
 import { MODEL_TIMEOUT_MS, RequestError } from "./http";
+import { joinPieces } from "./json-pieces";
 import { plain } from "../text";
 import { importInstructions } from "./prompts";
 
@@ -197,7 +198,9 @@ export async function importCv(
   }).catch((error: unknown) => {
     // The answer ran out of room: the CV is too long, not broken.
     if (NoObjectGeneratedError.isInstance(error) && error.finishReason === "length") throw new RequestError("too_large");
-    throw error;
+    const whole = NoObjectGeneratedError.isInstance(error) ? extractionSchema.safeParse(joinPieces(error.text ?? "")) : null;
+    if (!whole?.success || !NoObjectGeneratedError.isInstance(error) || !error.usage) throw error;
+    return { output: whole.data, usage: error.usage };
   });
   return { cv: toCv(result.output, text, lang), usage: result.usage };
 }

@@ -39,6 +39,16 @@ describe("import", () => {
     expect(cv.experience[0].role).toBe("Cajera");
   });
 
+  it("accepts an answer that came in several objects", async () => {
+    const model = answering(extraction);
+    const generate = model.doGenerate;
+    const text = Object.entries(extraction).map(([key, value]) => JSON.stringify({ [key]: value })).join("");
+    model.doGenerate = async (options) => ({ ...(await generate(options)), content: [{ type: "text", text }] });
+    const { cv, usage } = await importCv(model, { text: source, lang: "es" });
+    expect(cv.experience[0].role).toBe("Cajera");
+    expect(usage).toBeDefined();
+  });
+
   it("says the text is too long when the answer was cut", async () => {
     const model = answering(extraction);
     const generate = model.doGenerate;
