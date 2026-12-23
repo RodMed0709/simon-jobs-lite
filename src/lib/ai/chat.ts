@@ -6,6 +6,7 @@ import { offeredProposalSchema, proposalSchema, type Operation } from "../cv/pro
 import { askSchema } from "../advice/schema";
 import { cardToolsFor, currentAsk, isAfterMatch, isAsk, outsideGap } from "./advice";
 import { englishNames } from "../lang";
+import { strings } from "../text";
 import type { ChatInput } from "./chat-request";
 import { dataJson } from "./http";
 import { withoutOldRefusals } from "./invent-request";
@@ -27,6 +28,12 @@ export function saidBy(messages: UIMessage[]): string {
       return own.length < 40 && YES.test(own) ? [text(messages[i - 1]), own] : [own];
     })
     .join("\n");
+}
+
+/** Everything the person wrote or pasted, to be left as it is. */
+export function writtenBy({ cv, messages }: Pick<ChatInput, "cv" | "messages">): string {
+  const theirs = messages.filter(({ role }) => role === "user").flatMap(({ parts }) => parts.flatMap((part) => (part.type === "text" ? [part.text] : "data" in part ? strings(part.data) : [])));
+  return [...strings(cv), ...theirs].join("\n");
 }
 
 /** What earlier proposals would change, while the person has not decided on them. */

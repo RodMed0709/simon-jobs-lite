@@ -2,7 +2,7 @@ import { createUIMessageStreamResponse, isStepCount, streamText, toUIMessageStre
 import { repairCard, toolFor } from "../../../lib/ai/advice";
 import { editsFor, editText } from "../../../lib/ai/after-decision";
 import { repairAsked } from "../../../lib/ai/advice-repair";
-import { chatModelMessages, chatTools, isAfterAccept, MAX_CHAT_OUTPUT_TOKENS, saidBy } from "../../../lib/ai/chat";
+import { chatModelMessages, chatTools, isAfterAccept, MAX_CHAT_OUTPUT_TOKENS, saidBy, writtenBy } from "../../../lib/ai/chat";
 import { parseChatRequest } from "../../../lib/ai/chat-request";
 import {
   errorResponse,
@@ -13,6 +13,7 @@ import {
   readJson,
   RequestError,
 } from "../../../lib/ai/http";
+import { cleanCalls } from "../../../lib/ai/dashes";
 import { getModel } from "../../../lib/ai/model";
 import { chatInstructions } from "../../../lib/ai/prompts";
 import { repairProposal } from "../../../lib/ai/proposal-repair";
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
     const messages = await chatModelMessages(input);
     const tools = chatTools(input);
     const model = getModel();
+    const written = writtenBy(input);
 
     const access = await whoAsks(request, input.cv);
     if (!access.ok) return errorResponse(access.error, access.status);
@@ -47,7 +49,7 @@ export async function POST(request: Request) {
       toolChoice: toolFor(input.messages),
       // A valid proposal or a card ends the turn. The second step only happens after a call that was refused.
       stopWhen: [isStepCount(2), ({ steps }) => (steps.at(-1)?.toolResults.length ?? 0) > 0],
-      experimental_transform: editText<typeof tools>(editsFor(input.cv, input.lang, isAfterAccept(input.messages))),
+      experimental_transform: [editText<typeof tools>(editsFor(input.cv, input.lang, isAfterAccept(input.messages), written)), cleanCalls<typeof tools>(written)],
       repairToolCall: async ({ toolCall }) => {
         const card = repairCard(toolCall.toolName, toolCall.input);
         if (card) return { ...toolCall, input: card };

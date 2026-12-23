@@ -5,7 +5,8 @@
 
 import type { TextStreamPart, ToolSet } from "ai";
 import type { Cv, Lang } from "../cv/schema";
-import { plain } from "../text";
+import { plain, strings } from "../text";
+import { withoutDashes } from "./dashes";
 import { asksForPresent } from "./present";
 
 const CONTRADICTS =
@@ -43,10 +44,10 @@ const ONLY_YOURS: Record<Lang, string> = {
 export const deniesLife = (sentence: string) => [DENIES_LIFE, DENIES_LIFE_MORE].some((denies) => denies.test(plain(sentence).replaceAll("’", "'")));
 
 /** What every answer goes through. After a yes, a sentence that denies it or asks for what is there is left out. */
-export function editsFor(cv: Cv, lang: Lang, afterAccept: boolean): Edit {
+export function editsFor(cv: Cv, lang: Lang, afterAccept: boolean, known = strings(cv).join("\n")): Edit {
   return (sentence) => {
     if (deniesLife(sentence)) return `${ONLY_YOURS[lang]} `;
-    return afterAccept && (contradicts(sentence) || asksForPresent(sentence, cv)) ? "" : sentence;
+    return afterAccept && (contradicts(sentence) || asksForPresent(sentence, cv)) ? "" : withoutDashes(sentence, known);
   };
 }
 
