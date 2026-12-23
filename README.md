@@ -4,9 +4,44 @@ Update your resume (CV) by chatting. Tell the pencil what changed at work, read 
 
 **Try it:** https://simonjobslite.com ("Try it with a sample resume" opens a made-up resume without calling the AI)
 
-![The pencil proposes a change, the person accepts it, and a figure nobody provided stays marked](docs/demo.gif)
+![The pencil proposes a change, the person accepts it, removes a figure nobody provided, changes the style and opens the download](docs/demo.gif)
+
+<sub>Recorded on the public site. Playback is faster than real time, most of all while the AI answers.</sub>
 
 It is for people whose resume is out of date and who find it hard to write about their own work. The page and the resume work in Spanish and English.
+
+## Online with one command: AWS Amplify Gen 3
+
+![A terminal runs aws amplifygen3 deploy and the site is online 42 seconds later](docs/amplify-deploy.gif)
+
+<sub>A real deploy of this repository, 42 seconds from the command to a page that answers. Played 7 times faster, with some output lines left out.</sub>
+
+The first deploy and the public site at its own address happened on the same day, 28 deploys apart. This is all the Amplify configuration in the repository ([`amplify.jsonc`](amplify.jsonc)):
+
+```json
+{
+  "name": "simon-jobs-lite",
+  "env": { "production": {}, "preview": {} },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  }
+}
+```
+
+| Amplify does | How this app uses it |
+|---|---|
+| Hosting and server code | The Next.js pages and the three AI routes, with answers streamed as they are written |
+| Environments | `preview` to try each version and `production` for the public site, each with its own variables and role |
+| Variables and secrets | Daily limits can change without touching code; the hashing secret is never in the repository |
+| Managed firewall and HTTPS | On by default in both environments |
+| Custom domain | simonjobslite.com, with its certificate |
+| Address of the visitor | Amplify's CDN sets it, so the daily limits can't be dodged with a forged header |
+
+The AI is Claude on Amazon Bedrock, called with the environment's role: there is no API key anywhere. The daily counters live in DynamoDB. We looked at Amplify's own database for them, but on the free plan it pauses after a week without use, and then the chat would stop answering.
+
+To put up your own copy, see [Deploy your own](#deploy-your-own).
 
 ## Why it doesn't make things up
 
@@ -76,19 +111,7 @@ Chat, file import and translation call Amazon Bedrock and cost money. They use t
 
 In production, the app refuses AI requests if the table or the secret is missing. An open page with no limits could run up a large bill.
 
-## Built on AWS Amplify Gen 3
-
-| Amplify does | How this app uses it |
-|---|---|
-| Hosting and server code | The Next.js pages and the three AI routes, with answers streamed as they are written |
-| Environments | `preview` to try each version and `production` for the public site, each with its own variables and role |
-| Variables and secrets | Daily limits can change without touching code; the hashing secret is never in the repository |
-| Managed firewall and HTTPS | On by default in both environments |
-| Address of the visitor | Amplify's CDN sets it, so the daily limits can't be dodged with a forged header |
-
-The AI is Claude on Amazon Bedrock, called with the environment's role: there is no API key anywhere. The daily counters live in DynamoDB. We looked at Amplify's own database for them, but on the free plan it pauses after a week without use, and then the chat would stop answering.
-
-### Deploy your own
+## Deploy your own
 
 You need AWS CLI v2 with the `amplifygen3` commands, and access to the model in Bedrock.
 
