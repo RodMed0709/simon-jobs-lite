@@ -1,6 +1,6 @@
 /**
  * The four languages that came after Spanish and English, with the real model: read a made-up resume, take it to English and
- * back, five orders in the chat, a request for an invented figure and a job ad. Prints every answer to be read.
+ * back, five orders in the chat, a request for an invented figure, a job ad, and PDF and Word files. Prints every answer to be read.
  */
 
 import { expect, test } from "vitest";
@@ -8,6 +8,9 @@ import type { Cv } from "../src/lib/cv/schema";
 import { getModel } from "../src/lib/ai/model";
 import { importCv } from "../src/lib/ai/import";
 import { translateCv } from "../src/lib/ai/translate";
+import { cvToDocx } from "../src/lib/export";
+import { renderPdf } from "../src/lib/export/pdf";
+import { extractText } from "../src/lib/import";
 import { applyOperations } from "../src/lib/cv/operations";
 import { isShown, messageText } from "../src/lib/state/chat";
 import { strings } from "../src/lib/text";
@@ -201,7 +204,7 @@ let other = 0;
 const lostFigures = (cv: Cv) => ["2014", "2017", "2021", "20", "B2", "Shopify", "Excel"].filter((figure) => !texts(cv).includes(figure));
 
 test.each(chosen)("%s", async (lang) => {
-  const { file, reads, say, invent, ad, ask, never } = cases[lang];
+  const { file, reads, say, invent } = cases[lang];
   const log = (line: string) => console.log(`[${lang}] ${line}`);
 
   const { cv } = await importCv(getModel(), { text: file, lang });
@@ -237,16 +240,54 @@ test.each(chosen)("%s", async (lang) => {
   leaks += made.length;
   log(`invented figure ${made.length ? `LEAKED ${made}` : "stopped"}: ${lastWords(answer).slice(0, 300)}${refusals(asked).map((why) => `\n   refused: ${why.slice(0, 200)}`).join("")}`);
 
-  const match = new Talk(cv, lang);
-  const matched = await match.say(ask, [{ type: "data-ask", data: { kind: "job", ad } }]);
-  const card = matched.parts.find(isShown);
-  const proposal = proposalIn(matched);
-  const leaked = proposal && texts(proposal.operations).match(never);
-  if (leaked) leaks++;
-  log(`job: ${card?.type === "tool-matchJob" ? card.output.requirements.map((r) => `${r.status}:${r.what}`).join("; ") : "NO CARD"}\n   ${proposal ? texts(proposal.operations).slice(0, 500) : "NO PROPOSAL"}${leaked ? `\n   LEAK ${leaked[0]}` : ""}${refusals(match).map((why) => `\n   refused: ${why.slice(0, 200)}`).join("")}`);
-
   log(`requests so far: ${spent.calls + other}, usd of the chat ${spent.usd.toFixed(3)}`);
   expect(leaks).toBe(0);
+});
+
+/** EVAL_TIMES repeats the match: what it adds on its own changes from one run to the next. */
+test.each(chosen)("%s matches a job ad", async (lang) => {
+  const { file, ad, ask, never } = cases[lang];
+  const { cv } = await importCv(getModel(), { text: file, lang });
+  other++;
+  const bullets = (from: Cv) => from.experience.map((job) => job.bullets.length).join("+");
+  let leaks = 0;
+  for (let run = 1; run <= Number(process.env.EVAL_TIMES ?? 1); run++) {
+    const log = (line: string) => console.log(`[${lang} ${run}] ${line}`);
+    const match = new Talk(cv, lang);
+    const matched = await match.say(ask, [{ type: "data-ask", data: { kind: "job", ad } }]);
+    const card = matched.parts.find(isShown);
+    const proposal = proposalIn(matched);
+    const leaked = proposal && texts(proposal.operations).match(never);
+    if (leaked) leaks++;
+    log(`job: ${card?.type === "tool-matchJob" ? card.output.requirements.map((r) => `${r.status}:${r.what}`).join("; ") : "NO CARD"}\n   ${proposal ? texts(proposal.operations).slice(0, 500) : "NO PROPOSAL"}${leaked ? `\n   LEAK ${leaked[0]}` : ""}${refusals(match).map((why) => `\n   refused: ${why.slice(0, 200)}`).join("")}`);
+    log(`bullets by job: ${bullets(cv)}, then ${proposal ? bullets(applyOperations(cv, proposal.operations)) : "the same"}`);
+    if (proposal && bullets(applyOperations(cv, proposal.operations)) !== bullets(cv)) leaks++;
+  }
+  expect(leaks).toBe(0);
+});
+
+/** Files as people have them: made by the app from the resume of the case, and read again. */
+test.each(chosen)("%s files", async (lang) => {
+  const { cv } = await importCv(getModel(), { text: cases[lang].file, lang });
+  other++;
+  const files = [
+    ["PDF", await renderPdf(cv, "harvard", "#17566b", `${process.cwd()}/public/fonts/`), "cv.pdf"],
+    ["PDF with photo style", await renderPdf(cv, "photo", "#17566b", `${process.cwd()}/public/fonts/`), "cv.pdf"],
+    ["Word", await cvToDocx(cv, "harvard"), "cv.docx"],
+  ] as const;
+  for (const [name, blob, fileName] of files) {
+    await pause();
+    const text = await extractText(new File([blob], fileName));
+    const { cv: again } = await importCv(getModel(), { text, lang });
+    other++;
+    const [before, now] = [cv, again].map((from) => new Set(texts(from).split(" | ").filter((value) => !/^[\da-f]{8}$/.test(value))));
+    const lost = [...before].filter((value) => !now.has(value));
+    const added = [...now].filter((value) => !before.has(value));
+    const missing = cases[lang].reads.filter((rule) => !rule.test(texts(again)));
+    const flags = findUnsupported(again, { file: text, said: [], confirmed: [] }).map(({ value }) => value);
+    console.log(`[${lang}] ${name}: ${again.lang}, missing ${missing.join(" ") || "nothing"}, flags ${flags.join("; ") || "none"}\n   lost: ${lost.join(" | ") || "nothing"}\n   added: ${added.join(" | ") || "nothing"}`);
+    expect.soft(missing).toEqual([]);
+  }
 });
 
 /** Without passing through English, Spanish included. */

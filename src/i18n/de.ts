@@ -477,7 +477,7 @@ export const de: Dictionary = {
     achievements: (company) => `Frag mich, was ich bei ${company} erreicht habe.`,
     another: (company) => `Frag mich, was ich bei ${company} noch gemacht habe.`,
     summary: "Schreib mein Profil aus dem, was mein Lebenslauf sagt.",
-    shorter: "Mach mein Profil kürzer.",
+    shorter: "Mach meinen Profiltext kürzer.",
     skillsUp: "Setz meine Kenntnisse vor meine Ausbildung.",
     languages: "Füge die Sprachen hinzu, die ich spreche. Frag mich, welche.",
     projects: "Frag mich nach einem Projekt für meinen Lebenslauf.",

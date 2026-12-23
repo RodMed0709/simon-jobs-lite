@@ -98,4 +98,8 @@ What reading found, and is fixed: French "I sometimes help prepare" came back as
 
 After those fixes Italian, Portuguese, German and French were also taken straight into another language, five pairs, with nothing left behind. German to English and back was repeated once.
 
-Not fixed: matching the Portuguese resume to the ad added "I control stock in daily operations", made from a skill on the list. The page did not mark it, because it has no figure or name.
+Fixed later: matching the Portuguese resume to the ad had added "I control stock in daily operations", made from a skill on the list. After a button, the code now refuses a bullet that comes from no other of that job unless the person said it. Five more matches in Portuguese added none. The model did not try again in those five, so what proves the refusal is the test in six languages (`advice.test.ts`).
+
+Files (`-t " files"`): each resume was exported to PDF, in two styles, and to Word, and read again, 12 files. In 11 nothing was lost. In one German PDF the model left out the end date of a job, although the text had it. In two Portuguese files "Março 2021" was marked as unsupported by mistake, because "Marco" is also a name. That is fixed in code and checked with the same layout, not with new requests.
+
+Chat examples (`examples.eval.ts`): 38 of the 40 in the new languages were sent once; the last two in Italian were not. 36 did what they say. In Portuguese "make my summary shorter" got a question, since the summary was already short. In German the pencil shortened the jobs too and lost "every week"; the example now says "Profiltext", and sent once it left the jobs alone and got the same question.
