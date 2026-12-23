@@ -47,7 +47,7 @@ export function Benefits({ t }: { t: Dictionary }) {
 export function Compare({ t }: { t: Dictionary }) {
   const [task, chat, here] = t.pitch.compareHead;
   return (
-    <section className="compare" aria-labelledby="compare">
+    <section className="versus" aria-labelledby="compare">
       <h2 id="compare">{t.pitch.compare}</h2>
       <table>
         <thead>
