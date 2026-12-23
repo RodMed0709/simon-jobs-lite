@@ -100,7 +100,7 @@ export function toCv(data: Extraction, text: string, lang: Lang): Cv {
       role: fit(job.role, 160),
       company: fit(job.company, 160),
       location: fit(job.location, 120),
-      start: fit(job.start, 40),
+      start: onlyDate(job.start, job.end),
       end: fit(job.end, 40),
       bullets: fitBullets(job.bullets),
     })),
@@ -108,7 +108,7 @@ export function toCv(data: Extraction, text: string, lang: Lang): Cv {
       id: newId(),
       degree: fit(item.degree, 200),
       school: fit(item.school, 200),
-      start: fit(item.start, 40),
+      start: onlyDate(item.start, item.end),
       end: fit(item.end, 40),
       details: fit(item.details, 600),
     })),
@@ -130,6 +130,11 @@ export function toCv(data: Extraction, text: string, lang: Lang): Cv {
     })),
     sectionOrder,
   } satisfies Cv);
+}
+
+/** A CV that gives one year gets one year, not "2016 - 2016". */
+function onlyDate(start: string, end: string): string {
+  return start.trim() === end.trim() ? "" : fit(start, 40);
 }
 
 export async function importCv(

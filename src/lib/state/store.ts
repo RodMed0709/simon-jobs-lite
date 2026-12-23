@@ -1,5 +1,6 @@
 /** The open CV: every change to it goes through here, is checked, can be undone and is saved in the browser. */
 
+import { onlyTranslated } from "./translated";
 import type { Flag } from "../cv/contracts";
 import { cvSchema, emptyCv, type Cv, type Lang, type SectionKey } from "../cv/schema";
 import type { CvAccent, CvStyle } from "../export/styles";
@@ -238,7 +239,14 @@ export function createStore(storage: () => Storage | null) {
       const { doc } = get();
       if (doc) setCv({ ...doc.cv, lang });
     },
-    replaceCv: (cv: Cv) => setCv(cv, { highlight: true }),
+    /** The whole CV in the other language. Facts that were fine before do not become doubts by changing language. */
+    applyTranslation(cv: Cv) {
+      const { doc } = get();
+      if (!doc) return;
+      const confirmed = [...doc.sources.confirmed, ...onlyTranslated(doc.cv, cv, doc.sources)];
+      setCv(cv, { highlight: true });
+      patchDoc({ sources: { ...doc.sources, confirmed } });
+    },
     clearChanged() {
       if (get().changed.length > 0) update({ changed: [] });
     },

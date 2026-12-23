@@ -83,7 +83,11 @@ function buildSection(cv: Cv, key: SectionKey): Section | null {
     case "languages": {
       const items = cv.languages
         .filter((l) => line(l.name))
-        .map((l) => (line(l.level) ? `${line(l.name)} (${line(l.level)})` : line(l.name)));
+        .map((l) => {
+          const [name, level] = [line(l.name), line(l.level)];
+          if (!level) return name;
+          return level.includes("(") ? `${name}, ${level}` : `${name} (${level})`;
+        });
       return items.length ? { key, heading, kind: "inline", items } : null;
     }
   }

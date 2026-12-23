@@ -24,7 +24,7 @@ export function useCvFiles(doc: Doc, t: Dictionary, setTranslating: (value: bool
       const { cv: translated, kept } = await translateCv({ cv, to });
       // Erased or replaced while the answer was on its way.
       if (store.get().doc?.id !== doc.id) return;
-      store.replaceCv(translated);
+      store.applyTranslation(translated);
       setNotice({ text: kept > 0 ? `${t.sheet.translated} ${t.sheet.kept(kept)}` : t.sheet.translated, bad: false });
     } catch (error) {
       const failure = failureOf(error);
