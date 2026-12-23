@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseChatRequest } from "../ai/chat";
+import { parseChatRequest } from "../ai/chat-request";
 import { emptyCv } from "../cv/schema";
 import { dropBroken, failureOf, isEmptyAnswer, outgoing, rewind, shouldContinue, type ChatMessage, type ChatPart } from "./chat";
 

@@ -1,13 +1,9 @@
 import type { Cv } from "../cv/schema";
+import { plain, strings } from "../text";
 
 const MAX_SHOWN = 12;
 const tokens = (text: string) =>
-  (text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((word) => word.length > 3 || /\d/.test(word));
-
-function strings(value: unknown): string[] {
-  if (typeof value === "string") return [value];
-  return value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
-}
+  (plain(text).match(/[\p{L}\p{N}]+/gu) ?? []).filter((word) => word.length > 3 || /\d/.test(word));
 
 /** Lines of the file that did not make it to the CV, so nothing goes missing in silence. */
 export function omittedLines(file: string, cv: Cv): string[] {

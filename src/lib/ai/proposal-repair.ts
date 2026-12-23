@@ -1,0 +1,48 @@
+import { proposalSchema, type Operation } from "../cv/proposal";
+import type { Cv } from "../cv/schema";
+import { jobLeftOpen } from "./promotion";
+import { changesNothing, LEAKED_MARKUP, month } from "./proposal-rules";
+import { restoreBullets } from "./wording";
+
+/**
+ * Mends what can be mended without asking the model again: a list sent as text, code that leaked into the
+ * reason, a rewrite that took credit, and an earlier job closed on another date than the promotion.
+ * Null when there is nothing to mend.
+ */
+export function repairProposal(input: string, cv: Cv, said: string): string | null {
+  let value;
+  try {
+    value = JSON.parse(input);
+    if (typeof value?.operations === "string") value = { ...value, operations: JSON.parse(value.operations) };
+  } catch {
+    return null;
+  }
+  if (typeof value?.reason === "string") value = { ...value, reason: value.reason.split(LEAKED_MARKUP)[0].trim() };
+  const parsed = proposalSchema.safeParse(value);
+  if (parsed.success) {
+    let restored = false;
+    const promotion = parsed.data.operations.find((operation) => operation.op === "addExperience");
+    const operations = parsed.data.operations.flatMap((operation): Operation[] => {
+      if (operation.op !== "updateExperience") return [operation];
+      const job = cv.experience.find(({ id }) => id === operation.id);
+      if (!job) return [operation];
+      const patch = { ...operation.patch };
+      if (patch.bullets) {
+        const honest = restoreBullets(job.bullets, patch.bullets, said);
+        restored ||= honest.some((bullet, i) => bullet !== patch.bullets![i]);
+        patch.bullets = honest;
+      }
+      const start = promotion?.item.company === job.company ? promotion.item.start : "";
+      if (start && patch.end && patch.end !== start && !said.toLowerCase().includes(month(patch.end))) patch.end = start;
+      const mended = { ...operation, patch };
+      return changesNothing(mended, cv) ? [] : [mended];
+    });
+    const open = jobLeftOpen(operations, cv, said);
+    if (open) operations.push({ op: "updateExperience", id: open.id, patch: { end: open.end } });
+    // The model explained what it wrote, not what was put back: its details no longer hold.
+    const reason = restored ? parsed.data.reason.split(/[:;,(]|\.\s/)[0].trim() : parsed.data.reason;
+    if (operations.length > 0) value = { ...parsed.data, reason, operations };
+  }
+  const repaired = JSON.stringify(value);
+  return repaired === JSON.stringify(JSON.parse(input)) ? null : repaired;
+}

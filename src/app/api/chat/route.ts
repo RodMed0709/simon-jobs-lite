@@ -1,5 +1,6 @@
 import { createUIMessageStreamResponse, isStepCount, streamText, toUIMessageStream } from "ai";
-import { chatModelMessages, chatTools, MAX_CHAT_OUTPUT_TOKENS, parseChatRequest, repairProposal, saidBy } from "../../../lib/ai/chat";
+import { chatModelMessages, chatTools, MAX_CHAT_OUTPUT_TOKENS, saidBy } from "../../../lib/ai/chat";
+import { parseChatRequest } from "../../../lib/ai/chat-request";
 import {
   errorResponse,
   isAllowedOrigin,
@@ -11,6 +12,7 @@ import {
 } from "../../../lib/ai/http";
 import { getModel } from "../../../lib/ai/model";
 import { chatInstructions } from "../../../lib/ai/prompts";
+import { repairProposal } from "../../../lib/ai/proposal-repair";
 import { checkLimit } from "../../../lib/limits";
 
 export const maxDuration = 60;

@@ -1,0 +1,126 @@
+/** What a proposal may not contain. Plain code decides, so the model cannot talk its way around it. */
+
+import type { Operation, Proposal } from "../cv/proposal";
+import type { Cv } from "../cv/schema";
+import { strings } from "../text";
+import { jobLeftOpen, overwritesJob } from "./promotion";
+import { inflatedBullet, inflatedVerb, inventedTask, lostHelp } from "./wording";
+
+const PLACEHOLDER = /\[[^\]]*\]|_{2,}|\bX{1,3}\s?%/;
+
+const RELATIVE_DATE = /\b(año|años|mes|meses|semanas?|ayer|hoy|ahora|years?|months?|weeks?|yesterday|today|now)\b/i;
+
+/** The end of a tool call that the model wrote inside the text. */
+export const LEAKED_MARKUP = /"\s*[}\]]|<\/?[a-z_:]+[^>]*>/i;
+
+/** The first three letters of the month in a date, or nothing. */
+export const month = (date: string) => date.toLowerCase().match(/\p{L}{3}/u)?.[0] ?? "";
+
+const LISTS = {
+  updateExperience: "experience",
+  updateEducation: "education",
+  updateCertification: "certifications",
+  updateSkillGroup: "skills",
+  updateLanguage: "languages",
+} as const;
+
+const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** True when the operation would leave the CV as it is. Unknown ids count, since they match nothing. */
+export function changesNothing(operation: Operation, cv: Cv): boolean {
+  switch (operation.op) {
+    case "setPerson":
+      return Object.entries(operation.patch).every(([key, value]) => equal(cv.person[key as keyof Cv["person"]], value));
+    case "setSummary":
+      return operation.value === cv.summary;
+    case "setSectionOrder":
+      return equal(operation.order, cv.sectionOrder);
+    case "removeItem":
+      return !cv[operation.section].some((item) => item.id === operation.id);
+    case "updateExperience":
+    case "updateEducation":
+    case "updateCertification":
+    case "updateSkillGroup":
+    case "updateLanguage": {
+      const item: Record<string, unknown> | undefined = cv[LISTS[operation.op]].find(({ id }) => id === operation.id);
+      return !item || Object.entries(operation.patch).every(([key, value]) => equal(item[key], value));
+    }
+    default:
+      return false;
+  }
+}
+
+/**
+ * What is wrong with a proposal, told to the model so it asks the person instead of showing it.
+ * Small models sometimes propose before they have the facts, whatever the instructions say.
+ */
+export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | null {
+  // Ids are ours: their digits back nothing.
+  const known = `${JSON.stringify(cv, (key, value) => (key === "id" ? undefined : value))}\n${said}`;
+  const isKnown = (digits: string) => new RegExp(`(?<!\\d)${digits}(?!\\d)`).test(known);
+
+  if (LEAKED_MARKUP.test(proposal.reason)) return "The reason has code in it. Write one plain sentence.";
+  const open = jobLeftOpen(proposal.operations, cv, said);
+  if (open) return `The earlier job is still open. Also set its end to "${open.end}" with updateExperience on "${open.id}".`;
+  for (const operation of proposal.operations) {
+    if (changesNothing(operation, cv)) {
+      return `"${operation.op}" changes nothing, or its id is not in the CV. Propose only real changes.`;
+    }
+    const texts = strings(operation);
+    if (texts.some((text) => PLACEHOLDER.test(text))) {
+      return "The proposal has a placeholder. Ask the person for that fact.";
+    }
+    for (const text of texts) {
+      for (const [percentage, digits] of text.matchAll(/(\d+(?:[.,]\d+)?)\s?%/g)) {
+        if (!isKnown(digits.replace(".", "\\."))) return `Nobody gave the figure ${percentage}. Never invent figures.`;
+      }
+      for (const [year] of text.matchAll(/(?<!\d)(?:19|20)\d{2}(?!\d)/g)) {
+        if (!isKnown(year) && !isKnown(year.slice(2)) && !RELATIVE_DATE.test(said)) {
+          return `Nobody gave the year ${year}. Use only dates from the CV or the person. After a promotion, the earlier job ends on the start date of the new title.`;
+        }
+      }
+    }
+    const content = "item" in operation ? operation.item : "patch" in operation ? operation.patch : null;
+    const before = operation.op === "updateExperience" ? (cv.experience.find(({ id }) => id === operation.id)?.bullets ?? []) : [];
+    const verb =
+      operation.op === "setSummary"
+        ? inflatedVerb(operation.value, known)
+        : operation.op === "addExperience"
+          ? inflatedBullet([operation.item.role], operation.item.bullets, said)
+          : operation.op === "updateExperience"
+            ? inflatedBullet(before, operation.patch.bullets ?? [], said)
+            : null;
+    if (verb) return `"${verb}" claims more responsibility than the person told you. Keep the original verb, or ask what they really did.`;
+    if (content && "bullets" in content && content.bullets?.some((bullet) => !bullet.trim())) {
+      return "The proposal has an empty bullet. Ask the person for what is missing.";
+    }
+    if (operation.op === "updateExperience" && operation.patch.bullets) {
+      const lost = lostHelp(before, operation.patch.bullets, said);
+      if (lost) return `The bullet "${lost}" says the person only helped. Keep that in the same bullet. Send the corrected proposal with no text before it: the person does not see this check.`;
+      const task = inventedTask(before, operation.patch.bullets, said);
+      if (task) return `Nobody said "${task}". Take it out. If the person did tell you, give it a bullet of its own.`;
+    }
+    if (operation.op === "updateExperience") {
+      const job = cv.experience.find(({ id }) => id === operation.id);
+      if (job && overwritesJob(job, operation.patch, said)) {
+        return "This would erase the earlier job. Add the new one with addExperience and only set the end date of the earlier one.";
+      }
+    }
+    if (operation.op === "updateExperience" && operation.patch.end) {
+      const { id, patch } = operation;
+      const company = cv.experience.find((job) => job.id === id)?.company;
+      const promotion = proposal.operations.find((other) => other.op === "addExperience" && other.item.company === company);
+      const start = promotion?.op === "addExperience" ? promotion.item.start : "";
+      if (start && patch.end !== start && !said.toLowerCase().includes(month(patch.end!))) {
+        return `The earlier job must end on "${start}", when the new title starts.`;
+      }
+    }
+    if (operation.op === "addExperience") {
+      const { role, company, start, bullets } = operation.item;
+      if (!role.trim() || (!company.trim() && !start.trim() && bullets.length === 0)) {
+        return "The new job is missing its title, or everything else about it. Ask the person for one of them.";
+      }
+    }
+  }
+  return null;
+}

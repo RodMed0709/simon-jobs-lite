@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { emptyCv, type Cv } from "../cv/schema";
-import { proposalGap, repairProposal, saidBy } from "./chat";
-import { inflatedVerb, inflatesTranslation, lostHelp, restoreBullets } from "./wording";
+import { saidBy } from "./chat";
+import { repairProposal } from "./proposal-repair";
+import { proposalGap } from "./proposal-rules";
+import { inflatedVerb, inflatesTranslation, inventedTask, lostHelp, restoreBullets } from "./wording";
 
 const cv: Cv = {
   ...emptyCv("es"),
@@ -119,4 +121,20 @@ describe("inflated translations", () => {
     ["Technical Support Specialist", "Especialista en soporte técnico"],
     ["Control de inventarios", "Inventory management"],
   ])("accepts %s as %s", (source, translated) => expect(inflatesTranslation(source, translated)).toBe(false));
+});
+
+describe("tasks nobody told", () => {
+  const before = ["Atiendo clientes en caja y cobro", "Hago el inventario cada semana de la bodega"];
+  const invented = ["Atiendo a clientes en caja, cobro y registro ventas", "Realizo inventario semanal de la bodega y reporto faltantes"];
+
+  it("finds them and puts the originals back", () => {
+    expect(inventedTask(before, invented, "mejora la redacción")).toBe("registro ventas");
+    expect(inventedTask(["Did inventory"], ["Did inventory and trained staff"], "polish it")).toBe("trained staff");
+    expect(restoreBullets(before, invented, "mejora la redacción")).toEqual(before);
+  });
+  it("accepts an honest rewrite, a merge and what the person said in the chat", () => {
+    expect(inventedTask(before, ["Atiendo clientes en caja y proceso pagos", "Realizo inventario semanal de la bodega"], "")).toBeNull();
+    expect(inventedTask(before, ["Atiendo clientes en caja, cobro y hago el inventario semanal"], "")).toBeNull();
+    expect(inventedTask(before, invented, "también registro las ventas y reporto los faltantes")).toBeNull();
+  });
 });

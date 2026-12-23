@@ -2,6 +2,7 @@ import type { Flag, Sources } from "../cv/contracts";
 import { applyOperations } from "../cv/operations";
 import type { Operation } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
+import { plain, strings } from "../text";
 import { findUnsupported } from "../verify";
 import { describe } from "./preview";
 
@@ -20,11 +21,6 @@ export type Review = {
 
 const nothing: Review = { unsupported: [], lost: [], lines: [], skills: [], unmentioned: [] };
 
-const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-function strings(value: unknown): string[] {
-  if (typeof value === "string") return [value];
-  return value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
-}
 const figures = (text: string) => text.match(/\$?\d+(?:[.,:/]\d+)*\s?%?/g)?.map((figure) => figure.trim()) ?? [];
 
 /** Every fact as many times as it appears: moving one from a job to another is not losing it. */

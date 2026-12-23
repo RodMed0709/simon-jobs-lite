@@ -1,6 +1,7 @@
 /** Keeps rewrites and translations at the level of responsibility the person told. No model involved. */
 
-const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+import { plain } from "../text";
+
 const word = (source: string) => new RegExp(`(?<!\\p{L})(?:${source})`, "u");
 
 const LEAD = "dirig|dirij|direct(?!ament|ly|a(?!\\p{L})|o(?!\\p{L})|[ao]s(?!\\p{L}))|lider|encabe[zc]|led(?!\\p{L})|lead(?:s|er|ing|ership)?(?!\\p{L})|headed|heading|spearhead";
@@ -75,6 +76,20 @@ export function lostHelp(before: string[], after: string[], said: string): strin
   return before.find((original, i) => to[i] !== null && dropsHelp(original, after[to[i]!], said)) ?? null;
 }
 
+const clauses = (text: string) => text.split(/[,;]|\s(?:y|e|and|&)\s/iu).filter((clause) => clause.trim());
+
+/** A part of a rewritten bullet that nobody told: "do inventory" must not come back as "do inventory and report shortages". */
+function addedTask(parents: string[], bullet: string, said: string): string | null {
+  const parts = clauses(bullet);
+  if (parents.length === 0 || parts.length <= parents.flatMap(clauses).length) return null;
+  const told = contentWords([...parents, said].join("\n"));
+  const isNew = (part: string) => {
+    const words = [...contentWords(part)];
+    return words.length > 0 && !words.some((w) => told.has(w));
+  };
+  return parts.find(isNew)?.trim() ?? null;
+}
+
 const parentsOf = (before: string[], to: (number | null)[], index: number) => before.filter((_, i) => to[i] === index);
 const backing = (before: string[], parents: string[], said: string) => [...(parents.length > 0 ? parents : before), claimedBy(said)].join("\n");
 
@@ -88,13 +103,19 @@ export function inflatedBullet(before: string[], after: string[], said: string):
   return null;
 }
 
+/** The first task that a rewrite added to a bullet without the person having told it. */
+export function inventedTask(before: string[], after: string[], said: string): string | null {
+  const to = heirs(before, after);
+  return after.flatMap((bullet, index) => addedTask(parentsOf(before, to, index), bullet, said) ?? [])[0] ?? null;
+}
+
 /** Puts back the original wherever a rewrite claims more than it said. The other bullets stay rewritten. */
 export function restoreBullets(before: string[], after: string[], said: string): string[] {
   const to = heirs(before, after);
   return after.flatMap((bullet, index) => {
     const parents = parentsOf(before, to, index);
     const tooStrong = inflatedVerb(bullet, backing(before, parents, said));
-    return tooStrong || parents.some((original) => dropsHelp(original, bullet, said)) ? parents : [bullet];
+    return tooStrong || addedTask(parents, bullet, said) || parents.some((original) => dropsHelp(original, bullet, said)) ? parents : [bullet];
   });
 }
 
