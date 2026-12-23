@@ -43,6 +43,7 @@ describe("viewer address", () => {
 
 describe("checkLimit", () => {
   it("allows the daily number per address and then refuses", async () => {
+    vi.stubEnv("IP_BUDGET_USD", "10");
     const store = new MemoryLimitStore(() => NOW.getTime());
     for (let i = 0; i < IP_LIMITS.import; i++) expect(await checkLimit(request(), "import", {}, { store, now: NOW })).toMatchObject({ ok: true });
     expect(await checkLimit(request("198.51.100.10:1"), "import", {}, { store, now: NOW })).toMatchObject({ error: "limit_ip", status: 429 });
@@ -153,7 +154,8 @@ describe("daily budget", () => {
     expect(results.at(-1)).toMatchObject({ ok: false, error: "limit_global" });
   });
   it("gives back what the model did not use", async () => {
-    vi.stubEnv("DAILY_BUDGET_USD", "0.06");
+    // Enough for one request at its highest cost, not for two.
+    vi.stubEnv("DAILY_BUDGET_USD", ((1.5 * highestCost("chat", body)) / 1e6).toFixed(2));
     const store = new MemoryLimitStore(() => NOW.getTime());
     for (let i = 1; i <= 8; i++) {
       const result = await checkLimit(address(i), "chat", body, { store, now: NOW });

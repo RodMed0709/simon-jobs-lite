@@ -1,5 +1,7 @@
 # Simón Jobs Lite
 
+[![CI](https://github.com/RodMed0709/simon-jobs-lite/actions/workflows/ci.yml/badge.svg)](https://github.com/RodMed0709/simon-jobs-lite/actions/workflows/ci.yml)
+
 Update your resume (CV) by chatting. Tell the pencil what changed at work, read its proposal next to the text you already had, and accept or reject it. Then download a PDF or a Word file. No account.
 
 **Try it:** https://simonjobslite.com ("Try it with a sample resume" opens a made-up resume without calling the AI)
