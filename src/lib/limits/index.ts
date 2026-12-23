@@ -11,12 +11,12 @@ export type LimitResult =
   | { ok: true; settle: (usage: { inputTokens?: number; outputTokens?: number }[]) => Promise<void> }
   | { ok: false; error: Extract<ApiError, "limit_ip" | "limit_global" | "model_error">; status: 429 | 503 };
 
-export const IP_LIMITS: Record<LimitKind, number> = { chat: 40, import: 8, translate: 6 };
-export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 1500, import: 150, translate: 300 };
+export const IP_LIMITS: Record<LimitKind, number> = { chat: 400, import: 30, translate: 30 };
+export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 7000, import: 1500, translate: 1500 };
 
 /** Dollars of AI a day: for the whole site, and for one address so nobody can use up everyone's. */
-export const DAILY_BUDGET_USD = 10;
-export const IP_BUDGET_USD = 1;
+export const DAILY_BUDGET_USD = 50;
+export const IP_BUDGET_USD = 5;
 
 const GLOBAL_VARIABLES: Record<LimitKind, string> = {
   chat: "LIMIT_GLOBAL_CHAT",

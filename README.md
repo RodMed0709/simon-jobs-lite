@@ -71,7 +71,7 @@ Chat, file import and translation call Amazon Bedrock and cost money. They use t
 | `LIMITS_TABLE` | DynamoDB table for the counters. Required in production. |
 | `LIMITS_SECRET` | Secret of 32 characters or more, used to hash IP addresses. Required in production. |
 | `LIMITS_REGION` | Region of that table, if it is not the default one. |
-| `DAILY_BUDGET_USD`, `IP_BUDGET_USD` | Most dollars of AI per day, for the whole site (10) and for one address (1). The highest possible cost is set aside before each call, so the day cannot go over. Prices are in `src/lib/limits/cost.ts`. |
+| `DAILY_BUDGET_USD`, `IP_BUDGET_USD` | Most dollars of AI per day, for the whole site (50) and for one address (5). The highest possible cost is set aside before each call, so the day cannot go over. Prices are in `src/lib/limits/cost.ts`. |
 | `LIMIT_IP_CHAT`, `LIMIT_IP_IMPORT`, `LIMIT_IP_TRANSLATE` | Daily requests per address. Optional. |
 | `LIMIT_GLOBAL_CHAT`, `LIMIT_GLOBAL_IMPORT`, `LIMIT_GLOBAL_TRANSLATE` | Daily requests for the whole site. Optional. |
 | `ALLOWED_ORIGINS` | Other origins that may call the API, separated by commas. Optional. |

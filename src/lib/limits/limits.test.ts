@@ -1,6 +1,6 @@
 import { ConditionalCheckFailedException, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { checkLimit, IP_LIMITS } from "./index";
+import { checkLimit, DAILY_BUDGET_USD, GLOBAL_LIMITS, IP_BUDGET_USD, IP_LIMITS } from "./index";
 import { highestCost, usd } from "./cost";
 import { ipBucket, parseViewerAddress } from "./ip";
 import { DynamoLimitStore, MemoryLimitStore, type LimitStore } from "./store";
@@ -85,7 +85,7 @@ describe("checkLimit", () => {
   it("never stores the address and expires in 24 hours", async () => {
     const increment = vi.fn<LimitStore["increment"]>(async () => true);
     await checkLimit(request(), "chat", {}, { store: { increment }, now: NOW });
-    expect(increment.mock.calls.map(([, max]) => max)).toEqual([40, 1500, usd(1), usd(10)]);
+    expect(increment.mock.calls.map(([, max]) => max)).toEqual([IP_LIMITS.chat, GLOBAL_LIMITS.chat, usd(IP_BUDGET_USD), usd(DAILY_BUDGET_USD)]);
     expect(increment.mock.calls[0][0]).toMatch(/^ip#chat#2026-12-22#[0-9a-f]{64}$/);
     expect(increment.mock.calls[0][2]).toBe(NOW.getTime() / 1000 + 86_400);
   });
