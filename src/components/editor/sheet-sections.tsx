@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import type { PointerEvent, ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import type { Flag } from "@/lib/cv/contracts";
 import type { Cv, CustomSection, SectionKey } from "@/lib/cv/schema";
 import { Icon } from "../icons";
 import { Bullets } from "./bullets";
 import { Editable } from "./editable";
+import type { Held } from "./use-drag";
 
 /** The pieces that sheet.tsx lends to every section, already tied to the open CV. */
 export type SheetKit = {
@@ -18,7 +19,10 @@ export type SheetKit = {
   /** What the interface calls a section. */
   nameOf: (ref: string) => string;
   announce: (text: string) => void;
-  onPolish: (block: string, name: string) => void;
+  onPolish: (block: string, name: string, text?: string) => void;
+  /** Starts dragging something. */
+  onGrab: (event: PointerEvent, thing: Held) => void;
+  held: Held | null;
 };
 
 const splitList = (text: string) =>

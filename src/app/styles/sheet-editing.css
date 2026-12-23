@@ -17,9 +17,6 @@
 .has-marks textarea { color: transparent; caret-color: var(--ink); }
 
 /* What is happening on the page */
-.is-changed { background: linear-gradient(var(--changed), var(--changed)) left / 100% 100% no-repeat; animation: highlight calc(var(--slow) * 3) ease-out, settle var(--slow) ease-out; }
-@keyframes highlight { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
-@keyframes settle { from { translate: 0 -14px; opacity: 0.3; } to { translate: 0; opacity: 1; } }
 .block.is-proposed { box-shadow: -5px 0 0 var(--main); }
 .block.has-mascot:not(.is-proposed, .is-changed) { background: var(--green-soft); }
 .section.is-proposed > .section-head { box-shadow: -14px 0 0 var(--paper), -19px 0 0 var(--main); }
@@ -43,7 +40,6 @@
 .moves button:disabled { opacity: 0.3; }
 .bullets .moves { position: absolute; top: 0; right: 100%; display: flex; opacity: 0; transition: opacity var(--fast); }
 .bullets li:hover > .moves, .bullets li:focus-within > .moves { opacity: 1; }
-.ask:hover { background: var(--marker); }
 .remove:hover { background: var(--peach-soft); color: var(--danger); }
 .sheet > .block > .block-tools { left: auto; right: -40px; top: 6px; }
 .sheet-color > .block > .block-tools { right: calc(-1 * var(--side) + 28px); top: 0; }

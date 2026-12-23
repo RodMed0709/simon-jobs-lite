@@ -19,7 +19,11 @@ import { useCvChat, type About } from "./use-cv-chat";
 import { useLogScroll } from "./use-log-scroll";
 
 /** What the page can ask the chat to do. */
-export type ChatHandle = { polish: (about: About) => void };
+export type ChatHandle = {
+  /** Sends a message about a block. Without `text` it asks for better wording. */
+  polish: (about: About, text?: string) => void;
+  focus: () => void;
+};
 
 type Props = {
   ref: Ref<ChatHandle>;
@@ -57,11 +61,12 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
   const actions = { onAsk: ask, onDraft: (text: string, what?: Ask) => composer.current?.draft(text, what) };
 
   useImperativeHandle(ref, () => ({
-    polish(target) {
+    polish(target, text = t.chat.improveText) {
       // The pencil is still answering: leave it ready to send.
       if (busy || locked) onAbout(target);
-      else send(t.chat.improveText, true, target);
+      else send(text, true, target);
     },
+    focus: () => composer.current?.focus(),
   }));
 
   const last = messages.at(-1);
@@ -182,6 +187,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
         ref={composer}
         key={about?.block ?? ""}
         focused={about !== null}
+        hint={about ? t.page.askHint(about.name) : undefined}
         t={t}
         busy={busy}
         locked={locked}

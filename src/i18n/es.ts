@@ -234,7 +234,7 @@ export const es = {
 
   sheet: {
     label: "Tu CV",
-    help: "Toca cualquier texto para cambiarlo, o toca al lápiz junto a un bloque para preguntarle por él.",
+    help: "Toca cualquier texto para cambiarlo, arrastra los puntitos para mover las cosas y usa “Pregúntale al lápiz” para que te ayude con una parte.",
     removed: "Eliminado",
     downloaded: "Listo, tu archivo se descargó.",
     itemUp: (name: string) => `Subir ${name}`,
@@ -342,6 +342,19 @@ export const es = {
     first: "Va al principio.",
     goesAfter: (name: string) => `Va después de ${name}.`,
     empty: "Por ahora está vacía. Después la llenas.",
+  },
+
+  page: {
+    askHint: (name: string) => `Pregúntame o cuéntame algo sobre ${name}`,
+    askTitle: "¿Qué hago aquí?",
+    shorter: "Hacerlo más corto",
+    shorterText: "Hazlo más corto sin perder ningún dato",
+    achievement: "Agregar un logro",
+    achievementText: "Quiero agregar un logro aquí. Pregúntame lo que necesites saber.",
+    other: "Preguntar otra cosa…",
+    drag: "Arrastra para mover",
+    dropped: (name: string) => `${name}: cambió de lugar`,
+    goTo: (what: string) => `Ver en el CV: ${what}`,
   },
 
   add: {

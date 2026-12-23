@@ -235,7 +235,7 @@ export const en: Dictionary = {
 
   sheet: {
     label: "Your resume",
-    help: "Click any text to change it, or click the pencil next to a block to ask about it.",
+    help: "Click any text to change it, drag the dots to move things, and use “Ask the pencil” to get help with a part.",
     removed: "Deleted",
     downloaded: "Done, your file was downloaded.",
     itemUp: (name) => `Move ${name} up`,
@@ -343,6 +343,19 @@ export const en: Dictionary = {
     first: "It goes first.",
     goesAfter: (name) => `It goes after ${name}.`,
     empty: "It's empty for now. You can fill it in later.",
+  },
+
+  page: {
+    askHint: (name) => `Ask or tell me something about ${name}`,
+    askTitle: "What should I do here?",
+    shorter: "Make it shorter",
+    shorterText: "Make this shorter without losing any facts",
+    achievement: "Add an achievement",
+    achievementText: "I want to add an achievement here. Ask me what you need to know.",
+    other: "Ask something else…",
+    drag: "Drag to move",
+    dropped: (name) => `${name} moved`,
+    goTo: (what) => `See on the resume: ${what}`,
   },
 
   add: {

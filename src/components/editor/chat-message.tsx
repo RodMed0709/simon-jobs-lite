@@ -50,7 +50,7 @@ export function Message({ message, isLast, doc, t, chat, disabled, cheering, onO
           part.type === "text" ? (
             <Prose key={i} text={part.text} />
           ) : isShown(part) ? (
-            <AdviceCard key={part.toolCallId} part={part} proposal={parts.find(isPending)?.toolCallId} t={t} disabled={disabled} {...actions} />
+            <AdviceCard key={part.toolCallId} part={part} proposal={parts.find(isPending)?.toolCallId} t={t} disabled={disabled} cv={doc.cv} onOpenSheet={onOpenSheet} onSee={onSee} {...actions} />
           ) : isCard(part) && part.state !== "output-error" && busy && isLast ? (
             <p key={part.toolCallId} className="slip slip-draft">{t.advice.preparing}…</p>
           ) : isProposal(part) ? (

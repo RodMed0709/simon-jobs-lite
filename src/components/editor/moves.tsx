@@ -15,18 +15,7 @@ type Props = {
   children?: ReactNode;
 };
 
-/** On a phone the arrows of a line only show while the line has focus, and focus cannot go to something hidden. */
-function holdOpen(spot: HTMLElement) {
-  spot.classList.add("is-held");
-  const release = (event: FocusEvent) => {
-    if (event.relatedTarget instanceof Node && spot.contains(event.relatedTarget)) return;
-    spot.classList.remove("is-held");
-    spot.removeEventListener("focusout", release);
-  };
-  spot.addEventListener("focusout", release);
-}
-
-/** Up and down arrows for a line or an item of the CV. */
+/** Up and down arrows for a line or an item of the CV. They show when the keyboard gets to them; the rest drag. */
 export function Moves({ t, name, index, total, selector, run, announce, children }: Props) {
   if (total < 2) return children ? <span className="moves">{children}</span> : null;
 
@@ -40,7 +29,6 @@ export function Moves({ t, name, index, total, selector, run, announce, children
       const spot = document.querySelector<HTMLElement>(selector(to));
       // Same direction again; at either end only the other button is left to press.
       const buttons = spot?.querySelectorAll<HTMLButtonElement>("button") ?? [];
-      if (spot) holdOpen(spot);
       const same = buttons[step > 0 ? 1 : 0];
       (same?.disabled ? buttons[step > 0 ? 0 : 1] : same)?.focus({ preventScroll: true });
       spot?.scrollIntoView({ block: "nearest" });

@@ -6,11 +6,11 @@ import { cvSchema, emptyCv, type Cv, type Lang, type SectionRef } from "../cv/sc
 import { applyOperations } from "../cv/operations";
 import type { Operation } from "../cv/proposal";
 import { isFixed } from "../cv/sections";
-import { itemsOf, shown, withItems } from "../cv/structure";
+import { itemsOf, sectionOfItem, shown, withItems } from "../cv/structure";
 import type { CvAccent, CvStyle } from "../export/styles";
 import type { ChatMessage } from "./chat";
 import { blankEntry, blankItem, DOC_KEY, newDoc, newId, parseDoc, type Doc } from "./doc";
-import { changedBlocks, getAt, removeFact, removeIndex, setAt, swap, typedText } from "./paths";
+import { changedBlocks, getAt, relocate, removeFact, removeIndex, setAt, swap, typedText } from "./paths";
 
 export type State = {
   /** "loading" only while rendering on the server and hydrating. */
@@ -20,6 +20,8 @@ export type State = {
   future: Cv[];
   /** Blocks touched by the last accepted proposal, undo or redo. */
   changed: string[];
+  /** The CV before that change, to tell which words are new. Null when nothing is marked. */
+  before: Cv | null;
   saving: "ok" | "failed";
   /** Set while the last step was the person deleting something: the page offers to undo it. */
   removed: string | null;
@@ -39,6 +41,7 @@ const loading: State = {
   past: [],
   future: [],
   changed: [],
+  before: null,
   saving: "ok",
   removed: null,
   hid: false,
@@ -103,6 +106,7 @@ export function createStore(storage: () => Storage | null) {
     update({
       doc: { ...doc, cv, sources },
       changed: options.highlight ? changedBlocks(doc.cv, cv) : [],
+      before: options.highlight ? doc.cv : null,
       removed: options.removed || options.hid ? newId() : null,
       hid: Boolean(options.hid),
       ...(options.quiet ? {} : { past: [...past, doc.cv].slice(-HISTORY), future: [] }),
@@ -116,9 +120,12 @@ export function createStore(storage: () => Storage | null) {
     if (!doc || !target) return;
     const id = madeBy.get(from === "past" ? doc.cv : target);
     const others = doc.undone.filter((other) => other !== id);
+    // Going back from a translation changes every word: marking them all says nothing.
+    const translated = doc.cv.lang !== target.lang;
     update({
       doc: { ...doc, cv: target, undone: id && from === "past" ? [...others, id] : others },
-      changed: changedBlocks(doc.cv, target),
+      changed: translated ? [] : changedBlocks(doc.cv, target),
+      before: translated ? null : doc.cv,
       removed: null,
       past: from === "past" ? past.slice(0, -1) : [...past, doc.cv],
       future: from === "past" ? [doc.cv, ...future] : future.slice(1),
@@ -211,6 +218,31 @@ export function createStore(storage: () => Storage | null) {
       const custom = [...doc.cv.custom, { id: section, title, entries: [{ id: entry, ...blankEntry() }] }];
       return setCv(shown({ ...doc.cv, custom }, `custom.${section}`)) ? { section: `custom.${section}`, entry } : null;
     },
+    /** Drops an item before the one at `index`, counted before the move, in its own section or in another. */
+    dropItem(id: string, section: SectionRef, index: number): boolean {
+      const { doc } = get();
+      const from = doc && sectionOfItem(doc.cv, id);
+      if (!doc || !from) return false;
+      try {
+        const cv = from === section ? doc.cv : applyOperations(doc.cv, [{ op: "moveItem", id, section }]);
+        const items = itemsOf(cv, section);
+        const next = relocate(items, items.findIndex((item) => item.id === id), index);
+        return (from !== section || next !== items) && setCv(withItems(cv, section, next));
+      } catch {
+        return false;
+      }
+    },
+    /** The same for a line. `from` and `to` are lists, e.g. "experience.<id>.bullets". */
+    dropLine(from: string, at: number, to: string, index: number): boolean {
+      const { doc } = get();
+      const [lines, target] = doc ? [getAt(doc.cv, from), getAt(doc.cv, to)] : [];
+      if (!doc || !Array.isArray(lines) || !Array.isArray(target) || lines[at] === undefined) return false;
+      if (from === to) {
+        const next = relocate(lines, at, index);
+        return next !== lines && setCv(setAt(doc.cv, from, next));
+      }
+      return setCv(setAt(removeIndex(doc.cv, `${from}.${at}`), to, [...target.slice(0, index), lines[at], ...target.slice(index)]));
+    },
     renameSection(section: SectionRef, title: string) {
       apply({ op: "renameSection", section, title }, { said: title });
     },
@@ -287,11 +319,11 @@ export function createStore(storage: () => Storage | null) {
       const { doc } = get();
       if (!doc) return;
       const confirmed = [...doc.sources.confirmed, ...onlyTranslated(doc.cv, cv, doc.sources)];
-      setCv(cv, { highlight: true });
+      setCv(cv);
       patchDoc({ sources: { ...doc.sources, confirmed } });
     },
     clearChanged() {
-      if (get().changed.length > 0) update({ changed: [] });
+      if (get().changed.length > 0) update({ changed: [], before: null });
     },
     dismissRemoved() {
       if (get().removed) update({ removed: null });

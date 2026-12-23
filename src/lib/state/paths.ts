@@ -114,6 +114,15 @@ export function changedBlocks(before: Cv, after: Cv): string[] {
   return [...new Set([...keys, ...changedSections(before, after, steady)])];
 }
 
+/** Puts one before the one at `index`, counted before the move. The same list when it was already there. */
+export function relocate<T>(list: T[], from: number, index: number): T[] {
+  const to = index > from ? index - 1 : index;
+  if (from < 0 || to === from) return list;
+  const next = list.filter((_, i) => i !== from);
+  next.splice(to, 0, list[from]);
+  return next;
+}
+
 /** The same list when there is nowhere to go. */
 export function swap<T>(list: T[], from: number, step: 1 | -1): T[] {
   const to = from + step;

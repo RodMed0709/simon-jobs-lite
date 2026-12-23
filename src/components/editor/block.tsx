@@ -3,6 +3,7 @@ import type { Dictionary } from "@/i18n";
 import { store } from "@/lib/state/store";
 import { Pencil, type Pose } from "../brand/pencil";
 import { Icon } from "../icons";
+import { AskMenu } from "./ask-menu";
 
 /** A label on the edge of a block, with the pencil standing on it when it is his turn there. */
 export function Marker({ pose, text, isNew }: { pose: Pose | null; text?: string; isNew?: boolean }) {
@@ -15,28 +16,31 @@ export function Marker({ pose, text, isNew }: { pose: Pose | null; text?: string
 }
 
 /** One piece of the CV that can be asked about, moved or removed: a job, a diploma, the summary... */
-export function Block({ id, t, proposed, changed, name, pose, onAsk, moves, children }: {
+export function Block({ id, t, proposed, changed, name, pose, held, onAsk, onPolish, moves, grip, children }: {
   id: string;
   t: Dictionary;
   proposed: boolean;
   changed: boolean;
   name: string;
   pose: Pose | null;
+  /** It is being dragged. */
+  held: boolean;
   onAsk: (block: string, name: string) => void;
+  onPolish: (block: string, name: string, text?: string) => void;
   moves: ReactNode;
+  grip: ReactNode;
   children: ReactNode;
 }) {
   // "experience.<id>", "custom.<id>.entries.<id>", or a block that is not in a list.
   const cut = id.lastIndexOf(".");
   const text = proposed ? t.sheet.proposed : changed ? t.sheet.changed : undefined;
   return (
-    <div data-block={id} className={`block ${proposed ? "is-proposed" : ""} ${changed ? "is-changed" : ""} ${pose ? "has-mascot" : ""}`}>
+    <div data-block={id} className={`block ${proposed ? "is-proposed" : ""} ${changed ? "is-changed" : ""} ${pose ? "has-mascot" : ""} ${held ? "is-held" : ""}`}>
       {text || pose ? <Marker pose={pose} text={text} isNew={changed && !proposed} /> : null}
+      {grip}
       {children}
       <div className="block-tools">
-        <button type="button" className="ask" aria-label={t.sheet.ask(name)} title={t.sheet.ask(name)} onClick={() => onAsk(id, name)}>
-          <Pencil size={26} />
-        </button>
+        <AskMenu t={t} block={id} name={name} onAsk={onAsk} onPolish={onPolish} />
         {moves}
         {cut > 0 ? (
           <button

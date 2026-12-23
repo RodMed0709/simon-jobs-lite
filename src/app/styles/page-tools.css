@@ -1,0 +1,70 @@
+/* On the page: the marker over new words, the light of a jump, dragging, and the button of the pencil. */
+
+/* The words that just changed. The mark is on the copy under the field, which is not seen itself. */
+.field .field-copy mark.just-changed { visibility: visible; color: transparent; background: var(--marker); border-radius: var(--radius-small); -webkit-box-decoration-break: clone; box-decoration-break: clone; animation: marker-fades 4s ease-in forwards; }
+.has-marks .field-copy mark.just-changed { color: inherit; }
+@keyframes marker-fades { 80% { background: var(--marker); } to { background: transparent; } }
+
+/* Where a jump landed */
+.flash { position: absolute; top: 0; left: 0; z-index: 3; pointer-events: none; mix-blend-mode: multiply; }
+.flash span { position: absolute; scroll-margin-top: 90px; border-radius: var(--radius-small); background: var(--marker); box-shadow: 0 0 0 3px var(--marker); animation: flash 2.4s ease-in-out forwards; }
+.flash-place span { background: var(--yellow-soft); box-shadow: 0 0 0 2px var(--wood); }
+@keyframes flash { 0%, 30% { opacity: 0; } 42%, 58% { opacity: 1; } 50% { opacity: 0.45; } 80% { opacity: 1; } to { opacity: 0; } }
+
+/* Dragging */
+.drag-grip { position: absolute; display: grid; place-items: center; width: 26px; height: 28px; color: var(--ink-soft); opacity: 0.45; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: var(--radius); transition: opacity var(--fast); }
+.drag-grip svg path { stroke-width: 3; }
+.block > .drag-grip { left: -32px; top: 4px; }
+.bullets .drag-grip { right: 100%; top: 0; }
+.block:hover > .drag-grip, .bullets li:hover > .drag-grip { opacity: 1; }
+.drag-grip:hover { background: var(--green-soft); color: var(--green); }
+.is-moving, .is-moving .drag-grip, .is-moving textarea { cursor: grabbing; }
+.is-moving .block-tools, .is-moving .moves { visibility: hidden; }
+.is-held { opacity: 0.35; }
+.drop-line { position: absolute; z-index: 4; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--green); pointer-events: none; }
+.drop-line::before { content: ""; position: absolute; left: -6px; top: -4px; width: 12px; height: 12px; border-radius: var(--radius-round); background: var(--green); }
+.drag-name { position: absolute; top: 0; left: 0; z-index: 5; max-width: 220px; padding: 5px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--main); color: var(--on-main); border-radius: var(--radius); box-shadow: var(--shadow-lift); font: 600 14px/1.3 var(--body); pointer-events: none; }
+.sections { position: relative; }
+.drop-slot { position: absolute; left: 0; right: 0; border: 2px dashed var(--green); background: var(--green-veil); }
+
+/* The arrows and "Move to" are for the keyboard: out of sight until it gets to them */
+.block-tools .moves { display: flex; }
+.block-tools .moves:not(:has(:focus-visible)) { position: absolute; }
+.moves:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+.bullets li:is(:hover, :focus-within) > .moves:not(:has(:focus-visible)) { opacity: 0; }
+.moves:has(:focus-visible) { z-index: 5; opacity: 1; background: var(--surface); }
+
+/* Ask the pencil: an outlined button, so nobody takes it for the drawing that stands on the page */
+.block-tools { display: flex; align-items: center; gap: 2px; }
+@media (min-width: 961px) {
+  /* Over the top right corner of the block: there is always room, and it covers none of its text */
+  .block .block-tools, .sheet > .block > .block-tools, .sheet-color > .block > .block-tools { inset: auto 0 100% auto; padding: 2px; border-radius: var(--radius); background: var(--surface); pointer-events: none; }
+  .sheet > .block > .block-tools, .sheet-color > .block > .block-tools { inset: 4px 0 auto auto; }
+  .block:is(:hover, :focus-within) > .block-tools { z-index: 3; pointer-events: auto; }
+  .block:is(:hover, :focus-within) > .marker { opacity: 0; }
+}
+.block .block-tools:has(.move-menu) { z-index: 6; opacity: 1; }
+.block-tools .ask > .menu-open { display: flex; align-items: center; justify-content: center; gap: 5px; width: auto; min-width: 32px; padding: 0 7px; border: 1.5px solid var(--main); background: var(--surface); color: var(--main); font: 700 14px/1 var(--body); white-space: nowrap; }
+.block-tools .ask > .menu-open:is(:hover, [aria-expanded="true"]) { background: var(--marker); }
+.marker, .marker .mascot { cursor: default; }
+
+/* A line of advice that goes to its place on the page */
+.tips-list > li:has(> p > .tips-go), .tips-facts li:has(> .tips-go) { position: relative; }
+.tips-go { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--green); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tips-go svg { flex: none; transition: translate var(--fast); }
+/* All of the line can be clicked, and its other buttons stay above */
+.tips-go::after { content: ""; position: absolute; inset: 0; }
+.tips-list > li:has(> p > .tips-go:hover) { background: var(--green-soft); }
+.tips-go:hover svg { translate: 3px 0; }
+.tips-list > li > :is(.link, .btn), .tips-facts a { position: relative; z-index: 1; }
+
+@media (max-width: 960px) {
+  .drag-grip { width: 34px; height: 44px; opacity: 0.8; }
+  .block > .drag-grip { left: -20px; top: 0; }
+  .bullets .drag-grip { left: -34px; right: auto; }
+  .block-tools .ask > .menu-open { min-height: 44px; border-color: var(--edge-soft); }
+  .block-tools .remove { margin-left: auto; }
+  .block-tools .move-menu { right: auto; left: 0; }
+  .block-tools .moves .move-menu { left: auto; right: 0; }
+  .tips-go { min-height: 44px; }
+}
