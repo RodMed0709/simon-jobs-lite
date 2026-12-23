@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import type { Flag } from "@/lib/cv/contracts";
 import { itemDestinations } from "@/lib/cv/destinations";
 import type { Cv, SectionRef } from "@/lib/cv/schema";
 import { hiddenSections } from "@/lib/cv/sections";
+import { changedTexts } from "@/lib/state/marks";
 import { getAt } from "@/lib/state/paths";
 import type { CvStyle } from "@/lib/export/styles";
 import { store } from "@/lib/state/store";
@@ -13,13 +14,15 @@ import type { Pose } from "../brand/pencil";
 import { Icon } from "../icons";
 import { AddSection } from "./add-section";
 import { Block } from "./block";
-import { Editable, focusField } from "./editable";
+import { DragGrip } from "./drag-grip";
+import { Editable, focusField, JustChanged } from "./editable";
 import { focusMoved, MoveTo } from "./move-to";
 import { Moves } from "./moves";
 import { Questions } from "./questions";
 import { sectionNamer } from "./section-name";
 import { SheetSection } from "./sheet-section";
 import type { SheetKit } from "./sheet-sections";
+import { useDrag } from "./use-drag";
 import { useSectionOrder } from "./use-section-order";
 
 type Props = {
@@ -31,17 +34,39 @@ type Props = {
   /** Blocks an open proposal would touch. */
   proposed: string[];
   changed: string[];
+  /** The CV before those changes. */
+  before: Cv | null;
   /** Where the pencil stands on the page and what he is doing there. */
   helper: { block: string; pose: Pose } | null;
   onAsk: (block: string, name: string) => void;
-  onPolish: (block: string, name: string) => void;
+  onPolish: (block: string, name: string, text?: string) => void;
 };
 
+/** How long the marker stays over what changed. Same as in styles/page-tools.css. */
+const MARKER_STAYS = 4000;
+
 /** The CV on screen, where every text is also a field. The exported files have their own layout in lib/export. */
-export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, onAsk, onPolish }: Props) {
+export function Sheet({ cv, style, accent, t, flags, proposed, changed, before, helper, onAsk, onPolish }: Props) {
   /** The last move, for screen readers. */
   const [moved, setMoved] = useState("");
-  const { list, dragged, grip, move, offset } = useSectionOrder(cv, t, setMoved);
+  const { list, dragged, slot, grip, move, offset } = useSectionOrder(cv, t, setMoved);
+  const page = useRef<HTMLElement>(null);
+  const { start, held, line, label } = useDrag(page, t, setMoved);
+
+  const marks = useMemo(() => (before ? changedTexts(before, cv) : {}), [before, cv]);
+  // The time starts when the page is seen: on a phone it may be behind its tab.
+  useEffect(() => {
+    if (changed.length === 0 || !page.current) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const watcher = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) timer ??= setTimeout(store.clearChanged, MARKER_STAYS);
+    });
+    watcher.observe(page.current);
+    return () => {
+      watcher.disconnect();
+      clearTimeout(timer);
+    };
+  }, [changed]);
 
   const named = sectionNamer(t);
   const nameOf = (ref: string) => named(ref, cv);
@@ -75,6 +100,13 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, 
     );
   }
 
+  function itemGrip(key: string, name: string) {
+    const cut = key.lastIndexOf(".");
+    const id = key.slice(cut + 1);
+    if (cut < 0 || ((getAt(cv, key.slice(0, cut)) as unknown[]).length < 2 && itemDestinations(cv, id).length === 0)) return null;
+    return <DragGrip t={t} thing={{ id, name }} onGrab={start} />;
+  }
+
   const at = (path: string) => flags.filter((flag) => flag.path === path || flag.path.startsWith(`${path}.`));
   const field = (path: string, value: string, key: string, max: number, className = "") => (
     <Editable path={path} value={value} label={t.fields[key]} max={max} className={className} flags={at(path)} />
@@ -87,22 +119,26 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, 
       id={key}
       t={t}
       proposed={proposed.includes(key)}
-      changed={changed.includes(key)}
+      changed={changed[0] === key}
       name={name || blockName(key)}
       pose={helper?.block === key ? helper.pose : null}
+      held={held?.line === undefined && held !== null && key.endsWith(`.${held.id}`)}
+      grip={itemGrip(key, name || blockName(key))}
       onAsk={onAsk}
+      onPolish={onPolish}
       moves={itemMoves(key, name || blockName(key))}
     >
       {children}
     </Block>
   );
   const notes = (...paths: string[]) => <Questions flags={paths.flatMap(at)} t={t} />;
-  const kit: SheetKit = { t, at, field, block, notes, nameOf, announce: setMoved, onPolish };
+  const kit: SheetKit = { t, at, field, block, notes, nameOf, announce: setMoved, onPolish, onGrab: start, held };
   const { person } = cv;
   const hidden = hiddenSections(cv);
 
   return (
-    <article className={`paper sheet sheet-${style}`} style={{ "--accent": accent } as CSSProperties} aria-label={t.sheet.label}>
+    <JustChanged value={marks}>
+    <article ref={page} className={`paper sheet sheet-${style} ${held ? "is-moving" : ""}`} style={{ "--accent": accent } as CSSProperties} aria-label={t.sheet.label}>
       {block(
         "person",
         <header className="sheet-head">
@@ -134,6 +170,7 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, 
       )}
 
       <div ref={list} className={`sections ${dragged ? "is-sorting" : ""}`}>
+        {slot ? <span className="drop-slot" style={slot} aria-hidden="true" /> : null}
         {cv.sectionOrder.map((key, index) => (
           <SheetSection
             key={key}
@@ -142,7 +179,7 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, 
             index={index}
             kit={kit}
             proposed={proposed.includes(key)}
-            changed={changed.includes(key)}
+            changed={changed[0] === key}
             pose={helper?.block === key ? helper.pose : null}
             dragged={dragged === key}
             style={offset(index)}
@@ -166,6 +203,9 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, 
         </p>
       ) : null}
       <AddSection cv={cv} t={t} />
+      {line ? <span className="drop-line" style={line} aria-hidden="true" /> : null}
+      {held ? <span ref={label} className="drag-name" aria-hidden="true">{held.name}</span> : null}
     </article>
+    </JustChanged>
   );
 }

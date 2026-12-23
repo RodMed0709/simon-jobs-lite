@@ -19,8 +19,7 @@
   .styles.is-open { --mini: 104px; --mini-scale: 0.1275; }
   .download-menu .btn { flex: 1; min-height: 56px; font-size: 19px; }
   .toast-place { bottom: calc(72px + env(safe-area-inset-bottom)); }
-  .bullets .moves { position: static; display: none; opacity: 1; }
-  .bullets li:focus-within > .moves, .bullets .moves.is-held { display: flex; justify-content: flex-end; }
+  .bullets .moves:has(:focus-visible) { position: static; justify-content: flex-end; }
   .moves button { width: 44px; height: 44px; }
   .steps { display: flex; margin-left: auto; }
   .section-head { display: flex; align-items: center; }
@@ -87,8 +86,6 @@
   .mat .sheet:not(.mini *) .section-body { margin-left: 0; }
   .mat .sheet:not(.mini *) .section-head { padding-left: 36px; }
   .mat .sheet:not(.mini *) .line:not(.line-sub, .line-pair) { flex-direction: column; }
-  .mat .sheet:not(.mini *) .line { padding-right: 42px; }
-  .section-body > .block > .field, .sheet .cv-name.field { margin-right: 42px; }
   .mat .sheet:not(.mini *) .line-pair { flex-wrap: wrap; }
   .mat .sheet:not(.mini *) .dates { max-width: 100%; font-size: 1em; }
   .grip { left: -12px; }
@@ -99,8 +96,7 @@
   .section-head:has(> .marker) .grip { top: auto; bottom: 0; translate: none; }
   .section-body > .block:has(> .marker) { margin-top: 24px; }
   .is-sorting .section { padding-left: 14px; }
-  .block-tools, .sheet > .block > .block-tools, .sheet-color > .block > .block-tools { position: static; display: flex; justify-content: flex-end; opacity: 1; }
-  .block-tools .ask { position: absolute; top: 0; right: -4px; }
+  .block-tools, .sheet > .block > .block-tools, .sheet-color > .block > .block-tools { position: static; display: flex; align-items: center; opacity: 1; }
   .field textarea, .field-copy { padding-block: 10px; }
   .field { min-width: 44px; min-height: 44px; }
   .bullets li::before { top: 10px; }

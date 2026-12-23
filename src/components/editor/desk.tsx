@@ -9,6 +9,7 @@ import { findUnsupported } from "@/lib/verify";
 import { Pencil } from "../brand/pencil";
 import { useDoc, useUi } from "../hooks";
 import { Chat, type ChatHandle } from "./chat";
+import { flashText } from "./flash";
 import { Progress } from "./progress";
 import { Receipt } from "./receipt";
 import { Sheet } from "./sheet";
@@ -81,8 +82,10 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
     });
   }
 
-  function revealBlocks(blocks: string[]) {
-    if (blocks[0]) reveal(blocks.map((block) => `[data-block="${CSS.escape(block)}"]`).join(","));
+  function revealBlocks(blocks: string[], text?: string) {
+    // On a phone the page may have just come out of its tab.
+    if (text !== undefined) requestAnimationFrame(() => pane.current && flashText(pane.current, blocks, text));
+    else if (blocks[0]) reveal(blocks.map((block) => `[data-block="${CSS.escape(block)}"]`).join(","));
   }
 
   function showFlags() {
@@ -142,14 +145,16 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
               flags={flags}
               proposed={proposed}
               changed={state.changed}
+              before={state.before}
               helper={helper}
               onAsk={(block, name) => {
                 setAbout({ block, name });
                 setTab("chat");
+                requestAnimationFrame(() => chat.current?.focus());
               }}
-              onPolish={(block, name) => {
+              onPolish={(block, name, text) => {
                 setTab("chat");
-                chat.current?.polish({ block, name });
+                chat.current?.polish({ block, name }, text);
               }}
             />
           </div>

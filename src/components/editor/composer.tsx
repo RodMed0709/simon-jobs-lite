@@ -7,13 +7,16 @@ export type ComposerHandle = {
   /** Leaves a sentence started, after whatever was there. `ask` goes with it while the person keeps its beginning. */
   draft: (text: string, ask?: Ask) => void;
   clear: () => void;
+  focus: () => void;
 };
 
 /** The box to write in. */
-export function Composer({ ref, focused, t, busy, locked, onSend, onStop }: {
+export function Composer({ ref, focused, hint, t, busy, locked, onSend, onStop }: {
   ref: Ref<ComposerHandle>;
   /** Opened by asking about a block: the person is about to write. */
   focused: boolean;
+  /** What to write, when it is about a block. */
+  hint?: string;
   t: Dictionary;
   busy: boolean;
   locked: boolean;
@@ -36,6 +39,7 @@ export function Composer({ ref, focused, t, busy, locked, onSend, onStop }: {
       });
     },
     clear: () => setText(""),
+    focus: () => field.current?.focus(),
   }));
 
   function submit() {
@@ -62,7 +66,7 @@ export function Composer({ ref, focused, t, busy, locked, onSend, onStop }: {
           autoFocus={focused}
           value={text}
           maxLength={6000}
-          placeholder={t.chat.placeholder}
+          placeholder={hint ?? t.chat.placeholder}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             // On a phone Enter is the only way to get a new line.

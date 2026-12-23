@@ -17,7 +17,11 @@ import { useCvChat, type About } from "./use-cv-chat";
 import { useLogScroll } from "./use-log-scroll";
 
 /** What the page can ask the chat to do. */
-export type ChatHandle = { polish: (about: About) => void };
+export type ChatHandle = {
+  /** Sends a message about a block. Without `text` it asks for better wording. */
+  polish: (about: About, text?: string) => void;
+  focus: () => void;
+};
 
 type Props = {
   ref: Ref<ChatHandle>;
@@ -26,7 +30,7 @@ type Props = {
   /** The CV is being translated: nothing may change it meanwhile. */
   locked: boolean;
   /** Brings blocks of the page into view. */
-  onSee: (blocks: string[]) => void;
+  onSee: (blocks: string[], text?: string) => void;
   /** On a phone the page is behind a tab. */
   onOpenSheet: () => void;
   /** The block the next message is about. */
@@ -54,11 +58,12 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
   const actions = { onAsk: ask, onDraft: (text: string, what?: Ask) => composer.current?.draft(text, what) };
 
   useImperativeHandle(ref, () => ({
-    polish(target) {
+    polish(target, text = t.chat.improveText) {
       // The pencil is still answering: leave it ready to send.
       if (busy || locked) onAbout(target);
-      else send(t.chat.improveText, true, target);
+      else send(text, true, target);
     },
+    focus: () => composer.current?.focus(),
   }));
 
   const last = messages.at(-1);
@@ -178,6 +183,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
         ref={composer}
         key={about?.block ?? ""}
         focused={about !== null}
+        hint={about ? t.page.askHint(about.name) : undefined}
         t={t}
         busy={busy}
         locked={locked}

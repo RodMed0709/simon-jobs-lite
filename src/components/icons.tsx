@@ -16,6 +16,7 @@ const paths = {
   upload: "M12 16V5M6.5 10L12 4.5l5.5 5.5M5 20h14",
   lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.5 20c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5",
+  goTo: "M5 12h14M13 6l6 6-6 6",
   moveTo: "M4 5v14M8 12h12M15 7l5 5-5 5",
   download: "M12 4v11M7 10.5l5 5 5-5M5 20h14",
 } as const;

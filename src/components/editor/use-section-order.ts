@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { Dictionary } from "@/i18n";
 import type { Cv, SectionRef } from "@/lib/cv/schema";
 import { store } from "@/lib/state/store";
+import { autoscroll } from "./autoscroll";
 import { sectionNamer } from "./section-name";
 
 type Drag = { key: SectionRef; from: number; to: number; shift: number };
@@ -14,7 +15,7 @@ export function useSectionOrder(cv: Cv, t: Dictionary, announce: (text: string) 
   const [drag, setDrag] = useState<Drag | null>(null);
   const list = useRef<HTMLDivElement>(null);
   /** Pointer position, and where it was over the folded list when the drag began. */
-  const grab = useRef({ y: 0, origin: 0 });
+  const grab = useRef({ y: 0, origin: 0, scroll: 0 });
 
   const draggedKey = drag?.key;
   // Folding changes the page under the pointer: bring the grabbed section back to it before painting.
@@ -26,7 +27,22 @@ export function useSectionOrder(cv: Cv, t: Dictionary, announce: (text: string) 
     const center = () => row.getBoundingClientRect().top + ROW / 2;
     pane.scrollTop += center() - grab.current.y;
     grab.current.origin = grab.current.y;
+    grab.current.scroll = pane.scrollTop;
+    return autoscroll(pane, () => grab.current.y, () => follow(pane.scrollTop));
   }, [draggedKey]);
+
+  useEffect(() => {
+    if (!draggedKey) return;
+    const escape = (event: globalThis.KeyboardEvent) => event.key === "Escape" && setDrag(null);
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [draggedKey]);
+
+  /** The page may have moved under the pointer, so what it scrolled counts too. */
+  function follow(scrollTop: number) {
+    const shift = grab.current.y - grab.current.origin + scrollTop - grab.current.scroll;
+    setDrag((held) => held && { ...held, shift, to: Math.max(0, Math.min(store.get().doc!.cv.sectionOrder.length - 1, Math.round(held.from + shift / ROW))) });
+  }
 
   function move(key: SectionRef, to: number) {
     const order = cv.sectionOrder.filter((other) => other !== key);
@@ -44,14 +60,13 @@ export function useSectionOrder(cv: Cv, t: Dictionary, announce: (text: string) 
     onPointerDown(event: PointerEvent<HTMLButtonElement>) {
       if (event.button !== 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);
-      grab.current = { y: event.clientY, origin: event.clientY };
+      grab.current = { y: event.clientY, origin: event.clientY, scroll: 0 };
       setDrag({ key, from: index, to: index, shift: 0 });
     },
     onPointerMove(event: PointerEvent<HTMLButtonElement>) {
       if (!drag) return;
-      const shift = event.clientY - grab.current.origin;
-      const to = Math.max(0, Math.min(cv.sectionOrder.length - 1, Math.round(drag.from + shift / ROW)));
-      setDrag({ ...drag, shift, to });
+      grab.current.y = event.clientY;
+      follow(list.current?.closest(".mat")?.scrollTop ?? 0);
     },
     onPointerUp() {
       if (!drag) return;
@@ -61,7 +76,6 @@ export function useSectionOrder(cv: Cv, t: Dictionary, announce: (text: string) 
     onPointerCancel: () => setDrag(null),
     onKeyDown(event: KeyboardEvent) {
       const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
-      if (event.key === "Escape") setDrag(null);
       if (!step) return;
       event.preventDefault();
       const to = index + step;
@@ -77,5 +91,7 @@ export function useSectionOrder(cv: Cv, t: Dictionary, announce: (text: string) 
     return { transform: `translateY(${gap}px)` };
   }
 
-  return { list, dragged: draggedKey, grip, move, offset };
+  const slot = drag ? { top: drag.to * ROW, height: ROW } : null;
+
+  return { list, slot, dragged: draggedKey, grip, move, offset };
 }

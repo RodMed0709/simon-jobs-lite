@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, Fragment, use, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Flag } from "@/lib/cv/contracts";
+import type { Marks, Range } from "@/lib/state/marks";
 import { getAt } from "@/lib/state/paths";
 import { store } from "@/lib/state/store";
 
@@ -23,6 +24,21 @@ type Props = {
   /** One entry of a list: Enter opens the next one and leaving it blank removes it. */
   listItem?: boolean;
 };
+
+/** The words that just changed, for the fields to put the marker on. */
+export const JustChanged = createContext<Marks>({});
+
+/** The marker goes on the copy under the field, so the text itself stays clean. */
+function withMarker(text: string, start: number, ranges: Range[]): ReactNode[] {
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const [from, to] of ranges.map((range) => range.map((edge) => Math.min(text.length, Math.max(0, edge - start))))) {
+    if (to <= from) continue;
+    out.push(text.slice(at, from), <mark key={from} className="just-changed">{text.slice(from, to)}</mark>);
+    at = to;
+  }
+  return [...out, text.slice(at)];
+}
 
 /** Splits the text around the facts nobody backed, so they can be marked. */
 function split(text: string, values: string[]): { text: string; marked: boolean }[] {
@@ -56,6 +72,10 @@ export function Editable({ path, value, label, hint, max, flags = [], className 
   const marks = flags.map((flag) => flag.value);
   const pieces = split(shown, marks);
   const marked = pieces.some((piece) => piece.marked);
+  const fresh = use(JustChanged)[path];
+  // While somebody types, the positions no longer hold.
+  const marker = draft === null && fresh ? fresh : [];
+  const starts = pieces.map((_, i) => pieces.slice(0, i).reduce((sum, piece) => sum + piece.text.length, 0));
   const input = useRef<HTMLTextAreaElement>(null);
 
   function save(text: string | null) {
@@ -85,7 +105,12 @@ export function Editable({ path, value, label, hint, max, flags = [], className 
   return (
     <span className={`field ${marked ? "has-marks" : ""} ${shown ? "" : "is-blank"} ${className}`}>
       <span className="field-copy" aria-hidden="true">
-        {shown ? pieces.map((piece, i) => (piece.marked ? <mark key={i}>{piece.text}</mark> : piece.text)) : (hint ?? label)}
+        {shown
+          ? pieces.map((piece, i) => {
+              const text = withMarker(piece.text, starts[i], marker);
+              return piece.marked ? <mark key={i}>{text}</mark> : <Fragment key={i}>{text}</Fragment>;
+            })
+          : (hint ?? label)}
         {"\u200b"}
       </span>
       <textarea
