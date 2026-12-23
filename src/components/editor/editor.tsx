@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { HOLD_LONG_MS } from "@/lib/state/hold";
 import { store } from "@/lib/state/store";
 import { Pencil } from "../brand/pencil";
 import { LangSwitch, Wordmark } from "../chrome";
-import { Dialog } from "../dialog";
 import { useDoc, useUi } from "../hooks";
 import { Icon } from "../icons";
 import { Desk } from "./desk";
+import { HoldButton } from "./hold-button";
 import { useVisibleViewport } from "./use-visible-viewport";
 
 /** The /editor page: its header, and the open CV or a way back when there is none. */
@@ -17,7 +18,6 @@ export function Editor() {
   const { doc, status, synced } = useDoc();
   const { t } = useUi();
   const router = useRouter();
-  const [erasing, setErasing] = useState(false);
   /** The download button lives in the header but belongs to the open CV. */
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
@@ -35,10 +35,20 @@ export function Editor() {
         ) : null}
         <LangSwitch />
         {doc ? (
-          <button type="button" className="erase" onClick={() => setErasing(true)} aria-label={t.editor.erase}>
+          <HoldButton
+            t={t}
+            className="erase"
+            label={t.editor.erase}
+            ms={HOLD_LONG_MS}
+            ask={{ title: t.editor.eraseTitle, text: t.editor.eraseText, go: t.editor.eraseGo }}
+            onErase={() => {
+              store.erase();
+              router.push("/");
+            }}
+          >
             <Icon name="trash" />
-            <span>{t.editor.erase}</span>
-          </button>
+            <span className="erase-name">{t.editor.erase}</span>
+          </HoldButton>
         ) : null}
         <div className="top-slot" ref={setSlot} />
       </header>
@@ -52,27 +62,6 @@ export function Editor() {
           {status === "empty" ? <Link className="btn btn-main btn-big" href="/">{t.editor.goHome}</Link> : null}
         </main>
       )}
-
-      {erasing ? (
-        <Dialog
-          title={t.editor.eraseTitle}
-          onClose={() => setErasing(false)}
-          actions={[
-            { label: t.cancel, onClick: () => setErasing(false) },
-            {
-              label: t.editor.eraseGo,
-              tone: "danger",
-              onClick: () => {
-                setErasing(false);
-                store.erase();
-                router.push("/");
-              },
-            },
-          ]}
-        >
-          <p>{t.editor.eraseText}</p>
-        </Dialog>
-      ) : null}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { store } from "@/lib/state/store";
 import { Pencil, type Pose } from "../brand/pencil";
 import { Icon } from "../icons";
 import { AskMenu } from "./ask-menu";
+import { HoldButton } from "./hold-button";
 
 /** A label on the edge of a block, with the pencil standing on it when it is his turn there. */
 export function Marker({ pose, text, isNew }: { pose: Pose | null; text?: string; isNew?: boolean }) {
@@ -43,15 +44,9 @@ export function Block({ id, t, proposed, changed, name, pose, held, onAsk, onPol
         <AskMenu t={t} block={id} name={name} onAsk={onAsk} onPolish={onPolish} />
         {moves}
         {cut > 0 ? (
-          <button
-            type="button"
-            className="remove"
-            aria-label={t.sheet.removeItem(name)}
-            title={t.sheet.removeItem(name)}
-            onClick={() => store.removeItem(id.slice(0, cut), id.slice(cut + 1))}
-          >
-            <Icon name="cross" size={16} />
-          </button>
+          <HoldButton t={t} className="remove" label={t.sheet.removeItem(name)} onErase={() => store.removeItem(id.slice(0, cut), id.slice(cut + 1))}>
+            <Icon name="trash" size={16} />
+          </HoldButton>
         ) : null}
       </div>
     </div>

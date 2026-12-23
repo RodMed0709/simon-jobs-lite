@@ -3,6 +3,7 @@ import type { Dictionary } from "@/i18n";
 import { clampCrop, MAX_ZOOM, pan, placement, WHOLE, zoomTo } from "@/lib/photo/crop";
 import { cutPhoto, type Photo } from "@/lib/photo/file";
 import { Dialog } from "../dialog";
+import { HoldButton } from "./hold-button";
 
 /** A photo still without its cut. */
 export type Draft = Omit<Photo, "picture">;
@@ -147,7 +148,11 @@ export function PhotoDialog({ t, draft, problem, onChoose, onRemove, onClose, on
       <div className="photo-more">
         <button type="button" className="link" onClick={() => setCrop(WHOLE)}>{t.photo.reset}</button>
         <button type="button" className="link" onClick={onChoose}>{t.photo.change}</button>
-        {onRemove ? <button type="button" className="link" onClick={onRemove}>{t.photo.remove}</button> : null}
+        {onRemove ? (
+          <HoldButton t={t} className="link" label={t.photo.remove} ask={{ title: t.hold.ask(t.photo.remove), text: t.hold.photo, go: t.hold.go }} onErase={onRemove}>
+            {t.photo.remove}
+          </HoldButton>
+        ) : null}
       </div>
       <p className="photo-error" role="status">{said}</p>
       <p className="photo-hint">{t.photo.private} {t.photo.region}</p>

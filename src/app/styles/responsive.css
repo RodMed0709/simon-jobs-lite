@@ -6,7 +6,7 @@
   .how ol { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
   .editor-top { padding: 4px 12px; flex-wrap: wrap; gap: 0 6px; }
   .sample-note { order: 5; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
-  .erase span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .erase-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .erase { min-width: 40px; justify-content: center; }
   .bar { display: grid; grid-template-columns: repeat(3, 1fr); z-index: 9; background: var(--surface); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
   .bar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; padding: 4px 2px; border: 0; background: none; color: var(--ink-soft); font-size: 14.5px; line-height: 1.1; }

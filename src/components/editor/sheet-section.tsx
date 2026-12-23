@@ -6,6 +6,7 @@ import type { Pose } from "../brand/pencil";
 import { Icon } from "../icons";
 import { Marker } from "./block";
 import { Editable, focusField } from "./editable";
+import { HoldButton } from "./hold-button";
 import { customContent, sectionContent, type SheetKit } from "./sheet-sections";
 
 type Props = {
@@ -79,9 +80,9 @@ export function SheetSection({ cv, section, index, kit, proposed, changed, pose,
             {t.structure.hide}
           </button>
           {custom ? (
-            <button type="button" className="add add-small quiet" aria-label={t.structure.removeOf(name)} onClick={() => store.removeSection(section)}>
+            <HoldButton t={t} className="add add-small quiet" label={t.structure.removeOf(name)} onErase={() => store.removeSection(section)}>
               {t.structure.remove}
-            </button>
+            </HoldButton>
           ) : null}
         </div>
       </div>

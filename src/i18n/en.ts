@@ -327,6 +327,16 @@ export const en: Dictionary = {
     bring: "Hidden sections:",
   },
 
+  hold: {
+    hint: "Hold to erase",
+    describe: "Hold until it fills up to erase. A single press asks first.",
+    ask: (name) => `${name}?`,
+    text: "You can bring it back with Undo.",
+    go: "Yes, erase it",
+    tip: "To skip this question, hold the button until it fills with red.",
+    photo: "Your photo is erased from this browser. To use it again, upload it.",
+    line: (n) => `Remove achievement ${n}`,
+  },
   outline: {
     label: "The sections of your resume",
     person: "Contact",

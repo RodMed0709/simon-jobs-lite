@@ -326,6 +326,16 @@ export const es = {
     bring: "Secciones ocultas:",
   },
 
+  hold: {
+    hint: "Mantén presionado para borrar",
+    describe: "Mantén presionado hasta que se llene para borrar. Si solo presionas una vez, primero te pregunta.",
+    ask: (name: string) => `¿${name}?`,
+    text: "Puedes recuperarlo con Deshacer.",
+    go: "Sí, borrar",
+    tip: "Para saltarte esta pregunta, mantén presionado el botón hasta que se llene de rojo.",
+    photo: "Tu foto se borra de este navegador. Para usarla otra vez, súbela de nuevo.",
+    line: (n: number) => `Quitar logro ${n}`,
+  },
   outline: {
     label: "Las secciones de tu currículum",
     person: "Contacto",
