@@ -13,6 +13,8 @@ export const askSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("career") }),
   /** One recommendation of the improvements card. */
   z.object({ kind: z.literal("fix"), what: z.string().min(1).max(600), needs: z.enum(["change", "fact"]) }),
+  /** One rough line, to be written well: bullet `line` of the job or entry `id`. `answer` replies to a question about it. */
+  z.object({ kind: z.literal("shine"), id: z.string().min(1).max(100), line: z.number().int().min(0).max(40), text: z.string().min(1).max(600), answer: z.string().min(1).max(300).optional() }),
 ]);
 export type Ask = z.infer<typeof askSchema>;
 

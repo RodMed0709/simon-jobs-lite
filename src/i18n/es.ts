@@ -325,6 +325,20 @@ export const es = {
     bring: "Secciones ocultas:",
   },
 
+  shine: {
+    go: "Embellecer",
+    goOf: (name: string) => `Embellecer: ${name}`,
+    about: "Escríbelo como te salga y el lápiz lo redacta bien",
+    sent: (line: string) => `Embellece esta línea: “${line}”`,
+    writing: "Redactándolo bien…",
+    ready: "Nueva versión de esta línea",
+    before: "Antes:",
+    keep: "Me la quedo",
+    back: "Regresar",
+    send: "Escríbelo con esto",
+    leave: "Dejarla como estaba",
+    failed: "No pude redactarla sin agregar cosas que no dijiste. Intenta otra vez o cuéntame un poco más.",
+  },
   margin: {
     tools: (name: string) => `Herramientas de ${name}`,
   },

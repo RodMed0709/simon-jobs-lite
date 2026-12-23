@@ -96,7 +96,8 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
     void sendMessage();
   }
 
-  function decide(part: ProposalPart & { state: "input-available" }, decision: "accepted" | "rejected") {
+  /** `quiet` leaves it there: the pencil does not answer with the next step. */
+  function decide(part: ProposalPart & { state: "input-available" }, decision: "accepted" | "rejected", quiet = false) {
     if (decision === "accepted") {
       try {
         store.accept((cv) => applyOperations(cv, part.input.operations), part.toolCallId);
@@ -108,7 +109,7 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
     }
     setCut(false);
     // The library only answers calls of the last message. An older one is closed without giving the turn back.
-    if (!messages.at(-1)?.parts.some((other) => isProposal(other) && other.toolCallId === part.toolCallId)) {
+    if (quiet || !messages.at(-1)?.parts.some((other) => isProposal(other) && other.toolCallId === part.toolCallId)) {
       setMessages(settle(messages, part.toolCallId, decision));
       return;
     }

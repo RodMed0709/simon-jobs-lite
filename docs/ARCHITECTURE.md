@@ -64,6 +64,16 @@ After accepting, the card says that the change is in. The model is only asked fo
 
 The improvements and career cards work the same way, without a second request.
 
+## Make one line shine
+
+1. "Make it shine" (`shine.tsx`) sends the line as a `data-ask` part of kind `shine`, with the job it belongs to and its number. Here the words in that part are the person's, so `saidBy` does count them.
+2. `lib/ai/shine.ts` lets the proposal change that line and nothing else, and refuses praise and results that the person did not mention. A single word, such as "sales", gets a question instead.
+3. `shineOf` (`lib/state/shine.ts`) reads from the talk where the line is: being written, a question, or a new version to keep or go back from. The same proposal is also a card in the chat.
+
+## The sheet and its margin
+
+The white sheet only has what is printed. The tools of a block, a line or a section are next to it in the page's HTML, and `margin.css` puts them in the margin from 1240px. Below that they go under the block that was touched (`use-active.ts`). Everything that erases is a `HoldButton`: held until it fills up, or a click and a question.
+
 ## Sections and moving things
 
 The six fixed sections have their own shape. Any other one (projects, volunteering, awards...) is in `cv.custom`: a title and entries with a title, organization, place, dates and lines, all optional. `cv.headings` holds the titles people gave to fixed sections. Both have a default in the schema, so resumes saved before they existed still open.

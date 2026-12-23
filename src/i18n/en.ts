@@ -326,6 +326,20 @@ export const en: Dictionary = {
     bring: "Hidden sections:",
   },
 
+  shine: {
+    go: "Make it shine",
+    goOf: (name) => `Make it shine: ${name}`,
+    about: "Jot it down your way and the pencil writes it well",
+    sent: (line) => `Make this line shine: “${line}”`,
+    writing: "Writing it well…",
+    ready: "New version of this line",
+    before: "Before:",
+    keep: "Keep it",
+    back: "Go back",
+    send: "Write it with this",
+    leave: "Leave it as it was",
+    failed: "I couldn't write this one without adding things you didn't say. Try again or add a bit more detail.",
+  },
   margin: {
     tools: (name) => `Tools for ${name}`,
   },

@@ -9,6 +9,7 @@ import { HoldButton } from "./hold-button";
 import { focusMoved, MoveTo } from "./move-to";
 import { Moves } from "./moves";
 import type { SheetKit } from "./sheet-sections";
+import { ShineButton, ShineLine } from "./shine";
 
 /** Goes in the margin, with the tools of the block. */
 export function AddLine({ base, bullets, kit }: { base: string; bullets: string[]; kit: SheetKit }) {
@@ -28,7 +29,7 @@ export function AddLine({ base, bullets, kit }: { base: string; bullets: string[
 
 /** The lines under a job or an entry. `base` is its path. */
 export function Bullets({ cv, base, id, bullets, kit }: { cv: Cv; base: string; id: string; bullets: string[]; kit: SheetKit }) {
-  const { t, at, notes, announce, nameOf, held, onGrab, active, leaveLine } = kit;
+  const { t, at, notes, announce, nameOf, held, onGrab, active, leaveLine, shine } = kit;
   const { items, sections } = bulletDestinations(cv, id);
   const places = [...items.map((item) => ({ key: item.id, name: item.name })), ...sections.map((ref) => ({ key: ref, name: nameOf(ref) }))];
 
@@ -62,8 +63,9 @@ export function Bullets({ cv, base, id, bullets, kit }: { cv: Cv; base: string; 
                 />
               ) : null}
             </Moves>
-            {active.block === base && active.line === i ? (
+            {active.block === base && active.line === i && shine.shine?.path !== `${base}.bullets.${i}` ? (
               <span className="line-tools">
+                <ShineButton t={t} path={`${base}.bullets.${i}`} name={name} kit={shine} />
                 <HoldButton
                   t={t}
                   className="remove"
@@ -77,6 +79,7 @@ export function Bullets({ cv, base, id, bullets, kit }: { cv: Cv; base: string; 
                 </HoldButton>
               </span>
             ) : null}
+            {shine.shine?.path === `${base}.bullets.${i}` ? <ShineLine key={shine.shine.ask} t={t} shine={shine.shine} kit={shine} /> : null}
             {notes(`${base}.bullets.${i}`)}
           </li>
         );

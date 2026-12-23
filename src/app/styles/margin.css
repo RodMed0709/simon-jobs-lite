@@ -44,7 +44,7 @@
   .block-tools .ask > .menu-open { min-height: 34px; padding: 0 6px; }
   .block-tools > .remove { width: 30px; }
   /* The tools of the block start under the ones of its line */
-  .has-line > .block-tools { top: calc(var(--line) + var(--under-line, 34px)); }
+  .has-line > .block-tools { top: calc(var(--line) + var(--under-line, 72px)); }
 
   /* They show for the block under the pointer or in use, and wait a moment before they go */
   .block-tools, .line-tools, .section-tools > .quiet { opacity: 0; pointer-events: none; transition: opacity var(--fast) 0.35s, pointer-events 0s 0.35s allow-discrete; }
@@ -67,10 +67,12 @@
   .block.is-active > .block-tools, .block.is-active .line-tools, .section.is-active > .section-body > .section-tools > .quiet { opacity: 1; pointer-events: auto; }
   .polish, .add, .quiet { min-height: 44px; }
   .remove { width: 44px; height: 44px; }
-  .has-line { --under-line: 48px; }
+  .has-line { --under-line: 92px; }
 }
 @media (min-width: 1440px) {
-  .page { --margin: 160px; }
+  .page { --margin: 160px; --under-line: 34px; }
+  .line-tools { flex-wrap: nowrap; gap: 2px; }
+  .line-tools > .remove { width: 30px; }
 }
 @media (min-width: 1600px) {
   .page { --margin: 184px; }

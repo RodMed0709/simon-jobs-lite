@@ -5,6 +5,7 @@ import type { Cv, CustomSection, SectionKey } from "@/lib/cv/schema";
 import { Icon } from "../icons";
 import { AddLine, Bullets } from "./bullets";
 import { Editable } from "./editable";
+import type { ShineKit } from "./shine";
 import type { Active } from "./use-active";
 import type { Held } from "./use-drag";
 
@@ -27,6 +28,7 @@ export type SheetKit = {
   held: Held | null;
   active: Active;
   leaveLine: () => void;
+  shine: ShineKit;
 };
 
 const splitList = (text: string) =>

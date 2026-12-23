@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Flag } from "@/lib/cv/contracts";
 import { pendingProposals } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
+import { getAt } from "@/lib/state/paths";
 import { touchedBlocks } from "@/lib/state/preview";
 import { receipt } from "@/lib/state/receipt";
+import { shineOf } from "@/lib/state/shine";
 import { store } from "@/lib/state/store";
 import { findUnsupported } from "@/lib/verify";
 import { Pencil } from "../brand/pencil";
@@ -20,6 +22,12 @@ import type { About } from "./use-cv-chat";
 import { placeOf } from "./use-section-on-screen";
 import { useUndoKeys } from "./use-undo-keys";
 
+/** What a job or an entry is called. */
+const nameAt = (cv: Doc["cv"], path: string) => {
+  const item = getAt(cv, path) as { role?: string; title?: string } | undefined;
+  return item?.role || item?.title || "";
+};
+
 /** An open CV: the chat on one side, the page on the other, and what each has to know about the other. */
 export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
   const state = useDoc();
@@ -31,6 +39,9 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
   const [about, setAbout] = useState<About | null>(null);
   const [talkingAbout, setTalkingAbout] = useState<string | null>(null);
   const [cheering, setCheering] = useState(false);
+  const [busy, setBusy] = useState(false);
+  /** A question about a line that the person left without an answer. */
+  const [dismissed, setDismissed] = useState<string | null>(null);
   const pane = useRef<HTMLDivElement>(null);
   /** Blocks accepted while a phone was showing the chat: the page opens there. */
   const unseen = useRef<string[]>([]);
@@ -74,6 +85,11 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
     return null;
   }, [about, cheering, proposed, state.changed, talkingAbout]);
 
+  const shine = useMemo(() => {
+    const found = shineOf(doc.messages, doc.cv, busy);
+    return found?.ask === dismissed ? null : found;
+  }, [busy, dismissed, doc.cv, doc.messages]);
+
   function reveal(selector: string, place: "start" | "center" = "center") {
     requestAnimationFrame(() => {
       const target = pane.current?.querySelector(selector);
@@ -111,6 +127,7 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
           about={about}
           onAbout={setAbout}
           onTalkingAbout={setTalkingAbout}
+          onBusy={setBusy}
           cheering={cheering}
           onAccepted={(blocks) => {
             setCheering(true);
@@ -153,6 +170,17 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
                 changed={state.changed}
                 before={state.before}
                 helper={helper}
+                shine={{
+                  shine,
+                  busy: busy || translating,
+                  onShine: (path, text, answer) => {
+                    const [, block, id, line] = path.match(/^(.*?([^.]+))\.bullets\.(\d+)$/)!;
+                    setDismissed(null);
+                    chat.current?.shine({ block, name: nameAt(doc.cv, block) || t.fields.bullets }, { kind: "shine", id, line: Number(line), text, answer });
+                  },
+                  onDecide: ({ call }, decision) => chat.current?.decide(call, decision),
+                  onDismiss: ({ ask }) => setDismissed(ask),
+                }}
                 onAsk={(block, name) => {
                   setAbout({ block, name });
                   setTab("chat");

@@ -24,6 +24,7 @@ import { Questions } from "./questions";
 import { sectionNamer } from "./section-name";
 import { SheetSection } from "./sheet-section";
 import type { SheetKit } from "./sheet-sections";
+import type { ShineKit } from "./shine";
 import { useActive } from "./use-active";
 import { useDrag } from "./use-drag";
 import { useSectionOrder } from "./use-section-order";
@@ -41,6 +42,8 @@ type Props = {
   before: Cv | null;
   /** Where the pencil stands on the page and what he is doing there. */
   helper: { block: string; pose: Pose } | null;
+  /** Writing a line well, on the line itself. */
+  shine: ShineKit;
   onAsk: (block: string, name: string) => void;
   onPolish: (block: string, name: string, text?: string) => void;
 };
@@ -49,7 +52,7 @@ type Props = {
 const MARKER_STAYS = 4000;
 
 /** The CV on screen, where every text is also a field. The exported files have their own layout in lib/export. */
-export function Sheet({ cv, style, accent, t, flags, proposed, changed, before, helper, onAsk, onPolish }: Props) {
+export function Sheet({ cv, style, accent, t, flags, proposed, changed, before, helper, shine, onAsk, onPolish }: Props) {
   /** The last move, for screen readers. */
   const [moved, setMoved] = useState("");
   const { list, dragged, slot, grip, move, offset } = useSectionOrder(cv, t, setMoved);
@@ -139,7 +142,7 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, before, 
     </Block>
   );
   const notes = (...paths: string[]) => <Questions flags={paths.flatMap(at)} t={t} />;
-  const kit: SheetKit = { t, at, field, block, notes, nameOf, announce: setMoved, onPolish, onGrab: start, held, active, leaveLine };
+  const kit: SheetKit = { t, at, field, block, notes, nameOf, announce: setMoved, onPolish, onGrab: start, held, active, leaveLine, shine };
   const { person } = cv;
   const hidden = hiddenSections(cv);
 
