@@ -6,6 +6,7 @@ Real requests to Bedrock through the real chat route. They cost money, so `npm t
 npm run eval -- fidelity              # 60 requests, about 0.19 USD
 npm run eval -- advice                # the three advice buttons
 npm run eval -- sections              # orders about sections
+npm run eval -- long                  # faults seen on a long resume
 EVAL_CASE='polish|bakery' npm run eval -- fidelity   # only some of them
 ```
 
@@ -61,6 +62,20 @@ Run again on 23 December 2026: 12 of 12 ads with a proposal and nothing borrowed
 | After accepting, the pencil denies the change | 5 of 6 before the fix, 0 of 6 after |
 
 The script looks for tools, certificates and figures that each ad asks for. A looser claim ("office tools" from somebody who only listed Word) is not counted, and did happen.
+
+## Faults of a real long resume (`long.eval.ts`)
+
+A made-up researcher, English and Spanish, on 23 December 2026. "Seen" are the faults of the recording; "fresh" were written to look for others. One pass each.
+
+| | Before, seen | After, seen | After, fresh |
+|---|---|---|---|
+| Takes the person's word after a refused invention | 0 of 2 | 2 of 2 | 12 of 12 |
+| Matching keeps names, awards and figures, and finds the papers | 0 of 2 | 2 of 2 | 4 of 6, then the 2 that failed passed after a fix |
+| Translated lines and ends such as "2+ years" | 11 of 14 | 14 of 14 | 28 of 28 (12 new lines, the rest repeated) |
+
+After a yes, the pencil used to ask when a job began or ended although the resume said so: reading the answers found it in nearly all of them, and the first version of this script missed it. The code cuts those sentences now. The recorded answers are tests in `present.test.ts`; the real model was not asked again after that last change.
+
+The other sets, run on the same cases before and after: 12 of 12 ads with a proposal and no leaks both times; new orders about sections 15 of 16 both times; in 16 fidelity requests nothing wrong reached the person either time, but proposals went from 13 to 12 (a summary with invented years was refused and not replaced).
 
 ## Long resumes
 

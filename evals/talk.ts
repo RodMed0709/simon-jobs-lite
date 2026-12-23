@@ -24,8 +24,8 @@ console.info = (...args: unknown[]) => {
   spent.output = Math.max(spent.output, output);
 };
 
-/** A new AWS account may only send 50 requests a minute, and a refused one would look like a wrong answer. */
-const MS_BETWEEN_TURNS = 1800;
+/** A new AWS account may only send 50 requests a minute, shared with whoever else is testing, and a refused one would look like a wrong answer. */
+const MS_BETWEEN_TURNS = 2400;
 let nextTurn = 0;
 async function myTurn(): Promise<void> {
   const start = Math.max(Date.now(), nextTurn);
