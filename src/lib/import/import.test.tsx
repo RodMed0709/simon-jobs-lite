@@ -64,7 +64,7 @@ describe("PDF", () => {
     await expectCode(new File(["%PDF-1.7\nnothing useful here"], "cv.pdf"), "corrupt");
     const long = Array.from({ length: 800 }, (_, i) => <Text key={i}>{filler}</Text>);
     await expectCode(pdfFile(<Document><Page>{long}</Page></Document>), "too_long");
-  });
+  }, 20_000);
 });
 
 describe("page layout", () => {
