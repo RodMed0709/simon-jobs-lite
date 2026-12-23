@@ -13,7 +13,7 @@ const word = (source: string) => new RegExp(`(?<!\\p{L})(?:${source})`, "u");
 const either = (...lines: string[]) => lines.join("|");
 
 const LEAD = either("dirig|dirij|direct(?!ament|ly|a(?!\\p{L})|o(?!\\p{L})|[ao]s(?!\\p{L}))|lider|encabe[zc]|led(?!\\p{L})|lead(?:s|er|ing|ership)?(?!\\p{L})|headed|heading|spearhead",
-  "encadr[ea]|pilote(?!d)|chapeaut|mene (?:une? |l')(?:equipe|projet)|geleitet|leitet|leite(?:n)? (?:das|die|den|ein)|leitung|leiter(?:in)?(?!\\p{L})|gefuhrt|fuhr(?:t|te|en) (?:das|die|den|ein)|chefi(?:ei|ou|ar|o(?!\\p{L}))|comand(?:ei|ou|ar(?!\\p{L}))|guid(?:ato|avo|are|ai)(?!\\p{L})|dirett(?:o|ore|rice)(?!\\p{L})|diretto(?:re)?|diriger",
+  "encadr[ea]|pilote(?!d)|chapeaut|mene (?:une? |l')(?:equipe|projet)|geleitet|leitet|leite(?:n)? (?:das|die|den|ein)|leitung|leiter(?:in)?(?!\\p{L})|gefuhrt|fuhr(?:e|t|te|ten) (?:(?:das|die|den|eine?|einen) )?(?:\\p{L}+ )?(?:team|abteilung|gruppe|filiale|mitarbeit)|chefi(?:ei|ou|ar|o(?!\\p{L}))|comand(?:ei|ou|ar(?!\\p{L}))|guid(?:ato|avo|are|ai|o (?:una?|il|la|lo|i|gli|le|l')|a (?:una|il|lo|gli))(?!\\p{L})|dirett(?:o|ore|rice)(?!\\p{L})|diretto(?:re)?|diriger",
 );
 // A nurse who "administers medication" manages nobody.
 const MANAGE = either("gestion|administr(?!\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:medic|medec|dos[ei]|vacun|vaccin|tratam|treatm|insulin|suero|oxig|oxyg|iv(?!\\p{L})))(?<!medication administr)|manag(?!ement)",
@@ -51,7 +51,7 @@ export function inflatedVerb(text: string, known: string): string | null {
 
 // "Customer support", "assistant" and "help desk" are names of jobs, not of helping.
 const HELP = either("ayud(?!ant)|apoy|colabor|particip|contribu|help(?! ?desk)|assist(?!an)|support(?:ed|ing)",
-  "aider(?!\\p{L})|aidais|aidant(?!\\p{L})|(?:ai|a|avons) aide(?!\\p{L})|aide (?:a|au|aux|les|la|le|des)(?!\\p{L})|soutien(?!\\p{L})|collabore(?!d)|collaborat[oa](?!\\p{L})|half (?:bei|den|dem|der|beim|mit|neue)|helfe(?!\\p{L})|hilf|mithilfe|geholfen|unterstutz|mitgewirkt|mitgearbeitet|beteilig|ajud(?!ante)|apoi(?:ei|ou|ar|o(?!\\p{L})|ando)|aiut(?!ante)|supporto|supportat|affianc",
+  "aider(?!\\p{L})|aidais|aidant(?!\\p{L})|(?:ai|a|avons) aide(?!\\p{L})|j'aide(?!\\p{L})|aide (?:(?:parfois|souvent|aussi|regulierement) )?(?:a|au|aux|les|la|le|des)(?!\\p{L})|soutien(?!\\p{L})|collabore(?!d)|collaborat[oa](?!\\p{L})|half (?:bei|den|dem|der|beim|mit|neue)|helfe(?!\\p{L})|hilf|mithilfe|geholfen|unterstutz|mitgewirkt|mitgearbeitet|beteilig|ajud(?!ante)|apoi(?:ei|ou|ar|o(?!\\p{L})|ando)|aiut(?!ante)|supporto|supportat|affianc",
 );
 const HELPED = new RegExp(`(?<!\\p{L})(?:${HELP})|^support(?!\\p{L})`, "u");
 const HELPED_CLAUSE = new RegExp(`(?<!\\p{L})(?:${HELP})\\p{L}*(?:\\s+\\p{L}+){0,3}`, "gu");
@@ -173,7 +173,7 @@ export function restoreBullets(before: string[], after: string[], said: string):
 
 /** "Own the model" is being responsible for it. Plain CHARGE does not know the verb, which is also an adjective: "their own". */
 const OWNS = /^(?:i )?(?:own|owns|owned|owning)(?!\p{L})|(?:took|take|taking|full|have|had) ownership/u;
-const IN_CHARGE = word(`${CHARGE}|responsab|me hice cargo|verantwort|zustandig|encarreg|incaricat|chef|leit(?:et|ung)|own(?:s|ed|ing|ership)?(?!\\p{L})`);
+const IN_CHARGE = word(`${CHARGE}|responsab|me hice cargo|verantwort|zustandig|encarreg|incaricat|chef|manager|\\p{L}*leit(?:et|ung|er)|own(?:s|ed|ing|ership)?(?!\\p{L})`);
 
 /** The original answers for something, and the translation only works on it. */
 export const dropsCharge = (source: string, translated: string) =>
@@ -183,7 +183,7 @@ export const dropsCharge = (source: string, translated: string) =>
 export function inflatesTranslation(source: string, translated: string): boolean {
   if (OWNS.test(plain(source))) return inflatedVerb(translated, `${source}\nresponsable de`) !== null;
   if (HELPED.test(plain(source)) && !HELPED.test(plain(translated))) return true;
-  return inflatedVerb(translated, "") !== null && inflatedVerb(source, "") === null && !word("manej|responsab|charge|head|betreu|responsav|verantwort|cura(?!\\p{L})").test(plain(source));
+  return inflatedVerb(translated, "") !== null && inflatedVerb(source, "") === null && !word("(?!begleit|anleit)\\p{L}*leit(?:er|ung)|manej|management|responsab|charge|head|betreu|responsav|verantwort|cura(?!\\p{L})").test(plain(source));
 }
 
 const ASKED_TO_CUT = /quit|borr|elimin|sac(?:a|ar)\b|cort|resum(?:i|el|a)|junt|menos|un solo|remov|delet|drop|tak\w* out|short|merg|combin|trim|cut\b/;

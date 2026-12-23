@@ -23,6 +23,12 @@ export const RESPONSIBLE: Record<Lang, string> = {
   it: "Responsabile di",
 };
 
+/** Examples of a job title and a degree, as each language names them. */
+const STORE_MANAGER: Record<Lang, string> = { es: "Gerente de tienda", en: "Store manager", fr: "Responsable de magasin", de: "Filialleiter", pt: "Gerente de loja", it: "Responsabile di negozio" };
+const ECONOMICS: Record<Lang, string> = {
+  es: "Licenciatura en Economía", en: "Bachelor's degree in Economics", fr: "Licence en économie", de: "Bachelor in Volkswirtschaft", pt: "Bacharelado em Economia", it: "Laurea in Economia",
+};
+
 /** What the languages that came later need said. Spanish and English have their rules in the text below. */
 const HABITS: Record<Lang, string> = {
   es: "",
@@ -127,6 +133,9 @@ const FIGURES: Record<Lang, string> = { es: "12,500 and 1.5", en: "12,500 and 1.
 export function translateInstructions(to: Lang, from: Lang = to === "es" ? "en" : "es"): string {
   // The examples below are in Spanish and English, the two that came first.
   const isNew = !isFirstPair(to);
+  const titles = isNew || !isFirstPair(from)
+    ? `\n- A job title becomes the usual name of that job in ${englishNames[to]}, never word by word, and no English title goes into a CV that is not in English: "${STORE_MANAGER[from]}" is "${STORE_MANAGER[to]}". The same when the title opens a summary. Degrees are translated too: "${ECONOMICS[from]}" is "${ECONOMICS[to]}". Only the school keeps its name.`
+    : "";
   const numbers = isFirstPair(from) && isFirstPair(to)
     ? "Copy numbers with the same digits and separators, and copy names"
     : `Keep every number with the same value, in digits if it was in digits, written the way ${englishNames[to]} does (${FIGURES[to]}). Versions, times and years stay as they are. Never turn a figure into a word or a word into a figure. Copy names`;
@@ -136,7 +145,7 @@ export function translateInstructions(to: Lang, from: Lang = to === "es" ? "en" 
 - Say exactly what the original says: no additions, no stronger verbs, no omissions. Use the wording a CV in that language would normally use, and keep the tense. An item with "now" is what the person does today: a present verb stays present ("Diseño carteles" is "Design posters", "Superviso" is "Supervise", "Colaboro en" is "Collaborate on"), never "Designed". Bullets start with the verb, without "I": "Helped train 3 colleagues".
 - Verbs keep their level of responsibility: "Llevé el control de" is "Kept track of", "Hago el rol de guardias" is "Make the shift schedule", "Ayudé a" is "Helped". Never managed, supervised, led or coordinated unless the original says so.
 - An item with "n" was wrong last time; "n" says why.
-- "Own the model" is being responsible for it: ${isNew ? `"${RESPONSIBLE[to]}", never a verb that only works on it` : to === "es" ? '"Soy responsable del modelo", never "Llevo" or "Trabajo en"' : '"Responsible for the model" or "Own the model", never "Work on"'}.
+- "Own the model" is being responsible for it: ${isNew ? `"${RESPONSIBLE[to]}", never a verb that only works on it` : to === "es" ? '"Soy responsable del modelo", never "Llevo" or "Trabajo en"' : '"Responsible for the model" or "Own the model", never "Work on"'}.${titles}
 - ${numbers} of people, companies, schools, products, tools and certifications, emails and web addresses character by character.
 - If a piece is already in the target language, or is only a name, return it unchanged. That includes the name of a project and the title of a publication.
 

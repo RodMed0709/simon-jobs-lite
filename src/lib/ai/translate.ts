@@ -6,8 +6,9 @@ import { cvSchema, langSchema, type Cv, type Lang, type SectionKey } from "../cv
 import { dataJson, MODEL_TIMEOUT_MS, RequestError } from "./http";
 import { listsPapers } from "../advice/papers";
 import { isCurrent } from "../cv/place";
-import { englishNames } from "../lang";
-import { guessLang } from "../verify/text";
+import { englishNames, isFirstPair } from "../lang";
+import { changesLanguage, languageIn } from "./language-names";
+import { guessBetween } from "../verify/text";
 import { RESPONSIBLE, translateInstructions } from "./prompts";
 import { sameFigures } from "./figures";
 import { inventedRank, inventedSize } from "./scale";
@@ -29,7 +30,7 @@ export function parseTranslateRequest(body: unknown): { cv: Cv; to: Lang } {
   return parsed.data;
 }
 
-type Field = { now?: true; isTitle?: true; /** A project name or a paper, which keep their language. */ isName?: true; text: string; max: number; set: (value: string) => void };
+type Field = { now?: true; isTitle?: true; /** "Bachelor in Business Administration" claims no authority. */ isDegree?: true; isLanguage?: true; /** A project name or a paper, which keep their language. */ isName?: true; text: string; max: number; set: (value: string) => void };
 
 /**
  * The only texts the model sees. Ids, names, companies, schools, certifications, places and contact
@@ -58,7 +59,9 @@ function translatableFields(cv: Cv): Field[] {
     addList(job.bullets, 600, isCurrent(job) || undefined);
   }
   for (const item of cv.education) {
+    const count = fields.length;
     add(item, "degree", 200);
+    if (fields.length > count) fields[count].isDegree = true;
     add(item, "details", 600);
   }
   for (const group of cv.skills) {
@@ -66,7 +69,9 @@ function translatableFields(cv: Cv): Field[] {
     addList(group.items, 80);
   }
   for (const item of cv.languages) {
+    const count = fields.length;
     add(item, "name", 60);
+    if (fields.length > count) fields[count].isLanguage = true;
     add(item, "level", 60);
   }
   for (const key of Object.keys(cv.headings) as SectionKey[]) add(cv.headings as Record<SectionKey, string>, key, 80);
@@ -116,9 +121,15 @@ export function keepsFacts(source: string, translated: string, max: number, name
 /** The text came back in the language it was in, reworded or not. Short texts and names give no clue, so they pass. */
 export const isUntranslated = (source: string, translated: string, to: Lang, cvLang: Lang = to === "es" ? "en" : "es") => {
   // Only these two are possible, so words shared with a third language do not blur the answer.
-  const [from, now] = [source, translated].map((text) => guessLang(text, [cvLang, to]));
+  const [from, now] = [source, translated].map((text) => guessBetween(text, cvLang, to));
   return from !== null && from !== to && (now === from || translated.trim() === source.trim());
 };
+
+/**
+ * "Daily cash register count" has no small word that gives its language away, so a copy of it looks like a name.
+ * With the languages that came later those are asked for once more, and counted if they stay as they were.
+ */
+const looksCopied = (source: string, translated: string) => translated.trim() === source.trim() && /\s\p{Ll}{3}/u.test(source);
 
 function chunk(items: { k: number; t: string; n?: string; now?: true }[]) {
   const chunks: (typeof items)[] = [];
@@ -160,6 +171,17 @@ export async function translateCv(
   const fields = translatableFields(cv);
   const pending = new Set(fields.keys());
   const notes = new Map<number, string>();
+  const isFirst = isFirstPair(from) && isFirstPair(to);
+  const copied = new Set<number>();
+
+  if (!isFirst) {
+    fields.forEach((field, k) => {
+      const name = field.isLanguage ? languageIn(field.text, from, to) : null;
+      if (name === null) return;
+      field.set(name);
+      pending.delete(k);
+    });
+  }
 
   const translatePending = async () => {
     const items = [...pending].map((k) => ({ k, t: fields[k].text, n: notes.get(k), now: fields[k].now }));
@@ -183,12 +205,16 @@ export async function translateCv(
             notes.set(k, FACTS_NOTE);
             continue;
           }
+          if (fields[k].isLanguage && changesLanguage(fields[k].text, t, from, to)) {
+            notes.set(k, `"${t}" is another language. Name the same one.`);
+            continue;
+          }
           const wrong = (fields[k].isTitle && (inventedRank(t, fields[k].text) ?? inventedRank(fields[k].text, t))) || inventedSize(t, fields[k].text);
           if (wrong) {
             notes.set(k, `"${wrong}" is not the same in both. Keep ranks such as Staff, Senior or Principal exactly as they are.`);
             continue;
           }
-          if (inflatesTranslation(fields[k].text, t)) {
+          if (!fields[k].isDegree && inflatesTranslation(fields[k].text, t)) {
             notes.set(k, `"${t.slice(0, 80)}" claims more responsibility than the original. Use a plainer verb.`);
             continue;
           }
@@ -196,7 +222,13 @@ export async function translateCv(
             notes.set(k, `It came back in the original language. Write all of it in ${englishNames[to]}.`);
             continue;
           }
-          if (dropsCharge(fields[k].text, t)) {
+          if (!isFirst && !fields[k].isName && looksCopied(fields[k].text, t) && !names.includes(t.trim())) {
+            const isSecond = copied.has(k);
+            copied.add(k);
+            notes.set(k, `It came back as it was. Write it in ${englishNames[to]} unless all of it is a name.`);
+            if (!isSecond) continue;
+          } else copied.delete(k);
+          if (!fields[k].isTitle && dropsCharge(fields[k].text, t)) {
             notes.set(k, `The original says that the person answers for it. Say "${RESPONSIBLE[to]}".`);
             continue;
           }
@@ -217,5 +249,5 @@ export async function translateCv(
   }
   for (const item of cv.certifications) item.date = translateDate(item.date, to).slice(0, 40);
   cv.lang = to;
-  return { cv: cvSchema.parse(cv), usage, restored: pending.size };
+  return { cv: cvSchema.parse(cv), usage, restored: new Set([...pending, ...copied]).size };
 }

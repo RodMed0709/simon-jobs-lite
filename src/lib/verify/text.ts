@@ -80,3 +80,12 @@ export function guessLike(text: string, expected: Lang): Lang | null {
   if (isFirstPair(expected)) return guessLang(text);
   return guessLang(text, [expected, ...langs.filter((lang) => lang !== expected)]) ?? expected;
 }
+
+/** Which of two languages, by the words that only one of them has: "in" is English, German and Italian. Null when none tells. */
+export function guessBetween(text: string, one: Lang, other: Lang): Lang | null {
+  if (isFirstPair(one) && isFirstPair(other)) return guessLang(text, [one, other]);
+  const said = words(text).split(" ");
+  const [a, b] = ([[one, other], [other, one]] as const).map(([lang, rest]) =>
+    said.filter((word) => common[lang].has(word) && !common[rest].has(word)).length + typical.filter(([of, sign]) => of === lang && sign.test(text)).length);
+  return a === b ? null : a > b ? one : other;
+}

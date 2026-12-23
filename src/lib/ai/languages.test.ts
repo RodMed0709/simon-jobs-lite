@@ -6,11 +6,12 @@ import { findUnsupported } from "../verify";
 import { tradeOf } from "../jobs/titles";
 import { sampleDoc } from "../state/sample";
 import { sameFigures } from "./figures";
+import { changesLanguage, languageIn } from "./language-names";
 import { inventedLevel } from "./language-level";
 import { inventedSize } from "./scale";
 import { lostSenses } from "./sense";
 import { isUntranslated, keepsFacts, translateDate } from "./translate";
-import { inflatedVerb } from "./wording";
+import { dropsCharge, inflatedVerb, inflatesTranslation, lostHelp } from "./wording";
 
 describe("dates in every language", () => {
   const march = { es: "Marzo 2021", en: "March 2021", fr: "mars 2021", de: "März 2021", pt: "março 2021", it: "marzo 2021" };
@@ -47,6 +48,33 @@ describe("figures in a translation", () => {
     for (const to of ["fr", "de", "pt", "it"] as const) expect(isUntranslated(line, line, to, "en"), to).toBe(true);
     expect(isUntranslated(line, "Ich habe den Wochenplan geführt und die neuen Leute im Team geschult", "de", "en")).toBe(false);
   });
+
+  it("does not take a word that both languages write for a sign: 'in'", () => {
+    expect(isUntranslated("Laurea in Economia", "Degree in Economics", "en", "it")).toBe(false);
+    expect(isUntranslated("Bachelor in Betriebswirtschaft", "Bachelor in Business Administration", "en", "de")).toBe(false);
+  });
+
+  it("lets a job title be the usual one, and keeps who answers for something", () => {
+    expect(dropsCharge("Responsable de magasin attentive aux clients", "Store manager attentive to customers")).toBe(false);
+    expect(dropsCharge("Responsable des stocks", "Works on the stock")).toBe(true);
+    expect(inflatesTranslation("Guido una squadra di dodici persone", "Lead a team of twelve people")).toBe(false);
+    expect(inflatesTranslation("Aiuto con l'inventario", "Manage the inventory")).toBe(true);
+  });
+});
+
+describe("names of languages", () => {
+  it("come from a table, in any direction", () => {
+    expect(languageIn("Italiano", "it", "es")).toBe("Italiano");
+    expect(languageIn("Italiano", "it", "de")).toBe("Italienisch");
+    expect(languageIn("anglais", "fr", "pt")).toBe("inglês");
+    expect(languageIn("Klingon", "en", "fr")).toBeNull();
+  });
+
+  it("tells one language from another", () => {
+    expect(changesLanguage("Italiano", "Español", "it", "es")).toBe(true);
+    expect(changesLanguage("Inglés", "English", "es", "en")).toBe(false);
+    expect(changesLanguage("Mixteco", "Mixtec", "es", "en")).toBe(false);
+  });
 });
 
 describe("claims in the new languages", () => {
@@ -58,6 +86,13 @@ describe("claims in the new languages", () => {
   ])("stops help turned into command: %s", (_, told, written) => {
     expect(inflatedVerb(written, told)).not.toBeNull();
     expect(inflatedVerb(written, written)).toBeNull();
+  });
+
+  it("keeps 'helped to' in a rewrite", () => {
+    expect(lostHelp(["J'aide parfois à préparer l'inventaire"], ["Je prépare parfois l'inventaire"], "")).not.toBeNull();
+    expect(lostHelp(["Helfe manchmal bei der Inventur"], ["Mache manchmal die Inventur"], "")).not.toBeNull();
+    expect(lostHelp(["A volte aiuto a preparare l'inventario"], ["A volte preparo l'inventario"], "")).not.toBeNull();
+    expect(lostHelp(["Às vezes ajudo a preparar o inventário"], ["Às vezes preparo o inventário"], "")).not.toBeNull();
   });
 
   it.each([
