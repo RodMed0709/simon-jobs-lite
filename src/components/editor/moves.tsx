@@ -12,6 +12,17 @@ type Props = {
   announce: (text: string) => void;
 };
 
+/** On a phone the arrows of a line only show while the line has focus, and focus cannot go to something hidden. */
+function holdOpen(spot: HTMLElement) {
+  spot.classList.add("is-held");
+  const release = (event: FocusEvent) => {
+    if (event.relatedTarget instanceof Node && spot.contains(event.relatedTarget)) return;
+    spot.classList.remove("is-held");
+    spot.removeEventListener("focusout", release);
+  };
+  spot.addEventListener("focusout", release);
+}
+
 /** Up and down arrows for a line or an item of the CV. */
 export function Moves({ t, name, index, total, selector, run, announce }: Props) {
   if (total < 2) return null;
@@ -26,6 +37,7 @@ export function Moves({ t, name, index, total, selector, run, announce }: Props)
       const spot = document.querySelector<HTMLElement>(selector(to));
       // Same direction again; at either end only the other button is left to press.
       const buttons = spot?.querySelectorAll<HTMLButtonElement>("button") ?? [];
+      if (spot) holdOpen(spot);
       const same = buttons[step > 0 ? 1 : 0];
       (same?.disabled ? buttons[step > 0 ? 0 : 1] : same)?.focus({ preventScroll: true });
       spot?.scrollIntoView({ block: "nearest" });
@@ -41,6 +53,8 @@ export function Moves({ t, name, index, total, selector, run, announce }: Props)
           disabled={index + step < 0 || index + step >= total}
           aria-label={step < 0 ? t.sheet.itemUp(name) : t.sheet.itemDown(name)}
           title={step < 0 ? t.sheet.itemUp(name) : t.sheet.itemDown(name)}
+          // Keeps the line focused, and with it these arrows, until the click arrives.
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => move(step)}
         >
           <Icon name={step < 0 ? "up" : "down"} size={16} />
