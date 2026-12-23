@@ -1,0 +1,33 @@
+/* The arrow that folds the buttons over the chat box, and the examples the pencil writes next to it. */
+
+.fold { flex: none; border-top: 1px solid var(--rule); }
+.fold-row { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; }
+.fold-toggle { flex: none; display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px 0 0; border: 0; background: none; color: var(--green); font-size: 15px; font-weight: 700; }
+.fold-toggle:hover { text-decoration: underline; }
+.fold-toggle svg { transform: rotate(180deg); transition: transform var(--fast); }
+.fold-toggle[aria-expanded="true"] svg { transform: none; }
+.fold-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows 220ms ease-out, opacity 160ms ease-out, visibility 220ms; }
+.fold-panel[data-open="true"] { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+.fold-inner { min-width: 0; min-height: 0; overflow: hidden; }
+.fold .advice { padding-top: 2px; border-top: 0; }
+
+.example-place { flex: 1; min-width: 0; display: flex; justify-content: flex-end; }
+.example { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 2px 0; border: 0; background: none; color: var(--ink); text-align: left; animation: example-in 200ms ease-out; }
+.example-text { padding: 4px 10px; border-radius: var(--radius-bubble); background: var(--paper); font-size: 14px; line-height: 17px; }
+.example:hover .example-text { background: var(--marker); }
+.example-rest { visibility: hidden; }
+@keyframes example-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* The row says who one writes to; the label stays for screen readers. */
+.fold + .composer { margin-top: 2px; }
+.fold + .composer .composer-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 960px) {
+  .fold-row { padding: 0 14px; }
+  /* Typing: the talk needs all the room. */
+  [data-keyboard] .fold { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-panel, .fold-toggle svg { transition: none; }
+  .example { animation: none; }
+}
