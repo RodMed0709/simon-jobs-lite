@@ -53,7 +53,7 @@ suite("before and after", () => {
 
   it("names the blocks each operation touches", () => {
     expect(
-      touchedBlocks([
+      touchedBlocks(cv, [
         { op: "setPerson", patch: { phone: "1" } },
         { op: "addLanguage", item: { name: "a", level: "b" } },
         { op: "updateSkillGroup", id: "s", patch: { label: "x" } },

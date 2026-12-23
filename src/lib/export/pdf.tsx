@@ -101,7 +101,7 @@ function Header({ model, s }: { model: CvModel; s: PdfTheme }) {
 function sectionViews(section: Section, s: PdfTheme): ReactNode[] {
   return sectionBlocks(section, s).map((block, i) => (
     <View key={`${section.key}-${i}`} style={s.body} wrap={false}>
-      {i === 0 ? (
+      {i === 0 && section.heading ? (
         <View style={s.heading}>
           <T style={s.headingText}>{section.heading}</T>
         </View>
@@ -136,9 +136,11 @@ function entryBlocks(entry: Entry, index: number, last: boolean, s: PdfTheme): R
   ];
   const head = (
     <View key="head">
-      <DatedRow dates={entry.dates} length={entry.title.length} s={s} style={s.title}>
-        {entry.title}
-      </DatedRow>
+      {entry.title || entry.dates ? (
+        <DatedRow dates={entry.dates} length={entry.title.length} s={s} style={s.title}>
+          {entry.title}
+        </DatedRow>
+      ) : null}
       {entry.subtitle || entry.place ? (
         <T style={{ marginBottom: 2.5 }}>
           {entry.subtitle ? <Text style={s.subtitle}>{entry.subtitle}</Text> : null}

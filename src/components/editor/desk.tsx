@@ -34,8 +34,8 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
 
   const flags = useMemo<Flag[]>(() => findUnsupported(doc.cv, doc.sources), [doc.cv, doc.sources]);
   const proposed = useMemo(
-    () => pendingProposals(doc.messages).flatMap((part) => touchedBlocks(part.input.operations)),
-    [doc.messages],
+    () => pendingProposals(doc.messages).flatMap((part) => touchedBlocks(doc.cv, part.input.operations)),
+    [doc.cv, doc.messages],
   );
 
   useEffect(() => {
@@ -152,7 +152,7 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
       <div className="toast-place" role="status">
         {removed ? (
           <p className="toast" key={removed}>
-            {t.sheet.removed}
+            {state.hid ? t.structure.hid : t.sheet.removed}
             <span aria-hidden="true">·</span>
             <button type="button" className="link" disabled={translating} onClick={store.undo}>{t.sheet.undo}</button>
           </p>

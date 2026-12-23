@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import type { Flag } from "@/lib/cv/contracts";
-import type { Cv, SectionKey } from "@/lib/cv/schema";
-import { store } from "@/lib/state/store";
+import type { Cv, CustomSection, SectionKey } from "@/lib/cv/schema";
 import { Icon } from "../icons";
-import { Editable, focusField } from "./editable";
-import { Moves } from "./moves";
+import { Bullets } from "./bullets";
+import { Editable } from "./editable";
 
 /** The pieces that sheet.tsx lends to every section, already tied to the open CV. */
 export type SheetKit = {
@@ -16,6 +15,8 @@ export type SheetKit = {
   block: (key: string, children: ReactNode, name?: string) => ReactNode;
   /** Questions about short fields go under the lines they belong to. */
   notes: (...paths: string[]) => ReactNode;
+  /** What the interface calls a section. */
+  nameOf: (ref: string) => string;
   announce: (text: string) => void;
   onPolish: (block: string, name: string) => void;
 };
@@ -34,8 +35,9 @@ export const sectionContent: Record<SectionKey, (cv: Cv, kit: SheetKit) => React
       </>,
     ),
 
-  experience: (cv, { t, at, field, block, notes, onPolish, announce }) =>
+  experience: (cv, kit) =>
     cv.experience.map((item) => {
+      const { t, field, block, notes, onPolish } = kit;
       const base = `experience.${item.id}`;
       return block(
         base,
@@ -53,23 +55,7 @@ export const sectionContent: Record<SectionKey, (cv: Cv, kit: SheetKit) => React
             {field(`${base}.location`, item.location, "location", 120)}
           </div>
           {notes(`${base}.role`, `${base}.start`, `${base}.end`, `${base}.company`, `${base}.location`)}
-          <ul className="bullets">
-            {item.bullets.map((bullet, i) => (
-              <li key={i}>
-                <Editable path={`${base}.bullets.${i}`} value={bullet} label={t.fields.bullets} max={600} listItem flags={at(`${base}.bullets.${i}`)} />
-                <Moves
-                  t={t}
-                  name={`${t.fields.bullets} ${i + 1}`}
-                  index={i}
-                  total={item.bullets.length}
-                  selector={(to) => `[data-block="${CSS.escape(base)}"] .bullets > li:nth-child(${to + 1}) .moves`}
-                  run={(step) => store.moveLine(`${base}.bullets.${i}`, step)}
-                  announce={announce}
-                />
-                {notes(`${base}.bullets.${i}`)}
-              </li>
-            ))}
-          </ul>
+          <Bullets cv={cv} base={base} id={item.id} bullets={item.bullets} kit={kit}>
           <button
             type="button"
             className="polish"
@@ -79,19 +65,7 @@ export const sectionContent: Record<SectionKey, (cv: Cv, kit: SheetKit) => React
             <Icon name="spark" size={16} />
             {t.sheet.polish}
           </button>
-          {item.bullets.length < 12 ? (
-            <button
-              type="button"
-              className="add add-small"
-              onClick={() => {
-                const last = item.bullets.length;
-                if (store.addLine(`${base}.bullets`, last - 1)) focusField(`${base}.bullets.${last}`);
-              }}
-            >
-              <Icon name="plus" size={14} />
-              {t.sheet.addBullet}
-            </button>
-          ) : null}
+          </Bullets>
         </>,
         item.role || item.company,
       );
@@ -168,3 +142,31 @@ export const sectionContent: Record<SectionKey, (cv: Cv, kit: SheetKit) => React
       );
     }),
 };
+
+/** The same for a section of the person's own. */
+export function customContent(cv: Cv, section: CustomSection, kit: SheetKit): ReactNode {
+  const { field, block, notes } = kit;
+  return section.entries.map((item) => {
+    const base = `custom.${section.id}.entries.${item.id}`;
+    return block(
+      base,
+      <>
+        <div className="line">
+          {field(`${base}.title`, item.title, "title", 200, "strong")}
+          <span className="dates">
+            {field(`${base}.start`, item.start, "start", 40)}
+            <i>-</i>
+            {field(`${base}.end`, item.end, "end", 40)}
+          </span>
+        </div>
+        <div className="line line-sub">
+          {field(`${base}.subtitle`, item.subtitle, "subtitle", 200, "company")}
+          {field(`${base}.location`, item.location, "location", 120)}
+        </div>
+        {notes(`${base}.title`, `${base}.start`, `${base}.end`, `${base}.subtitle`, `${base}.location`)}
+        <Bullets cv={cv} base={base} id={item.id} bullets={item.bullets} kit={kit} />
+      </>,
+      item.title || item.subtitle,
+    );
+  });
+}

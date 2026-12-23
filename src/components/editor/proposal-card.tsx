@@ -4,9 +4,10 @@ import type { Sources } from "@/lib/cv/contracts";
 import { proposalSchema, type Operation } from "@/lib/cv/proposal";
 import type { Cv } from "@/lib/cv/schema";
 import type { ProposalPart } from "@/lib/state/chat";
-import { describe, type Change, type Piece } from "@/lib/state/preview";
+import { describe, type Change, type ChangeGroup, type Piece } from "@/lib/state/preview";
 import { review } from "@/lib/state/review";
 import { Icon } from "../icons";
+import { sectionNamer } from "./section-name";
 
 type Props = {
   part: ProposalPart;
@@ -48,7 +49,7 @@ export function ProposalCard({ part, cv, sources, t, disabled, stale, undone, on
     );
   }
 
-  const groups = describe(cv, operations, (key) => t.sections[key]);
+  const groups = describe(cv, operations, sectionNamer(t));
   return (
     <div className="slip" data-proposal={part.toolCallId} role="group" aria-label={t.proposal.title}>
       <p className="slip-title">{t.proposal.title}</p>
@@ -56,11 +57,15 @@ export function ProposalCard({ part, cv, sources, t, disabled, stale, undone, on
       {groups.map((group, i) => (
         <div key={i} className="slip-group">
           <p className="slip-where">
-            {t.sections[group.section]}
+            {group.title ?? sectionNamer(t)(group.section, cv)}
             {group.item ? <span>{group.item}</span> : null}
           </p>
           {group.kind === "add" ? (
             <Added item={group.added ?? {}} t={t} />
+          ) : group.kind === "hide" || group.kind === "show" ? (
+            <p>{group.kind === "hide" ? t.structure.hides : t.structure.shows}</p>
+          ) : group.kind === "newSection" ? (
+            <NewSection group={group} t={t} />
           ) : (
             group.changes.map((change, j) => <Row key={j} change={change} t={t} named={group.changes.length > 1 || group.item !== null} />)
           )}
@@ -115,12 +120,23 @@ function Row({ change, t, named }: { change: Change; t: Dictionary; named: boole
   );
 }
 
+/** Where a new section goes and what it comes with. */
+function NewSection({ group, t }: { group: ChangeGroup; t: Dictionary }) {
+  const entries = group.entries ?? [];
+  return (
+    <>
+      <p>{t.structure.creates}. {group.previous ? t.structure.goesAfter(group.previous) : t.structure.first}</p>
+      {entries.length > 0 ? entries.map((entry, i) => <Added key={i} item={entry} t={t} />) : <p>{t.structure.empty}</p>}
+    </>
+  );
+}
+
 /** A new item has no "before": it is shown the way it will read on the page. */
 function Added({ item, t }: { item: Record<string, unknown>; t: Dictionary }) {
   const text = (key: string) => (typeof item[key] === "string" ? (item[key] as string) : "");
   const join = (parts: string[], separator: string) => parts.filter(Boolean).join(separator);
-  const title = text("role") || text("degree") || text("name") || text("label");
-  const place = join([text("company") || text("school") || text("issuer"), text("location")], ", ");
+  const title = text("role") || text("degree") || text("name") || text("label") || text("title");
+  const place = join([text("company") || text("school") || text("issuer") || text("subtitle"), text("location")], ", ");
   const dates = join([text("start"), text("end")], " - ") || text("date");
   const rest = join([text("level"), text("details"), Array.isArray(item.items) ? item.items.join(", ") : ""], ". ");
   const bullets = Array.isArray(item.bullets) ? (item.bullets as string[]) : [];

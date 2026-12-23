@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
-import type { ListSection } from "@/lib/state/paths";
 import { store } from "@/lib/state/store";
 import { Pencil, type Pose } from "../brand/pencil";
 import { Icon } from "../icons";
@@ -21,31 +20,31 @@ export function Block({ id, t, proposed, changed, name, pose, onAsk, moves, chil
   t: Dictionary;
   proposed: boolean;
   changed: boolean;
-  name?: string;
+  name: string;
   pose: Pose | null;
   onAsk: (block: string, name: string) => void;
   moves: ReactNode;
   children: ReactNode;
 }) {
-  const [section, itemId] = id.split(".");
-  const called = name || t.sections[section];
+  // "experience.<id>", "custom.<id>.entries.<id>", or a block that is not in a list.
+  const cut = id.lastIndexOf(".");
   const text = proposed ? t.sheet.proposed : changed ? t.sheet.changed : undefined;
   return (
     <div data-block={id} className={`block ${proposed ? "is-proposed" : ""} ${changed ? "is-changed" : ""} ${pose ? "has-mascot" : ""}`}>
       {text || pose ? <Marker pose={pose} text={text} isNew={changed && !proposed} /> : null}
       {children}
       <div className="block-tools">
-        <button type="button" className="ask" aria-label={t.sheet.ask(called)} title={t.sheet.ask(called)} onClick={() => onAsk(id, called)}>
+        <button type="button" className="ask" aria-label={t.sheet.ask(name)} title={t.sheet.ask(name)} onClick={() => onAsk(id, name)}>
           <Pencil size={26} />
         </button>
         {moves}
-        {itemId ? (
+        {cut > 0 ? (
           <button
             type="button"
             className="remove"
-            aria-label={t.sheet.removeItem(name ?? "")}
-            title={t.sheet.removeItem(name ?? "")}
-            onClick={() => store.removeItem(section as ListSection, itemId)}
+            aria-label={t.sheet.removeItem(name)}
+            title={t.sheet.removeItem(name)}
+            onClick={() => store.removeItem(id.slice(0, cut), id.slice(cut + 1))}
           >
             <Icon name="cross" size={16} />
           </button>

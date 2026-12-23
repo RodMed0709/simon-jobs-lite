@@ -5,6 +5,7 @@ import type { Cv } from "../cv/schema";
 import { plain, strings } from "../text";
 import { copiedDuty, jobLeftOpen, overwritesJob } from "./promotion";
 import { inventedLevel } from "./language-level";
+import { structureGap } from "./structure-rules";
 import { inflatedBullet, lostBullet, inflatedVerb, inventedTask, lostHelp, lostSense, takesCredit } from "./wording";
 
 const PLACEHOLDER = /\[[^\]]*\]|_{2,}|\bX{1,3}\s?%/;
@@ -51,8 +52,6 @@ export function changesNothing(operation: Operation, cv: Cv): boolean {
       return Object.entries(operation.patch).every(([key, value]) => equal(cv.person[key as keyof Cv["person"]], value));
     case "setSummary":
       return operation.value === cv.summary;
-    case "setSectionOrder":
-      return equal(operation.order, cv.sectionOrder);
     case "removeItem":
       return !cv[operation.section].some((item) => item.id === operation.id);
     case "updateExperience":
@@ -64,9 +63,17 @@ export function changesNothing(operation: Operation, cv: Cv): boolean {
       return !item || Object.entries(operation.patch).every(([key, value]) => equal(item[key], value));
     }
     default:
+      // structure-rules.ts looks at these one after the other.
       return false;
   }
 }
+
+/** A line taken out of one place and written, word for word, in another by the same proposal. */
+const goesElsewhere = (line: string, from: Operation, operations: Operation[]) =>
+  operations.some((other) => other !== from && strings(other).some((text) => text.trim() === line.trim()));
+
+/** Ids are ours, and a digit in them is not a fact. */
+const withoutIds = (operation: Operation) => ({ ...operation, id: "", from: "", to: "", section: "", with: "", before: "", after: "" });
 
 /**
  * What is wrong with a proposal, told to the model so it asks the person instead of showing it.
@@ -85,7 +92,7 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
     if (changesNothing(operation, cv)) {
       return `"${operation.op}" changes nothing, or its id is not in the CV. Propose only real changes.`;
     }
-    const texts = strings(operation);
+    const texts = strings(withoutIds(operation));
     if (texts.some((text) => /\\u[0-9a-f]{4}/i.test(text))) return "Some accents are escaped twice. Write the letters themselves.";
     if (texts.some((text) => PLACEHOLDER.test(text))) {
       return "The proposal has a placeholder. Ask the person for that fact.";
@@ -136,7 +143,7 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
     }
     if (operation.op === "updateExperience" && operation.patch.bullets) {
       const dropped = lostBullet(before, operation.patch.bullets, said);
-      if (dropped) return `This would erase "${dropped}" and nobody asked for that. Send the complete list: every bullet the job has now, plus the change.`;
+      if (dropped && !goesElsewhere(dropped, operation, proposal.operations)) return `This would erase "${dropped}" and nobody asked for that. Send the complete list: every bullet the job has now, plus the change.`;
       const lost = lostHelp(before, operation.patch.bullets, said);
       if (lost) return `The bullet "${lost}" says the person only helped. Copy that bullet exactly as it is and improve the others. Never mention this to the person or ask whether they did more than help. Send the corrected proposal with no text before it: the person does not see this check.`;
       const sense = lostSense(before, operation.patch.bullets, said);
@@ -168,5 +175,5 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
       }
     }
   }
-  return null;
+  return structureGap(proposal.operations, cv, said);
 }

@@ -2,7 +2,7 @@
 
 import { convertToModelMessages, tool, type ModelMessage, type UIMessage } from "ai";
 import { z } from "zod";
-import { proposalSchema, type Operation } from "../cv/proposal";
+import { offeredProposalSchema, proposalSchema, type Operation } from "../cv/proposal";
 import { askSchema } from "../advice/schema";
 import { cardToolsFor, currentAsk, isAfterMatch, isAsk, outsideGap } from "./advice";
 import type { ChatInput } from "./chat-request";
@@ -43,7 +43,7 @@ export function chatTools({ cv, messages }: Pick<ChatInput, "cv" | "messages">) 
     proposeChanges: tool({
       description:
         "Propose edits to the CV. The person sees them and accepts or rejects them; nothing changes until they accept.",
-      inputSchema: proposalSchema.superRefine((proposal, context) => {
+      inputSchema: offeredProposalSchema.superRefine((proposal, context) => {
         const waiting = undecidedJob(proposal.operations, pendingOperations(messages));
         const gap = waiting
           ? `The person has not accepted or rejected "${waiting}" yet, and this job comes after it. Do not propose now: ask them to decide on that one first.`

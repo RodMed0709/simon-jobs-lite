@@ -122,6 +122,20 @@ export function findUnsupported(cv: Cv, sources: Sources): Flag[] {
   for (const group of cv.skills) group.items.forEach((skill, i) => checkText(`skills.${group.id}.items.${i}`, skill));
   for (const item of cv.languages) checkText(`languages.${item.id}.level`, item.level);
 
+  // A title says what kind of thing follows, so only its figures and dates are facts.
+  for (const [key, title] of Object.entries(cv.headings)) checkText(`headings.${key}`, title);
+  for (const section of cv.custom) {
+    checkText(`custom.${section.id}.title`, section.title);
+    for (const item of section.entries) {
+      const path = `custom.${section.id}.entries.${item.id}`;
+      checkTitle(`${path}.title`, item.title);
+      checkOrganization(`${path}.subtitle`, item.subtitle);
+      checkDateField(`${path}.start`, item.start);
+      checkDateField(`${path}.end`, item.end);
+      item.bullets.forEach((bullet, i) => checkText(`${path}.bullets.${i}`, bullet));
+    }
+  }
+
   return [...flags.values()];
 }
 

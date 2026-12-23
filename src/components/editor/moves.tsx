@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { Icon } from "../icons";
 
@@ -10,6 +11,8 @@ type Props = {
   selector: (to: number) => string;
   run: (step: 1 | -1) => boolean;
   announce: (text: string) => void;
+  /** Other ways to move it, next to the arrows. */
+  children?: ReactNode;
 };
 
 /** On a phone the arrows of a line only show while the line has focus, and focus cannot go to something hidden. */
@@ -24,8 +27,8 @@ function holdOpen(spot: HTMLElement) {
 }
 
 /** Up and down arrows for a line or an item of the CV. */
-export function Moves({ t, name, index, total, selector, run, announce }: Props) {
-  if (total < 2) return null;
+export function Moves({ t, name, index, total, selector, run, announce, children }: Props) {
+  if (total < 2) return children ? <span className="moves">{children}</span> : null;
 
   function move(step: 1 | -1) {
     // A field still being typed in is saved first, before its line changes place.
@@ -60,6 +63,7 @@ export function Moves({ t, name, index, total, selector, run, announce }: Props)
           <Icon name={step < 0 ? "up" : "down"} size={16} />
         </button>
       ))}
+      {children}
     </span>
   );
 }

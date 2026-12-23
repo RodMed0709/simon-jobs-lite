@@ -2,22 +2,28 @@
 
 import type { Operation } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
+import { describeStructure, step, structureBlocks, type SectionName } from "./preview-structure";
 
 export type Piece = { text: string; changed: boolean };
 /** One before/after pair. `field` is a key of the dictionary's `fields`. */
 export type Change = { field: string; before: Piece[]; after: Piece[] };
 /** `item` names what the changes belong to, e.g. the job; null for the header, the summary and the order. */
 export type ChangeGroup = {
-  kind: "add" | "update" | "remove" | "order";
+  kind: "add" | "update" | "remove" | "order" | "newSection" | "hide" | "show";
   section: string;
+  /** What the card says instead of the usual name of `section`. */
+  title?: string;
   item: string | null;
   changes: Change[];
   /** The new item, when kind is "add". */
   added?: Record<string, unknown>;
+  /** What a new section comes with, and the section it goes after; null when it goes first. */
+  entries?: Record<string, unknown>[];
+  previous?: string | null;
 };
 
 /** Longest common subsequence, as pairs of indexes. */
-function common<T>(a: T[], b: T[]): [number, number][] {
+export function common<T>(a: T[], b: T[]): [number, number][] {
   const table = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--) {
     for (let j = b.length - 1; j >= 0; j--) {
@@ -97,28 +103,30 @@ const targets = {
 type Target = keyof typeof targets;
 
 function nameOf(item: Record<string, unknown>): string {
-  const main = item.role ?? item.degree ?? item.name ?? item.label;
-  const place = item.company ?? item.school ?? item.issuer;
+  const main = item.role ?? item.degree ?? item.name ?? item.label ?? item.title;
+  const place = item.company ?? item.school ?? item.issuer ?? item.subtitle;
   return [main, place].filter(Boolean).join(", ");
 }
 
-export function describe(cv: Cv, operations: Operation[], sectionName: (key: string) => string): ChangeGroup[] {
+export function describe(original: Cv, operations: Operation[], sectionName: SectionName): ChangeGroup[] {
+  let next = original;
   return operations.flatMap((op): ChangeGroup[] => {
+    // Each step is told from where the one before left the CV: it may name a section that has just been made.
+    const cv = next;
+    next = step(cv, op);
     if (op.op === "setPerson") {
       return [{ kind: "update", section: "person", item: null, changes: diffFields(cv.person, op.patch) }];
     }
     if (op.op === "setSummary") {
       return [{ kind: "update", section: "summary", item: null, changes: diffFields({ summary: cv.summary }, { summary: op.value }) }];
     }
-    if (op.op === "setSectionOrder") {
-      const names = (keys: string[]) => keys.map(sectionName).join(", ");
-      const change = { field: "order", before: plain(names(cv.sectionOrder)), after: plain(names(op.order)) };
-      return [{ kind: "order", section: "order", item: null, changes: [change] }];
-    }
     if (op.op === "removeItem") {
       const found = (cv[op.section] as Record<string, unknown>[]).find((item) => item.id === op.id);
       const change = { field: "item", before: plain(found ? nameOf(found) : ""), after: [] };
       return [{ kind: "remove", section: op.section, item: null, changes: [change] }];
+    }
+    if (!("item" in op || "patch" in op) || op.op === "addEntry" || op.op === "updateEntry") {
+      return describeStructure(cv, next, op, sectionName, { plain, diffFields, nameOf });
     }
     if ("item" in op) {
       const section = targets[op.op.slice("add".length) as Target];
@@ -131,12 +139,12 @@ export function describe(cv: Cv, operations: Operation[], sectionName: (key: str
 }
 
 /** Blocks of the page a proposal would touch. A new item marks its section. */
-export function touchedBlocks(operations: Operation[]): string[] {
+export function touchedBlocks(cv: Cv, operations: Operation[]): string[] {
   return operations.flatMap((op) => {
     if (op.op === "setPerson") return ["person"];
     if (op.op === "setSummary") return ["summary"];
-    if (op.op === "setSectionOrder") return [];
     if (op.op === "removeItem") return [`${op.section}.${op.id}`];
+    if (!("item" in op || "patch" in op) || op.op === "addEntry" || op.op === "updateEntry") return structureBlocks(cv, op);
     if ("item" in op) return [targets[op.op.slice("add".length) as Target]];
     return [`${targets[op.op.slice("update".length) as Target]}.${op.id}`];
   });

@@ -191,7 +191,8 @@ function sectionParagraphs(section: Section, theme: Theme): Paragraph[] {
     border: theme.headingBorder,
     children: [new TextRun(section.heading)],
   });
-  return [heading, ...sectionBody(section, theme)];
+  // The person can leave a section of their own without a title.
+  return [...(section.heading ? [heading] : []), ...sectionBody(section, theme)];
 }
 
 function sectionBody(section: Section, theme: Theme): Paragraph[] {
@@ -216,15 +217,17 @@ function sectionBody(section: Section, theme: Theme): Paragraph[] {
 
 function entryParagraphs(entry: Entry, theme: Theme): Paragraph[] {
   const hasBody = entry.paragraphs.length + entry.bullets.length > 0;
-  const out = [
-    new Paragraph({
+  const out: Paragraph[] = [];
+  // An entry can be only lines, such as a list of interests.
+  if (entry.title || entry.dates) {
+    out.push(new Paragraph({
       heading: HeadingLevel.HEADING_2,
       ...datesTab(theme),
       // The style keeps an entry with its text; with no text below there is nothing to keep it with.
       keepNext: hasBody || Boolean(entry.subtitle || entry.place),
       children: [new TextRun(entry.title), ...datesRun(entry.dates, entry.title.length, theme)],
-    }),
-  ];
+    }));
+  }
   if (entry.subtitle || entry.place) {
     out.push(new Paragraph({
       style: "CvText",

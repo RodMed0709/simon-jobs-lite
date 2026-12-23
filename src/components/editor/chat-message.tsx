@@ -69,7 +69,7 @@ export function Message({ message, isLast, doc, t, chat, disabled, cheering, onO
               onSee={() => {
                 if (part.state !== "output-available") return;
                 onOpenSheet();
-                onSee(touchedBlocks(part.input.operations));
+                onSee(touchedBlocks(doc.cv, part.input.operations));
               }}
             />
           ) : null,

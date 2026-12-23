@@ -53,6 +53,8 @@ const cvs: Record<Lang, Cv> = {
       { id: "sample-lang-1", name: "Español", level: "Nativo" },
       { id: "sample-lang-2", name: "Inglés", level: "Básico" },
     ],
+    custom: [],
+    headings: {},
     sectionOrder: ["summary", "experience", "education", "certifications", "skills", "languages"],
   },
   en: {
@@ -102,6 +104,8 @@ const cvs: Record<Lang, Cv> = {
       { id: "sample-lang-1", name: "Spanish", level: "Native" },
       { id: "sample-lang-2", name: "English", level: "Basic" },
     ],
+    custom: [],
+    headings: {},
     sectionOrder: ["summary", "experience", "education", "certifications", "skills", "languages"],
   },
 };

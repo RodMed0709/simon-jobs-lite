@@ -62,6 +62,16 @@ After accepting, the card says that the change is in. The model is only asked fo
 
 The improvements and career cards work the same way, without a second request.
 
+## Sections and moving things
+
+The six fixed sections have their own shape. Any other one (projects, volunteering, awards...) is in `cv.custom`: a title and entries with a title, organization, place, dates and lines, all optional. `cv.headings` holds the titles people gave to fixed sections. Both have a default in the schema, so resumes saved before they existed still open.
+
+- `sectionOrder` is what shows on the page. It names a fixed section by its key and one of the person's own as `custom.<id>`. A section that is not there is hidden, never erased.
+- `lib/cv/sections.ts` finds a section by key, id or title, so a proposal can create one and fill it in the next operation.
+- `lib/cv/convert.ts` turns an item of one section into an item of another. When something would not fit, it refuses. `structure.ts` applies these operations; the buttons on the page use the same ones.
+- The model does not get `setSectionOrder`: copying the whole order to move one section went wrong too often. It is still valid, for proposals saved earlier.
+- `lib/ai/structure-repair.ts` turns "delete it and write it again" into a move, so no word can change on the way.
+
 ## Where each guarantee lives
 
 | Guarantee | Code | Tests |
@@ -77,6 +87,7 @@ The improvements and career cards work the same way, without a second request.
 | Every fact is compared with its sources | `lib/verify` | `verify.test.ts`, `second-set.test.ts` |
 | The person sees what a change would delete | `lib/state/review.ts` | `review.test.ts` |
 | Lines of the file that did not fit are listed | `lib/state/omitted.ts` | `omitted.test.ts` |
+| Moving something between sections keeps every word, or is refused | `lib/cv/convert.ts`, `lib/cv/structure.ts` | `structure.test.ts` |
 | A proposal applies whole or not at all | `lib/cv/operations.ts` | `operations.test.ts` |
 
 A source is the text of the uploaded file, what the person typed, or a value they confirmed (`Sources` in `lib/cv/contracts.ts`).
@@ -109,3 +120,5 @@ TypeScript finds most of the places by itself: start with the first step and fol
 3. Show it in `describe` and `touchedBlocks` in `lib/state/preview.ts`.
 4. Say when it changes nothing in `lib/ai/proposal-rules.ts`, and add any rule of its own there. *
 5. Say when to use it in `lib/ai/prompts.ts`. *
+
+One that changes the structure goes in `structure.ts`, `preview-structure.ts`, `structure-rules.ts` and `structure-prompt.ts` instead, in the same folders. `structureGap` already refuses one that changes nothing.

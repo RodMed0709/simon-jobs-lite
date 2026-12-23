@@ -2,11 +2,15 @@
 
 import { onlyTranslated } from "./translated";
 import type { Flag } from "../cv/contracts";
-import { cvSchema, emptyCv, type Cv, type Lang, type SectionKey } from "../cv/schema";
+import { cvSchema, emptyCv, type Cv, type Lang, type SectionRef } from "../cv/schema";
+import { applyOperations } from "../cv/operations";
+import type { Operation } from "../cv/proposal";
+import { isFixed } from "../cv/sections";
+import { itemsOf, shown, withItems } from "../cv/structure";
 import type { CvAccent, CvStyle } from "../export/styles";
 import type { ChatMessage } from "./chat";
-import { blankItem, DOC_KEY, newDoc, newId, parseDoc, type Doc } from "./doc";
-import { changedBlocks, getAt, removeFact, removeIndex, setAt, swap, typedText, type ListSection } from "./paths";
+import { blankEntry, blankItem, DOC_KEY, newDoc, newId, parseDoc, type Doc } from "./doc";
+import { changedBlocks, getAt, removeFact, removeIndex, setAt, swap, typedText } from "./paths";
 
 export type State = {
   /** "loading" only while rendering on the server and hydrating. */
@@ -19,6 +23,8 @@ export type State = {
   saving: "ok" | "failed";
   /** Set while the last step was the person deleting something: the page offers to undo it. */
   removed: string | null;
+  /** That last step hid a section instead of deleting something. */
+  hid: boolean;
   /** Goes up when another tab saved, so the chat starts from what that tab left. */
   synced: number;
   /** Something was stored but could not be read. */
@@ -35,6 +41,7 @@ const loading: State = {
   changed: [],
   saving: "ok",
   removed: null,
+  hid: false,
   synced: 0,
   unreadable: false,
 };
@@ -87,7 +94,7 @@ export function createStore(storage: () => Storage | null) {
   }
 
   /** `quiet` changes are not a step to undo, e.g. the blank row someone is about to fill in. */
-  function setCv(cv: Cv, options: { said?: string; quiet?: boolean; highlight?: boolean; removed?: boolean } = {}): boolean {
+  function setCv(cv: Cv, options: { said?: string; quiet?: boolean; highlight?: boolean; removed?: boolean; hid?: boolean } = {}): boolean {
     const { doc, past } = get();
     if (!doc || cv === doc.cv || !cvSchema.safeParse(cv).success) return false;
     const maker = options.quiet && madeBy.get(doc.cv);
@@ -96,7 +103,8 @@ export function createStore(storage: () => Storage | null) {
     update({
       doc: { ...doc, cv, sources },
       changed: options.highlight ? changedBlocks(doc.cv, cv) : [],
-      removed: options.removed ? newId() : null,
+      removed: options.removed || options.hid ? newId() : null,
+      hid: Boolean(options.hid),
       ...(options.quiet ? {} : { past: [...past, doc.cv].slice(-HISTORY), future: [] }),
     });
     return true;
@@ -115,6 +123,18 @@ export function createStore(storage: () => Storage | null) {
       past: from === "past" ? past.slice(0, -1) : [...past, doc.cv],
       future: from === "past" ? [doc.cv, ...future] : future.slice(1),
     });
+  }
+
+  /** The buttons of the page use the operations of the proposals. False when it does not fit. */
+  function apply(op: Operation, options: Parameters<typeof setCv>[1] = {}): boolean {
+    const { doc } = get();
+    if (!doc) return false;
+    try {
+      const next = applyOperations(doc.cv, [op]);
+      return JSON.stringify(next) !== JSON.stringify(doc.cv) && setCv(next, options);
+    } catch {
+      return false;
+    }
   }
 
   const patchDoc = (patch: Partial<Doc>) => {
@@ -155,29 +175,47 @@ export function createStore(storage: () => Storage | null) {
       setCv(setAt(doc.cv, path, value), { said, removed: value.length === 0 });
     },
     /** Returns the id of the new item so the page can focus it. */
-    addItem(section: ListSection): string | null {
+    addItem(section: Exclude<SectionRef, "summary">): string | null {
       const { doc } = get();
       if (!doc) return null;
       const id = newId();
-      const item = { id, ...blankItem[section]() };
-      const list = doc.cv[section] as { id: string }[];
+      const item = { id, ...(isFixed(section) ? blankItem[section]() : blankEntry()) };
+      const list = itemsOf(doc.cv, section);
       // Work and studies read newest first.
       const items = section === "experience" || section === "education" ? [item, ...list] : [...list, item];
-      const sectionOrder = doc.cv.sectionOrder.includes(section) ? doc.cv.sectionOrder : [...doc.cv.sectionOrder, section];
-      return setCv({ ...doc.cv, [section]: items, sectionOrder }) ? id : null;
+      return setCv(shown(withItems(doc.cv, section, items), section)) ? id : null;
     },
-    removeItem(section: ListSection, id: string) {
+    /** `list` is where the item is, e.g. "experience" or "custom.<id>.entries". */
+    removeItem(list: string, id: string) {
       const { doc } = get();
-      if (doc) setCv({ ...doc.cv, [section]: (doc.cv[section] as { id: string }[]).filter((item) => item.id !== id) }, { removed: true });
+      const items = doc && getAt(doc.cv, list);
+      if (doc && Array.isArray(items)) setCv(setAt(doc.cv, list, items.filter((item) => item.id !== id)), { removed: true });
     },
     /** Moves an item one place; false when it is already at the end. */
-    moveItem(section: ListSection, id: string, step: 1 | -1): boolean {
+    moveItem(list: string, id: string, step: 1 | -1): boolean {
       const { doc } = get();
-      if (!doc) return false;
-      const list = doc.cv[section] as { id: string }[];
-      const next = swap(list, list.findIndex((item) => item.id === id), step);
-      return next !== list && setCv(setAt(doc.cv, section, next));
+      const items = doc && getAt(doc.cv, list);
+      if (!doc || !Array.isArray(items)) return false;
+      const next = swap(items, items.findIndex((item) => item.id === id), step);
+      return next !== items && setCv(setAt(doc.cv, list, next));
     },
+    /** To another section, with everything it says. */
+    moveItemTo: (id: string, section: SectionRef) => apply({ op: "moveItem", id, section }, { highlight: true }),
+    /** `to` is another item, or a section of the person's own. */
+    moveBulletTo: (from: string, text: string, to: string) => apply({ op: "moveBullet", from, text, to }, { highlight: true }),
+    /** Without a title it is up to the person to write one. Returns the section and its first, blank entry. */
+    addSection(title: string): { section: string; entry: string } | null {
+      const { doc } = get();
+      if (!doc) return null;
+      const [section, entry] = [newId(), newId()];
+      const custom = [...doc.cv.custom, { id: section, title, entries: [{ id: entry, ...blankEntry() }] }];
+      return setCv(shown({ ...doc.cv, custom }, `custom.${section}`)) ? { section: `custom.${section}`, entry } : null;
+    },
+    renameSection(section: SectionRef, title: string) {
+      apply({ op: "renameSection", section, title }, { said: title });
+    },
+    hideSection: (section: SectionRef) => apply({ op: "hideSection", section }, { hid: true }),
+    removeSection: (section: SectionRef) => apply({ op: "removeSection", section }, { removed: true }),
     /** The same for a line, e.g. "experience.<id>.bullets.2". */
     moveLine(path: string, step: 1 | -1): boolean {
       const { doc } = get();
@@ -187,11 +225,9 @@ export function createStore(storage: () => Storage | null) {
       const next = swap(list, Number(path.slice(cut + 1)), step);
       return next !== list && setCv(setAt(doc.cv, path.slice(0, cut), next));
     },
-    showSection(section: SectionKey) {
+    showSection(section: SectionRef) {
       const { doc } = get();
-      if (doc && !doc.cv.sectionOrder.includes(section)) {
-        setCv({ ...doc.cv, sectionOrder: [...doc.cv.sectionOrder, section] });
-      }
+      if (doc) setCv(shown(doc.cv, section));
     },
     /** Adds a blank line to a plain list ("experience.<id>.bullets") right after `after`. */
     addLine(path: string, after: number): boolean {
@@ -231,7 +267,7 @@ export function createStore(storage: () => Storage | null) {
       const { doc } = get();
       if (doc) patchDoc({ sources: { ...doc.sources, said: [...doc.sources.said, text] } });
     },
-    setOrder(sectionOrder: SectionKey[]) {
+    setOrder(sectionOrder: SectionRef[]) {
       const { doc } = get();
       if (doc) setCv({ ...doc.cv, sectionOrder });
     },

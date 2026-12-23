@@ -2,7 +2,7 @@
 
 import { generateText, Output, type LanguageModel, type LanguageModelUsage } from "ai";
 import { z } from "zod";
-import { cvSchema, langSchema, type Cv, type Lang } from "../cv/schema";
+import { cvSchema, langSchema, type Cv, type Lang, type SectionKey } from "../cv/schema";
 import { dataJson, MODEL_TIMEOUT_MS, RequestError } from "./http";
 import { isCurrent } from "../cv/place";
 import { translateInstructions } from "./prompts";
@@ -56,6 +56,15 @@ function translatableFields(cv: Cv): Field[] {
     add(item, "name", 60);
     add(item, "level", 60);
   }
+  for (const key of Object.keys(cv.headings) as SectionKey[]) add(cv.headings as Record<SectionKey, string>, key, 80);
+  for (const section of cv.custom) {
+    add(section, "title", 80);
+    for (const entry of section.entries) {
+      add(entry, "title", 200);
+      // A project with only one date is from then, not still going on.
+      addList(entry.bullets, 600, (entry.end.trim() !== "" && isCurrent(entry)) || undefined);
+    }
+  }
   return fields;
 }
 
@@ -93,6 +102,8 @@ const addresses = (text: string) =>
   pick(text, /[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?:\/\/[^\s,;)]+|\b(?:[\w-]+\.)+(?:com|org|net|io|dev|mx|edu|gob|gov|ai|app)\b(?:\/[^\s,;)]*)?/gi);
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((value, i) => value === b[i]);
 
+const entriesOf = (cv: Cv) => cv.custom.flatMap((section) => section.entries);
+
 /** Names in the CV that must read the same in any language. */
 function knownNames(cv: Cv): string[] {
   return [
@@ -100,6 +111,7 @@ function knownNames(cv: Cv): string[] {
     ...cv.experience.map((job) => job.company),
     ...cv.education.map((item) => item.school),
     ...cv.certifications.flatMap((item) => [item.name, item.issuer]),
+    ...entriesOf(cv).map((entry) => entry.subtitle),
   ].filter((name) => name.length > 2);
 }
 
@@ -188,7 +200,7 @@ export async function translateCv(
   // Two more tries for the few that changed a fact. If they fail, those keep the original text.
   for (let i = 0; i < 2 && pending.size > 0; i++) await translatePending().catch(() => {});
 
-  for (const item of [...cv.experience, ...cv.education]) {
+  for (const item of [...cv.experience, ...cv.education, ...entriesOf(cv)]) {
     item.start = translateDate(item.start, to).slice(0, 40);
     item.end = translateDate(item.end, to).slice(0, 40);
   }

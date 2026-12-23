@@ -12,6 +12,7 @@ describe("import", () => {
     certifications: [],
     skills: [],
     languages: [],
+    custom: [],
     order: ["skills", "experience", "skills"],
   };
   const source = "Laura Prueba\n55 0000\n1234\nCajera, Tienda, 2020\n- Cobro";
