@@ -61,3 +61,7 @@ Run again on 23 December 2026: 12 of 12 ads with a proposal and nothing borrowed
 | After accepting, the pencil denies the change | 5 of 6 before the fix, 0 of 6 after |
 
 The script looks for tools, certificates and figures that each ad asks for. A looser claim ("office tools" from somebody who only listed Word) is not counted, and did happen.
+
+## Long resumes
+
+On 23 December 2026 a real three-page resume broke the import, so we made twelve long ones up: sidebars on either side, Word tables, a LaTeX article, capitals everywhere, dates in their own column, French, 22 publications, fourteen jobs. Checked by code against what each file says: in eleven, every job, date and bullet arrived in its place and nothing was added. The twelfth has 24 jobs in 25,000 characters and gets the "too long" message. Then five requests on each of six of them (improve, career, job post, move a section, add a skill): 30 of 30 answered. Reading those answers found a summary with "4 years" that nobody had said, which the code now refuses.
