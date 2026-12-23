@@ -25,6 +25,13 @@ describe("what the resume says", () => {
     expect(profileOf(nurse(), new Date(NOW))).toEqual({ words: ["nurse", "enfermera"], country: "MX", skills: ["Toma de muestras", "Excel", "urgencias", "triage"], level: 1 });
   });
 
+  it("keeps the rank when the title says nothing without it", () => {
+    const cv = nurse();
+    cv.person.headline = "";
+    cv.experience[0].role = "Tech Lead";
+    expect(profileOf(cv).words).toEqual(["Tech Lead"]);
+  });
+
   it("never sends the name, the contact details or the employer", () => {
     const cv = nurse();
     cv.person.headline = "Lucía Ficticia";

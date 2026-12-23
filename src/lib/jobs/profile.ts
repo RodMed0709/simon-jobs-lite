@@ -16,7 +16,12 @@ export type Profile = {
 };
 
 /** "Analista de datos en Empresa" and "Cook | Kitchen" keep only the job. */
-const bareTitle = (title: string) => withoutRank(title.split(/[|,;•·/(@]|\s[-–—]\s|\s(?:en|at)\s/u)[0]);
+function bareTitle(title: string): string {
+  const job = title.split(/[|,;•·/(@]|\s[-–—]\s|\s(?:en|at)\s/u)[0].trim();
+  const bare = withoutRank(job);
+  // "Tech Lead" without its rank is no job at all.
+  return /^(?:tech|technical|team|project|product|shift|área|area|equipo|proyecto|turno)?$/iu.test(bare) ? job : bare;
+}
 
 function searchWords(cv: Cv): string[] {
   const titles = [cv.experience[0]?.role ?? "", cv.person.headline, ...cv.experience.slice(1, 4).map(({ role }) => role)];
@@ -62,7 +67,7 @@ function skills(cv: Cv): string[] {
     .concat(cv.certifications.flatMap(({ name }) => name.match(/\b\p{Lu}{2,6}\b/gu) ?? []))
     .filter((word) => word.length > 2 && /^\p{L}/u.test(word) && !/^\p{Ll}\d+$/u.test(word) && !names.has(plain(word)));
   const all = [...listed.map((item) => item.trim().replace(HOW_WELL, "")), ...said, ...mentioned([cv.summary, ...cv.experience.flatMap(({ bullets }) => bullets)].join("\n"))].filter((item) => item && item.split(" ").length <= 4 && !COMMON.test(plain(item)));
-  return [...new Map(all.reverse().map((item) => [plain(item), item])).values()].reverse().slice(0, 80);
+  return [...new Map(all.reverse().map((item) => [plain(item).replace(/(?<=api)s$/, ""), item])).values()].reverse().slice(0, 80);
 }
 
 const yearsIn = (text: string) => (text.match(/\b(?:19|20)\d\d\b/g) ?? []).map(Number);

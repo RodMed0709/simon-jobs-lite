@@ -27,6 +27,8 @@ describe("translate", () => {
     expect(isUntranslated("Llevo el control de la caja", "Llevo el control de la caja", "en")).toBe(true);
     expect(isUntranslated("Own the model for the clinic", "Soy responsable del modelo de la clínica", "es")).toBe(false);
     expect(isUntranslated("Python, PyTorch", "Python, PyTorch", "es")).toBe(false);
+    // "A" is a word of both languages.
+    expect(isUntranslated("Review code and help new engineers get started.", "Reviso código y ayudo a nuevos ingenieros a comenzar.", "es")).toBe(false);
   });
 
   it("keeps who answers for the work", () => {

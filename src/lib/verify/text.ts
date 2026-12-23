@@ -29,9 +29,10 @@ export function mask(text: string, start: number, end: number): string {
   return text.slice(0, start) + ";".repeat(end - start) + text.slice(end);
 }
 
+/** "A" is left out: both languages use it. */
 const common: Record<Lang, Set<string>> = {
   es: new Set("de la el los las y en con que por para del una un al se fui era mi como desde trabaje soy".split(" ")),
-  en: new Set("the of and in with to for a an was my at on from by i as is worked".split(" ")),
+  en: new Set("the of and in with to for an was my at on from by i as is worked".split(" ")),
 };
 
 /** The language most of the text is in, or null when there is not enough to tell. */

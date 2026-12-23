@@ -31,7 +31,8 @@
   .work .choice { flex-direction: column; }
   .work .choice > span { margin: 0; font-size: 14px; line-height: 1.2; text-align: center; }
   .work .choice button { min-height: 36px; }
-  .work .styles { --mini: 78px; --mini-scale: 0.0956; flex-flow: column; gap: 6px; }
+  .work .tools .styles { --mini: 62px; --mini-scale: 0.076; flex: none; flex-flow: column; gap: 4px; }
+  .work .style-why { flex: none; padding: 0 2px; font-size: 14px; }
   .work .accents { margin: 4px 0 0; }
 }
 @media (min-width: 1240px) {
