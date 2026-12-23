@@ -7,7 +7,7 @@ import { proposalSchema, type Operation, type Proposal } from "../cv/proposal";
 import type { Lang } from "../cv/schema";
 import { plain, sentences } from "../text";
 import type { ChatInput } from "./chat-request";
-import { claimGap, currentAsk, isAfterMatch, namesOutside, outsideGap, OWN_REASON, skillFromElsewhere } from "./advice";
+import { bulletFromElsewhere, claimGap, currentAsk, isAfterMatch, namesOutside, outsideGap, OWN_REASON, skillFromElsewhere } from "./advice";
 import { bulletsBefore, keepNames, keepSummaryNames } from "./names";
 import { proposalGap } from "./proposal-rules";
 import { lostBullet } from "./wording";
@@ -45,7 +45,7 @@ export function repairAsked(input: string, { cv, messages, lang }: ChatInput, sa
     if (operation.op === "updateExperience" || operation.op === "updateEntry") {
       if (!operation.patch.bullets) return operation;
       const before = bulletsBefore(operation, cv);
-      const bullets = keepNames(before, operation.patch.bullets);
+      const bullets = keepNames(before, operation.patch.bullets.filter((bullet) => !bulletFromElsewhere(cv, operation.id, [bullet])));
       // What it left out goes back at the end.
       for (let lost = lostBullet(before, bullets, ""); lost; lost = lostBullet(before, bullets, "")) bullets.push(lost);
       return { ...operation, patch: { bullets } } as Operation;

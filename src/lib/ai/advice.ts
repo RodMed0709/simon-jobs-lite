@@ -3,7 +3,7 @@
 import { tool, type UIMessage } from "ai";
 import { checkImprovements, checkMatch, checkPaths } from "../advice/check";
 import { askSchema, cardSchemas, cardTools, improveSchema, matchSchema, pathsSchema, type Ask, type CardTool } from "../advice/schema";
-import { borrowedWord, missingWord, type Outside } from "../advice/words";
+import { borrowedWord, type Outside } from "../advice/words";
 import type { Operation, Proposal } from "../cv/proposal";
 import type { Cv, Lang } from "../cv/schema";
 import { plain, strings } from "../text";
@@ -147,6 +147,9 @@ function overreach(operation: Operation, cv: Cv, said: string): string | null {
     const gone = cv.skills.find(({ id }) => id === operation.id)?.items.find((item) => !kept.has(plain(item)));
     if (gone) return `The skill "${gone}" would be lost. Keep every skill and only change the order.`;
   }
+  if (operation.op === "moveBullet" && operation.from !== operation.to) return "Leave each achievement in the job where it happened.";
+  const borrowed = (operation.op === "updateExperience" || operation.op === "updateEntry") && operation.patch.bullets ? bulletFromElsewhere(cv, operation.id, operation.patch.bullets) : null;
+  if (borrowed) return `"${borrowed}" happened in another job. Leave each achievement in the job where it happened.`;
   if (!("patch" in operation)) return null;
   const before =
     operation.op === "setPerson"
@@ -187,6 +190,21 @@ export function skillFromElsewhere(cv: Cv, group: string, items: string[]): stri
   return items.find((item) => !own.has(plain(item)) && others.has(plain(item))) ?? null;
 }
 
+/** An achievement that belongs to another job or entry of the CV, copied as it was or reworded. */
+export function bulletFromElsewhere(cv: Cv, id: string, bullets: string[]): string | null {
+  const places = [...cv.experience, ...cv.custom.flatMap(({ entries }) => entries)];
+  const own = places.find((place) => place.id === id)?.bullets ?? [];
+  const others = places.filter((place) => place.id !== id).flatMap((place) => place.bullets);
+  const likeness = (bullet: string, other: string) => {
+    if (plain(bullet) === plain(other)) return 1;
+    const [words, theirs] = [new Set(contentWords(bullet)), new Set(contentWords(other))];
+    const shared = [...words].filter((word) => theirs.has(word)).length;
+    return shared < 2 ? 0 : shared / Math.min(words.size, theirs.size);
+  };
+  const closest = (bullet: string, list: string[]) => Math.max(0, ...list.map((other) => likeness(bullet, other)));
+  return bullets.find((bullet) => closest(bullet, others) >= 0.6 && closest(bullet, others) > closest(bullet, own)) ?? null;
+}
+
 const knownTexts = (cv: Cv, said: string) => `${strings({ ...cv, sectionOrder: [] }).join("\n")}\n${said}`;
 
 /** A sentence for the person that names something of the ad as if it were theirs. */
@@ -198,15 +216,19 @@ export const OWN_REASON: Record<Lang, string> = {
   en: "I put first what you already have that matters most here.",
 };
 
+/** "1,200" is one figure. */
+const figures = (text: string): string[] => text.match(/\d+(?:[.,]\d+)*/g) ?? [];
+
 /** What a proposal claims or erases on its own, when the talk has an ad or advice in it. */
 export function claimGap({ reason, operations }: Proposal, cv: Cv, said: string, messages: UIMessage[]): string | null {
   const known = knownTexts(cv, said);
+  const given = new Set(figures(known));
   const outside = outsideTexts(messages);
   const isOurs = isAfterMatch(messages) || currentAsk(messages) !== null;
   for (const operation of operations) {
     const word = borrowedWord(newTexts(operation, cv), known, outside);
     if (word) return `"${word}" is not in the CV and the person never said it. Take it out of the CV and of the reason, and work only with what the CV has.`;
-    const figure = isOurs ? missingWord(newTexts(operation, cv).flatMap((text) => text.match(/\d+(?:[.,]\d+)*/g) ?? []), known) : null;
+    const figure = isOurs ? (newTexts(operation, cv).flatMap(figures).find((value) => !given.has(value)) ?? null) : null;
     if (figure) return `Nobody gave the figure ${figure}. Do not count years of experience or anything else: leave the figure out.`;
     const loose = isOurs && operation.op === "setSummary" ? looseSentence(operation.value, known) : null;
     if (loose) return `"${loose}" says things nobody told you. Write the summary only with the jobs, tasks and skills of the CV.`;

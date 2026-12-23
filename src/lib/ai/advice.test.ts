@@ -117,6 +117,19 @@ describe("mending what a button asked for", () => {
     expect(fixed.operations[1].patch).toEqual({ bullets: ["Capacité a 4 cajeros", "Ayudé con el inventario de 1,200 productos"] });
     expect(JSON.stringify(fixed)).not.toMatch(/SAP|Gerente/);
   });
+  it("leaves each achievement in the job where it happened", () => {
+    const two = structuredClone(cv);
+    two.experience.unshift({ id: "new", role: "Encargada", company: "Tienda Nueva", location: "", start: "2026", end: "Actual", bullets: ["Llevo a 6 personas"] });
+    const [mine] = two.experience[1].bullets;
+    for (const borrowed of [mine, `${mine} con cuidado`]) {
+      const operations = [{ op: "updateExperience", id: "new", patch: { bullets: ["Llevo a 6 personas", borrowed] } }] as Operation[];
+      expect(outsideGap({ reason: "x", operations }, two, "", input.messages)).toContain("another job");
+      const fixed = JSON.parse(repairAsked(JSON.stringify({ reason: "x", operations: [...operations, { op: "setSummary", value: "Supervisora de tienda. Uso Excel." }] }), { ...input, cv: two }, "") ?? "null");
+      expect(JSON.stringify(fixed)).not.toContain(mine);
+    }
+    const same = [{ op: "updateExperience", id: two.experience[1].id, patch: { bullets: [...two.experience[1].bullets].reverse() } }] as Operation[];
+    expect(outsideGap({ reason: "x", operations: same }, two, "", input.messages)).toBeNull();
+  });
   it("does not let the reason promise what the ad asks for", () => {
     const fixed = mend({ op: "setSummary", value: "Supervisora de tienda. Uso Excel." });
     expect(fixed.reason).not.toContain("SAP");
