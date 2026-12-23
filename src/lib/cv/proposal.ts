@@ -1,13 +1,34 @@
 import { z } from "zod";
 import {
   certificationSchema,
+  customEntrySchema,
   educationSchema,
   experienceSchema,
   languageSchema,
   personSchema,
-  sectionKeySchema,
   skillGroupSchema,
 } from "./schema";
+
+/** Where something goes. The most specific one wins; without any, each operation has its usual place. */
+const place = {
+  before: z.string().max(200).optional(),
+  after: z.string().max(200).optional(),
+  position: z.enum(["first", "last", "up", "down"]).optional(),
+};
+export type Place = { before?: string; after?: string; position?: "first" | "last" | "up" | "down" };
+
+/** A key ("skills"), "custom.<id>", or the title on the page: a section made in the same proposal has no id yet. */
+const section = z.string().min(1).max(80);
+
+// The model leaves out what it does not know. A patch has no defaults: they would erase what is there.
+const newEntry = z.object({
+  title: customEntrySchema.shape.title.default(""),
+  subtitle: customEntrySchema.shape.subtitle.default("").describe("Organization only"),
+  location: customEntrySchema.shape.location.default(""),
+  start: customEntrySchema.shape.start.default(""),
+  end: customEntrySchema.shape.end.default(""),
+  bullets: customEntrySchema.shape.bullets.default([]),
+});
 
 /** One edit to the CV. The assistant never writes the CV: it proposes these. */
 export const operationSchema = z.discriminatedUnion("op", [
@@ -31,7 +52,20 @@ export const operationSchema = z.discriminatedUnion("op", [
     section: z.enum(["experience", "education", "certifications", "skills", "languages"]),
     id: z.string(),
   }),
-  z.object({ op: z.literal("setSectionOrder"), order: z.array(sectionKeySchema) }),
+  z.object({ op: z.literal("setSectionOrder"), order: z.array(section).max(20) }),
+
+  // The structure of the page. lib/cv/structure.ts applies these.
+  z.object({ op: z.literal("addSection"), title: z.string().trim().min(1).max(80), entries: z.array(newEntry).max(20).default([]), ...place }),
+  z.object({ op: z.literal("renameSection"), section, title: z.string().trim().max(80) }),
+  z.object({ op: z.literal("moveSection"), section, ...place }),
+  z.object({ op: z.literal("hideSection"), section }),
+  z.object({ op: z.literal("showSection"), section, ...place }),
+  z.object({ op: z.literal("removeSection"), section }),
+  z.object({ op: z.literal("addEntry"), section, item: newEntry, ...place }),
+  z.object({ op: z.literal("updateEntry"), id: z.string(), patch: customEntrySchema.omit({ id: true }).partial() }),
+  z.object({ op: z.literal("removeEntry"), id: z.string() }),
+  z.object({ op: z.literal("moveItem"), id: z.string(), section: section.optional(), ...place }),
+  z.object({ op: z.literal("moveBullet"), from: z.string(), text: z.string().min(1).max(600), to: z.string().max(80), position: place.position }),
 ]);
 export type Operation = z.infer<typeof operationSchema>;
 

@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { Dictionary } from "@/i18n";
-import type { Cv, SectionKey } from "@/lib/cv/schema";
+import type { Cv, SectionRef } from "@/lib/cv/schema";
 import { store } from "@/lib/state/store";
+import { sectionNamer } from "./section-name";
 
-type Drag = { key: SectionKey; from: number; to: number; shift: number };
+type Drag = { key: SectionRef; from: number; to: number; shift: number };
 
 /** Height of a section while they are folded to be moved. Same value as in styles/sheet-editing.css. */
 const ROW = 52;
@@ -27,11 +28,11 @@ export function useSectionOrder(cv: Cv, t: Dictionary, announce: (text: string) 
     grab.current.origin = grab.current.y;
   }, [draggedKey]);
 
-  function move(key: SectionKey, to: number) {
+  function move(key: SectionRef, to: number) {
     const order = cv.sectionOrder.filter((other) => other !== key);
     order.splice(to, 0, key);
     store.setOrder(order);
-    announce(t.sheet.moved(t.sections[key], to + 1, order.length));
+    announce(t.sheet.moved(sectionNamer(t)(key, cv), to + 1, order.length));
     requestAnimationFrame(() => {
       const handle = document.querySelector<HTMLElement>(`[data-section="${key}"] .grip`);
       handle?.focus({ preventScroll: true });
@@ -39,7 +40,7 @@ export function useSectionOrder(cv: Cv, t: Dictionary, announce: (text: string) 
     });
   }
 
-  const grip = (key: SectionKey, index: number) => ({
+  const grip = (key: SectionRef, index: number) => ({
     onPointerDown(event: PointerEvent<HTMLButtonElement>) {
       if (event.button !== 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);

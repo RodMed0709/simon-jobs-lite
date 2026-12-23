@@ -18,6 +18,8 @@ type Props = {
   multiline?: boolean;
   /** Stores the text some other way than as is. */
   parse?: (text: string) => string | string[];
+  /** Saves it some other way than writing at `path`. */
+  onSave?: (text: string) => void;
   /** One entry of a list: Enter opens the next one and leaving it blank removes it. */
   listItem?: boolean;
 };
@@ -48,7 +50,7 @@ export function focusField(path: string) {
  * Text on the page that is also a field. The copy underneath gives it its size and carries the marks;
  * the textarea on top is what people use.
  */
-export function Editable({ path, value, label, hint, max, flags = [], className = "", multiline, parse, listItem }: Props) {
+export function Editable({ path, value, label, hint, max, flags = [], className = "", multiline, parse, onSave, listItem }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? value;
   const marks = flags.map((flag) => flag.value);
@@ -59,17 +61,18 @@ export function Editable({ path, value, label, hint, max, flags = [], className 
   function save(text: string | null) {
     if (text === null) return;
     const clean = text.trim();
-    store.edit(path, parse ? parse(clean) : clean);
+    if (onSave) onSave(clean);
+    else store.edit(path, parse ? parse(clean) : clean);
     setDraft(null);
   }
 
   // Closing or reloading the page does not fire blur.
   useEffect(() => {
     if (draft === null) return;
-    const keep = () => store.edit(path, parse ? parse(draft.trim()) : draft.trim());
+    const keep = () => (onSave ? onSave(draft.trim()) : store.edit(path, parse ? parse(draft.trim()) : draft.trim()));
     window.addEventListener("pagehide", keep);
     return () => window.removeEventListener("pagehide", keep);
-  }, [draft, parse, path]);
+  }, [draft, onSave, parse, path]);
 
   function openNext() {
     const cut = path.lastIndexOf(".");

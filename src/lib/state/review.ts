@@ -2,6 +2,8 @@ import type { Flag, Sources } from "../cv/contracts";
 import { applyOperations } from "../cv/operations";
 import type { Operation } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
+import { allSections } from "../cv/sections";
+import { itemsOf } from "../cv/structure";
 import { plain, strings } from "../text";
 import { findUnsupported } from "../verify";
 import { describe } from "./preview";
@@ -23,6 +25,23 @@ const nothing: Review = { unsupported: [], lost: [], lines: [], skills: [], unme
 
 const figures = (text: string) => text.match(/\$?\d+(?:[.,:/]\d+)*\s?%?/g)?.map((figure) => figure.trim()) ?? [];
 
+const entries = (cv: Cv) => cv.custom.flatMap((section) => section.entries);
+
+/** Bullets of the items that are in `a` and nowhere in `b`. */
+function goneWith(a: Cv, b: Cv): string[] {
+  const left = new Set([...b.experience, ...entries(b)].map((item) => item.id));
+  // A line that found another home is not lost.
+  const text = plain(strings(b).join("\n"));
+  return [...a.experience, ...entries(a)].filter((item) => !left.has(item.id)).flatMap((item) => item.bullets).filter((line) => !text.includes(plain(line)));
+}
+
+/** What the items that changed section say now: a group of skills told in one line is still there. */
+function movedText(a: Cv, b: Cv): string {
+  const places = (cv: Cv) => new Map(allSections(cv).flatMap((ref) => itemsOf(cv, ref).map((item) => [item.id, { ref, item }] as const)));
+  const old = places(a);
+  return plain([...places(b)].filter(([id, { ref }]) => old.has(id) && old.get(id)!.ref !== ref).flatMap(([, { item }]) => strings(item)).join("\n"));
+}
+
 /** Every fact as many times as it appears: moving one from a job to another is not losing it. */
 function facts(cv: Cv): string[] {
   const { person } = cv;
@@ -33,12 +52,14 @@ function facts(cv: Cv): string[] {
     ...cv.certifications.flatMap((c) => [c.name, c.issuer]),
     ...cv.skills.flatMap((s) => s.items),
     ...cv.languages.map((l) => l.name),
+    ...entries(cv).flatMap((e) => [e.title, e.subtitle]),
   ];
   const prose = [
     cv.summary,
     ...cv.experience.flatMap((e) => [e.start, e.end, ...e.bullets]),
     ...cv.education.flatMap((e) => [e.start, e.end, e.details]),
     ...cv.certifications.map((c) => c.date),
+    ...entries(cv).flatMap((e) => [e.start, e.end, ...e.bullets]),
   ];
   return [...names.filter((name) => name.trim()), ...prose.flatMap(figures)];
 }
@@ -57,7 +78,7 @@ function missing(before: string[], after: string[]): string[] {
 const loose = (cv: Cv) => [
   cv.person.name,
   cv.person.location,
-  ...cv.experience.map((e) => e.location),
+  ...[...cv.experience, ...entries(cv)].map((e) => e.location),
   ...cv.languages.flatMap((l) => [l.name, l.level]),
 ];
 
@@ -65,7 +86,7 @@ const MONTH = /^(?:January|February|March|April|May|June|July|August|September|O
 
 /** "SAP", "Salesforce": names written with a capital in the middle of a sentence. */
 const properNames = (cv: Cv) =>
-  [cv.summary, ...cv.experience.flatMap((e) => e.bullets)].flatMap((text) =>
+  [cv.summary, ...[...cv.experience, ...entries(cv)].flatMap((e) => e.bullets)].flatMap((text) =>
     [...text.matchAll(/(?<=[\p{L}\p{N},;)] )\p{Lu}[\p{L}\p{N}+#]+/gu)].map(([name]) => name).filter((name) => !MONTH.test(name)),
   );
 
@@ -81,14 +102,16 @@ export function review(cv: Cv, sources: Sources, operations: Operation[]): Revie
   const key = (flag: Flag) => `${flag.kind}:${flag.value}`;
   const known = new Set(findUnsupported(cv, sources).map(key));
   const changes = describe(cv, operations, String).flatMap((group) => (group.kind === "update" ? group.changes : []));
-  const lines = changes
+  const cut = changes
     .filter((change) => (change.field === "bullets" || change.field === "summary") && change.before.length > 0 && change.after.length === 0)
     .map((change) => change.before.map((piece) => piece.text).join(" "));
+  const lines = [...cut, ...goneWith(cv, after)];
+  const moved = movedText(cv, after);
 
   // A renamed job or a corrected name shows as before and after; only what is emptied or cut is a loss.
   const replaced = new Set(
     changes
-      .filter((change) => change.after.length > 0 && ["name", "role", "degree", "location"].includes(change.field))
+      .filter((change) => change.after.length > 0 && ["name", "role", "degree", "title", "location"].includes(change.field))
       .map((change) => plain(change.before.map((piece) => piece.text).join(" "))),
   );
   const said = plain([sources.file, ...sources.said, ...sources.confirmed].join("\n"));
@@ -100,7 +123,7 @@ export function review(cv: Cv, sources: Sources, operations: Operation[]): Revie
   return {
     unmentioned: [...new Set([...missing(loose(after), loose(cv)), ...properNames(after)])].filter((text) => words(text).some((one) => !mentioned.has(one))),
     unsupported: findUnsupported(after, sources).filter((flag) => !known.has(key(flag))),
-    lost: [...new Set(missing(facts(cv), facts(after)))].filter((fact) => !replaced.has(plain(fact)) && !lines.some((line) => line.includes(fact))),
+    lost: [...new Set(missing(facts(cv), facts(after)))].filter((fact) => !replaced.has(plain(fact)) && !moved.includes(plain(fact)) && !lines.some((line) => line.includes(fact))),
     lines,
     skills: missing(skillsOf(after), skillsOf(cv)).filter((skill) => !said.includes(plain(skill))),
   };

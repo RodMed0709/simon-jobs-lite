@@ -1,19 +1,25 @@
 "use client";
 
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { dictionaries, type Dictionary } from "@/i18n";
+import type { Dictionary } from "@/i18n";
 import type { Flag } from "@/lib/cv/contracts";
-import { sectionKeys, type Cv } from "@/lib/cv/schema";
-import type { ListSection } from "@/lib/state/paths";
+import { itemDestinations } from "@/lib/cv/destinations";
+import type { Cv, SectionRef } from "@/lib/cv/schema";
+import { hiddenSections, listOf } from "@/lib/cv/sections";
+import { getAt } from "@/lib/state/paths";
 import type { CvStyle } from "@/lib/export/styles";
 import { store } from "@/lib/state/store";
 import type { Pose } from "../brand/pencil";
 import { Icon } from "../icons";
-import { Block, Marker } from "./block";
+import { AddSection } from "./add-section";
+import { Block } from "./block";
 import { Editable, focusField } from "./editable";
+import { MoveTo } from "./move-to";
 import { Moves } from "./moves";
 import { Questions } from "./questions";
-import { sectionContent, type SheetKit } from "./sheet-sections";
+import { sectionNamer } from "./section-name";
+import { SheetSection } from "./sheet-section";
+import type { SheetKit } from "./sheet-sections";
 import { useSectionOrder } from "./use-section-order";
 
 type Props = {
@@ -31,21 +37,20 @@ type Props = {
   onPolish: (block: string, name: string) => void;
 };
 
-function add(section: ListSection) {
-  const id = store.addItem(section);
-  if (id) focusField(`${section}.${id}`);
-}
-
 /** The CV on screen, where every text is also a field. The exported files have their own layout in lib/export. */
 export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, onAsk, onPolish }: Props) {
   /** The last move, for screen readers. */
   const [moved, setMoved] = useState("");
   const { list, dragged, grip, move, offset } = useSectionOrder(cv, t, setMoved);
 
+  const named = sectionNamer(t);
+  const nameOf = (ref: string) => named(ref, cv);
+
   function itemMoves(key: string, name: string) {
-    const [section, id] = key.split(".");
-    if (!id) return null;
-    const items = cv[section as ListSection] as { id: string }[];
+    const cut = key.lastIndexOf(".");
+    if (cut < 0) return null;
+    const [path, id] = [key.slice(0, cut), key.slice(cut + 1)];
+    const items = getAt(cv, path) as { id: string }[];
     return (
       <Moves
         t={t}
@@ -53,9 +58,21 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, 
         index={items.findIndex((item) => item.id === id)}
         total={items.length}
         selector={() => `[data-block="${CSS.escape(key)}"] > .block-tools .moves`}
-        run={(step) => store.moveItem(section as ListSection, id, step)}
+        run={(step) => store.moveItem(path, id, step)}
         announce={setMoved}
-      />
+      >
+        <MoveTo
+          label={t.structure.moveOther(name)}
+          title={t.structure.moveTo}
+          places={itemDestinations(cv, id).map((ref) => ({ key: ref, name: nameOf(ref) }))}
+          onPick={(ref) => {
+            if (!store.moveItemTo(id, ref as SectionRef)) return;
+            setMoved(t.structure.movedTo(name, nameOf(ref)));
+            // Its old place is gone, and the focus with it.
+            requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-block="${CSS.escape(`${listOf(ref as SectionRef)}.${id}`)}"] .ask`)?.focus());
+          }}
+        />
+      </Moves>
     );
   }
 
@@ -63,6 +80,8 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, 
   const field = (path: string, value: string, key: string, max: number, className = "") => (
     <Editable path={path} value={value} label={t.fields[key]} max={max} className={className} flags={at(path)} />
   );
+  /** For a block with nothing written yet: its section, "custom.<id>" or a fixed one. */
+  const blockName = (key: string) => nameOf(key.replace(/\.(?:entries\.)?[^.]+$/, ""));
   const block = (key: string, children: ReactNode, name?: string) => (
     <Block
       key={key}
@@ -70,18 +89,18 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, 
       t={t}
       proposed={proposed.includes(key)}
       changed={changed.includes(key)}
-      name={name}
+      name={name || blockName(key)}
       pose={helper?.block === key ? helper.pose : null}
       onAsk={onAsk}
-      moves={itemMoves(key, name || t.sections[key.split(".")[0]])}
+      moves={itemMoves(key, name || blockName(key))}
     >
       {children}
     </Block>
   );
   const notes = (...paths: string[]) => <Questions flags={paths.flatMap(at)} t={t} />;
-  const kit: SheetKit = { t, at, field, block, notes, announce: setMoved, onPolish };
+  const kit: SheetKit = { t, at, field, block, notes, nameOf, announce: setMoved, onPolish };
   const { person } = cv;
-  const hidden = sectionKeys.filter((key) => !cv.sectionOrder.includes(key));
+  const hidden = hiddenSections(cv);
 
   return (
     <article className={`paper sheet sheet-${style}`} style={{ "--accent": accent } as CSSProperties} aria-label={t.sheet.label}>
@@ -116,44 +135,22 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, 
       )}
 
       <div ref={list} className={`sections ${dragged ? "is-sorting" : ""}`}>
-        {cv.sectionOrder.map((key, index) => {
-          const receives = proposed.includes(key) && key !== "summary";
-          return (
-            <section
-              key={key}
-              data-section={key}
-              data-block={key === "summary" ? undefined : key}
-              className={`section ${receives ? "is-proposed" : ""} ${dragged === key ? "is-dragged" : ""}`}
-              style={offset(index)}
-              aria-label={t.sections[key]}
-            >
-              <div className="section-head">
-                <button type="button" className="grip" aria-label={t.sheet.move(t.sections[key])} aria-describedby="grip-hint" title={t.sheet.moveHint} {...grip(key, index)}>
-                  <Icon name="grip" size={20} />
-                </button>
-                <h2 className="h2">{dictionaries[cv.lang].headings[key]}</h2>
-                {receives ? <Marker pose={helper?.block === key ? helper.pose : null} text={t.sheet.proposedAdd} /> : null}
-                <div className="steps">
-                  <button type="button" disabled={index === 0} aria-label={t.sheet.moveUp(t.sections[key])} onClick={() => move(key, index - 1)}>
-                    <Icon name="up" size={20} />
-                  </button>
-                  <button type="button" disabled={index === cv.sectionOrder.length - 1} aria-label={t.sheet.moveDown(t.sections[key])} onClick={() => move(key, index + 1)}>
-                    <Icon name="down" size={20} />
-                  </button>
-                </div>
-              </div>
-              <div className="section-body">
-                {sectionContent[key](cv, kit)}
-                {key !== "summary" ? (
-                  <button type="button" className="add" onClick={() => add(key)}>
-                    <Icon name="plus" size={16} />
-                    {t.add[key]}
-                  </button>
-                ) : null}
-              </div>
-            </section>
-          );
-        })}
+        {cv.sectionOrder.map((key, index) => (
+          <SheetSection
+            key={key}
+            cv={cv}
+            section={key}
+            index={index}
+            kit={kit}
+            proposed={proposed.includes(key)}
+            changed={changed.includes(key)}
+            pose={helper?.block === key ? helper.pose : null}
+            dragged={dragged === key}
+            style={offset(index)}
+            grip={grip(key, index)}
+            onMove={(to) => move(key, to)}
+          />
+        ))}
       </div>
       <p id="grip-hint" hidden>{t.sheet.moveHint}</p>
       <p className="sr" role="status">{moved}</p>
@@ -164,11 +161,12 @@ export function Sheet({ cv, style, accent, t, flags, proposed, changed, helper, 
           {hidden.map((key) => (
             <button key={key} type="button" className="add add-small" onClick={() => store.showSection(key)}>
               <Icon name="plus" size={14} />
-              {t.sections[key]}
+              {nameOf(key)}
             </button>
           ))}
         </p>
       ) : null}
+      <AddSection cv={cv} t={t} />
     </article>
   );
 }

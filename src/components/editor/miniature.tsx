@@ -1,6 +1,6 @@
 import { memo, type CSSProperties } from "react";
-import { dictionaries } from "@/i18n";
 import type { Cv, SectionKey } from "@/lib/cv/schema";
+import { customOf, isEmptySection, isFixed, sectionTitle } from "@/lib/cv/sections";
 import type { CvStyle } from "@/lib/export/styles";
 
 /** The person's own CV, small and still. It shares the page's classes, so both change together. */
@@ -27,6 +27,8 @@ export const Miniature = memo(function Miniature({ cv, style, accent }: { cv: Cv
     languages: () => cv.languages.map((l) => pair(l.id, l.name, l.level)),
   };
 
+  const own = (ref: string) => customOf(cv, ref)?.entries.map((e) => dated(e.id, e.title, e.start, e.end, [e.subtitle, e.location].filter(Boolean).join(", "), e.bullets));
+
   return (
     <span className="mini" aria-hidden="true">
       <div className={`sheet sheet-${style}`} style={{ "--accent": accent } as CSSProperties}>
@@ -38,11 +40,11 @@ export const Miniature = memo(function Miniature({ cv, style, accent }: { cv: Cv
           </div>
         </div>
         {cv.sectionOrder
-          .filter((key) => (key === "summary" ? cv.summary : cv[key].length > 0))
+          .filter((key) => !isEmptySection(cv, key))
           .map((key) => (
             <div className="section" key={key}>
-              <div className="section-head"><p className="h2">{dictionaries[cv.lang].headings[key]}</p></div>
-              <div className="section-body">{body[key]()}</div>
+              <div className="section-head"><p className="h2">{sectionTitle(cv, key)}</p></div>
+              <div className="section-body">{isFixed(key) ? body[key]() : own(key)}</div>
             </div>
           ))}
       </div>

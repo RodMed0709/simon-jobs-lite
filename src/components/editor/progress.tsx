@@ -6,8 +6,6 @@ import { focusField } from "./editable";
 
 function complete({ fix }: Part) {
   if ("field" in fix) {
-    // The summary can be hidden; the field has to exist before going to it.
-    if (fix.field === "summary") store.showSection("summary");
     focusField(fix.field);
   } else if ("line" in fix) {
     if (store.addLine(fix.line, -1)) focusField(`${fix.line}.0`);

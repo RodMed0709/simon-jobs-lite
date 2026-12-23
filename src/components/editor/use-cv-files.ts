@@ -17,7 +17,7 @@ export function useCvFiles(doc: Doc, t: Dictionary, setTranslating: (value: bool
     const { cv } = doc;
     if (to === cv.lang) return;
     setNotice(null);
-    const blank = !cv.summary && !cv.person.headline && [cv.experience, cv.education, cv.certifications, cv.skills, cv.languages].every((l) => l.length === 0);
+    const blank = Object.keys(cv.headings).length === 0 && !cv.summary && !cv.person.headline && [cv.experience, cv.education, cv.certifications, cv.skills, cv.languages, cv.custom].every((l) => l.length === 0);
     if (blank) return store.setCvLang(to);
     setTranslating(true);
     try {

@@ -61,3 +61,16 @@
 .is-sorting .section-body, .is-sorting .marker { display: none; }
 .is-sorting .grip { cursor: grabbing; }
 .is-sorting .is-dragged { z-index: 3; transition: none; background: var(--green-soft); border-color: var(--green); box-shadow: var(--shadow-lift); }
+
+/* Sections: their title is a field, and what can be done with each one shows when it is in use */
+.h2 .field { display: grid; }
+.section-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+.quiet { color: var(--ink-soft); opacity: 0; transition: opacity var(--fast); }
+.section:hover .quiet, .section:focus-within .quiet { opacity: 1; }
+.add-section { margin-top: 22px; }
+.move-to { position: relative; display: grid; }
+.move-menu { position: absolute; top: 100%; right: 0; z-index: 6; display: grid; width: max-content; max-width: 260px; max-height: 280px; overflow-y: auto; padding: 6px; background: var(--surface); border: 1.5px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow-lift); font: 400 15px/1.3 var(--body); }
+.bullets .move-menu { right: auto; left: 0; }
+.move-title { padding: 4px 8px; color: var(--ink-soft); font-size: 14px; }
+.block-tools .move-menu button, .moves .move-menu button { display: block; width: 100%; height: auto; min-height: 36px; padding: 6px 8px; color: var(--ink); text-align: left; }
+.block-tools .move-menu button:hover { background: var(--marker); }

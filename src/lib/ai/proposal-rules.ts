@@ -5,6 +5,7 @@ import type { Cv } from "../cv/schema";
 import { strings } from "../text";
 import { copiedDuty, jobLeftOpen, overwritesJob } from "./promotion";
 import { inventedLevel } from "./language-level";
+import { structureGap } from "./structure-rules";
 import { inflatedBullet, lostBullet, inflatedVerb, inventedTask, lostHelp } from "./wording";
 
 const PLACEHOLDER = /\[[^\]]*\]|_{2,}|\bX{1,3}\s?%/;
@@ -34,8 +35,6 @@ export function changesNothing(operation: Operation, cv: Cv): boolean {
       return Object.entries(operation.patch).every(([key, value]) => equal(cv.person[key as keyof Cv["person"]], value));
     case "setSummary":
       return operation.value === cv.summary;
-    case "setSectionOrder":
-      return equal(operation.order, cv.sectionOrder);
     case "removeItem":
       return !cv[operation.section].some((item) => item.id === operation.id);
     case "updateExperience":
@@ -47,9 +46,13 @@ export function changesNothing(operation: Operation, cv: Cv): boolean {
       return !item || Object.entries(operation.patch).every(([key, value]) => equal(item[key], value));
     }
     default:
+      // structure-rules.ts looks at these one after the other.
       return false;
   }
 }
+
+/** Ids are ours, and a digit in them is not a fact. */
+const withoutIds = (operation: Operation) => ({ ...operation, id: "", from: "", to: "", section: "", before: "", after: "" });
 
 /**
  * What is wrong with a proposal, told to the model so it asks the person instead of showing it.
@@ -67,7 +70,7 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
     if (changesNothing(operation, cv)) {
       return `"${operation.op}" changes nothing, or its id is not in the CV. Propose only real changes.`;
     }
-    const texts = strings(operation);
+    const texts = strings(withoutIds(operation));
     if (texts.some((text) => PLACEHOLDER.test(text))) {
       return "The proposal has a placeholder. Ask the person for that fact.";
     }
@@ -131,5 +134,5 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
       }
     }
   }
-  return null;
+  return structureGap(proposal.operations, cv, said);
 }

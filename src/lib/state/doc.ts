@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import type { Sources } from "../cv/contracts";
-import { cvSchema, type Cv } from "../cv/schema";
+import { cvSchema, type Cv, type CustomEntry } from "../cv/schema";
 import { cvAccents, cvStyles, type CvAccent, type CvStyle } from "../export/styles";
 import { dropBroken, type ChatMessage } from "./chat";
 import { omittedLines } from "./omitted";
@@ -77,6 +77,8 @@ export function newDoc(init: { origin: Origin; cv: Cv; file?: string } & Partial
     omitted: init.file ? omittedLines(init.file, init.cv) : [],
   };
 }
+
+export const blankEntry = (): Omit<CustomEntry, "id"> => ({ title: "", subtitle: "", location: "", start: "", end: "", bullets: [] });
 
 /** What the "add" buttons of the page put in each section. */
 export const blankItem: { [K in ListSection]: () => Omit<Cv[K][number], "id"> } = {

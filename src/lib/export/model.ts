@@ -1,4 +1,5 @@
-import type { Cv, Lang, SectionKey } from "../cv/schema";
+import type { Cv, Lang, SectionRef } from "../cv/schema";
+import { customOf, sectionTitle } from "../cv/sections";
 import { ExportError } from "./errors";
 
 /** What both renderers print: clean text, no empty parts, sections already in order. */
@@ -11,7 +12,7 @@ export type CvModel = {
 };
 export type Contact = { text: string; href?: string };
 export type Entry = { title: string; subtitle: string; place: string; dates: string; paragraphs: string[]; bullets: string[] };
-export type Section = { key: SectionKey; heading: string } & (
+export type Section = { key: SectionRef; heading: string } & (
   | { kind: "text"; paragraphs: string[] }
   | { kind: "entries"; entries: Entry[] }
   /** One line each: a certification, or a labelled group of skills. */
@@ -20,25 +21,6 @@ export type Section = { key: SectionKey; heading: string } & (
   | { kind: "inline"; items: string[] }
 );
 export type Line = { label: string; separator: string; text: string; dates: string };
-
-const headings: Record<Lang, Record<SectionKey, string>> = {
-  es: {
-    summary: "Perfil profesional",
-    experience: "Experiencia profesional",
-    education: "Educación",
-    certifications: "Certificaciones",
-    skills: "Habilidades",
-    languages: "Idiomas",
-  },
-  en: {
-    summary: "Professional Summary",
-    experience: "Work Experience",
-    education: "Education",
-    certifications: "Certifications",
-    skills: "Skills",
-    languages: "Languages",
-  },
-};
 
 export function buildModel(cv: Cv): CvModel {
   const { person } = cv;
@@ -57,8 +39,8 @@ export function buildModel(cv: Cv): CvModel {
   };
 }
 
-function buildSection(cv: Cv, key: SectionKey): Section | null {
-  const heading = headings[cv.lang][key];
+function buildSection(cv: Cv, key: SectionRef): Section | null {
+  const heading = line(sectionTitle(cv, key));
   switch (key) {
     case "summary": {
       const text = paragraphs(cv.summary);
@@ -90,15 +72,19 @@ function buildSection(cv: Cv, key: SectionKey): Section | null {
         });
       return items.length ? { key, heading, kind: "inline", items } : null;
     }
+    default:
+      return entrySection(key, heading, (customOf(cv, key)?.entries ?? []).map((e) =>
+        entry({ title: e.title, subtitle: e.subtitle, place: e.location, start: e.start, end: e.end, bullets: e.bullets }),
+      ));
   }
 }
 
-function entrySection(key: SectionKey, heading: string, entries: Entry[]): Section | null {
+function entrySection(key: SectionRef, heading: string, entries: Entry[]): Section | null {
   const filled = entries.filter((e) => e.title || e.dates || e.place || e.paragraphs.length || e.bullets.length);
   return filled.length ? { key, heading, kind: "entries", entries: filled } : null;
 }
 
-function lineSection(key: SectionKey, heading: string, lines: Line[]): Section | null {
+function lineSection(key: SectionRef, heading: string, lines: Line[]): Section | null {
   const filled = lines.filter((l) => l.label || l.text || l.dates);
   return filled.length ? { key, heading, kind: "lines", lines: filled } : null;
 }

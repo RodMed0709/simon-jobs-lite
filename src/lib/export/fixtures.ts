@@ -95,6 +95,26 @@ export const longCv: Cv = {
   sectionOrder: ["summary", "skills", "experience", "certifications", "education", "languages"],
 };
 
+/** Sections of the person's own, a fixed one renamed and one hidden. */
+export const sectionsCv: Cv = {
+  ...shortCv,
+  headings: { experience: "Trayectoria" },
+  custom: [
+    {
+      id: "p", title: "Proyectos",
+      entries: [
+        { id: "p1", title: "Tipografía Mayab", subtitle: "Taller Cigüeña", location: "Mérida", start: "2021", end: "2023", bullets: ["Dibujé 214 signos para letreros de mercado.", "Publiqué la familia con licencia libre."] },
+        { id: "p2", title: "Mapa de imprentas antiguas", subtitle: "", location: "", start: "", end: "2020", bullets: [] },
+      ],
+    },
+    { id: "v", title: "Voluntariado", entries: [{ id: "v1", title: "Tallerista de grabado", subtitle: "Casa de Cultura Ejemplo", location: "Campeche", start: "2019", end: "Actual", bullets: ["Doy clases a niños los sábados."] }] },
+    { id: "i", title: "Intereses", entries: [{ id: "i1", title: "", subtitle: "", location: "", start: "", end: "", bullets: ["Encuadernación", "Ciclismo de montaña"] }] },
+    { id: "e", title: "Sección sin contenido", entries: [] },
+    { id: "h", title: "Premios", entries: [{ id: "h1", title: "No debe aparecer", subtitle: "", location: "", start: "", end: "", bullets: [] }] },
+  ],
+  sectionOrder: ["summary", "experience", "custom.p", "education", "custom.v", "skills", "custom.e", "custom.i"],
+};
+
 /** Long words, empty fields, odd characters, sections out of order and one left out. */
 export const extremeCv: Cv = {
   ...emptyCv("es"),

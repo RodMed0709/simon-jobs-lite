@@ -1,6 +1,10 @@
 /** Reads and writes one value of the CV by its path, such as "experience.<id>.bullets.0". */
 
 import type { Cv, SectionKey } from "../cv/schema";
+import { allSections, listOf } from "../cv/sections";
+import { itemsOf } from "../cv/structure";
+import { common } from "./preview";
+import { changedSections } from "./preview-structure";
 
 export type ListSection = Exclude<SectionKey, "summary">;
 
@@ -99,11 +103,15 @@ export function changedBlocks(before: Cv, after: Cv): string[] {
   const keys: string[] = [];
   if (!same(before.person, after.person)) keys.push("person");
   if (before.summary !== after.summary) keys.push("summary");
-  for (const section of ["experience", "education", "certifications", "skills", "languages"] as const) {
-    const old = new Map<string, unknown>(before[section].map((item) => [item.id, item]));
-    for (const item of after[section]) if (!same(old.get(item.id), item)) keys.push(`${section}.${item.id}`);
+  /** Those that keep their order. The rest are the ones that moved. */
+  const steady = (a: string[], b: string[]) => new Set(common(a, b).map(([i]) => a[i]));
+  for (const section of allSections(after)) {
+    const items = itemsOf(after, section);
+    const old = new Map<string, unknown>(itemsOf(before, section).map((item) => [item.id, item]));
+    const still = steady([...old.keys()], items.map((item) => item.id).filter((id) => old.has(id)));
+    for (const item of items) if (!same(old.get(item.id), item) || !still.has(item.id)) keys.push(`${listOf(section)}.${item.id}`);
   }
-  return keys;
+  return [...new Set([...keys, ...changedSections(before, after, steady)])];
 }
 
 /** The same list when there is nowhere to go. */

@@ -31,6 +31,10 @@
   .accents button { width: 44px; }
   .tool, .erase, .block-tools button { min-width: 44px; min-height: 44px; }
   .grip { width: 44px; height: 44px; }
+  .section-head .h2 { flex: 1; min-width: 0; }
+  .quiet { opacity: 1; }
+  .block-tools .move-menu button, .moves .move-menu button { min-height: 44px; }
+  .bullets .move-menu { right: 0; left: auto; }
   .desk-grid { grid-template-columns: minmax(0, 1fr); }
   .desk-grid[data-tab="chat"] .mat, .desk-grid[data-tab="cv"] .chat { display: none; }
   .log { padding: 14px 14px 16px; }
@@ -126,7 +130,7 @@
 }
 
 @media (hover: none) {
-  .block-tools { opacity: 1; }
+  .block-tools, .quiet { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

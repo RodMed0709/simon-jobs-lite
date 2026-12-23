@@ -45,6 +45,28 @@ export const languageSchema = z.object({
   level: text(60),
 });
 
+/** One thing inside a section the person made: a project, an award, a volunteer role. Everything is optional. */
+export const customEntrySchema = z.object({
+  id,
+  title: text(200),
+  /** The organization behind it, when there is one. */
+  subtitle: text(200),
+  location: text(120),
+  start: text(40),
+  end: text(40),
+  bullets: z.array(text(600)).max(20),
+});
+export type CustomEntry = z.infer<typeof customEntrySchema>;
+
+export const customSectionSchema = z.object({
+  id,
+  title: text(80),
+  entries: z.array(customEntrySchema).max(20),
+});
+export type CustomSection = z.infer<typeof customSectionSchema>;
+
+export const MAX_CUSTOM_SECTIONS = 8;
+
 export const sectionKeys = [
   "summary",
   "experience",
@@ -55,6 +77,10 @@ export const sectionKeys = [
 ] as const;
 export const sectionKeySchema = z.enum(sectionKeys);
 export type SectionKey = z.infer<typeof sectionKeySchema>;
+
+/** Names a section anywhere on the page: a fixed key, or "custom.<id>" for one the person made. */
+export const sectionRefSchema = z.union([sectionKeySchema, z.templateLiteral(["custom.", z.string().min(1).max(40)])]);
+export type SectionRef = z.infer<typeof sectionRefSchema>;
 
 export const personSchema = z.object({
   name: text(120),
@@ -74,8 +100,12 @@ export const cvSchema = z.object({
   certifications: z.array(certificationSchema).max(30),
   skills: z.array(skillGroupSchema).max(12),
   languages: z.array(languageSchema).max(12),
+  // Resumes saved before these two existed open with none.
+  custom: z.array(customSectionSchema).max(MAX_CUSTOM_SECTIONS).default([]),
+  /** Titles the person gave to the fixed sections. Without one, the title follows the language. */
+  headings: z.partialRecord(sectionKeySchema, text(80)).default({}),
   /** Order on the page. A section left out of this list is hidden. */
-  sectionOrder: z.array(sectionKeySchema).max(sectionKeys.length),
+  sectionOrder: z.array(sectionRefSchema).max(sectionKeys.length + MAX_CUSTOM_SECTIONS),
 });
 export type Cv = z.infer<typeof cvSchema>;
 
@@ -89,6 +119,8 @@ export function emptyCv(lang: Lang): Cv {
     certifications: [],
     skills: [],
     languages: [],
+    custom: [],
+    headings: {},
     sectionOrder: [...sectionKeys],
   };
 }

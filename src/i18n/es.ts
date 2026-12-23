@@ -180,7 +180,6 @@ export const es = {
     getWord: "Descargar Word",
     downloadFailed: "No se pudo crear el archivo. Inténtalo otra vez, o prueba con el otro formato.",
     proposed: "Cambio propuesto",
-    proposedAdd: "Se agregaría aquí",
     changed: "Recién cambiado",
     question: "¿Esto es correcto?",
     unsupported: (value: string) => `“${value}” no viene en tu archivo ni en lo que escribiste.`,
@@ -229,16 +228,28 @@ export const es = {
     skills: "Habilidades",
     languages: "Idiomas",
     order: "Orden de las secciones",
+    custom: "Sección",
   } as Record<string, string>,
 
-  /** Printed on the CV, in the language of the CV. */
-  headings: {
-    summary: "Perfil profesional",
-    experience: "Experiencia profesional",
-    education: "Educación",
-    certifications: "Certificaciones",
-    skills: "Habilidades",
-    languages: "Idiomas",
+  structure: {
+    add: "Agregar sección",
+    other: "Otra, con el nombre que quieras",
+    addEntry: "Agregar elemento",
+    untitled: "Sección sin nombre",
+    hide: "Ocultar sección",
+    hideOf: (name: string) => `Ocultar la sección ${name}`,
+    remove: "Eliminar sección",
+    removeOf: (name: string) => `Eliminar la sección ${name}`,
+    hid: "Sección oculta",
+    moveTo: "Mover a",
+    moveOther: (name: string) => `Mover ${name} a otro lugar`,
+    movedTo: (name: string, place: string) => `${name} ahora está en ${place}`,
+    hides: "Sale de la hoja. Su contenido se guarda y puedes volver a mostrarla.",
+    shows: "Vuelve a la hoja.",
+    creates: "Sección nueva",
+    first: "Va al principio.",
+    goesAfter: (name: string) => `Va después de ${name}.`,
+    empty: "Por ahora está vacía. Después la llenas.",
   },
 
   add: {
@@ -250,6 +261,10 @@ export const es = {
   },
 
   fields: {
+    title: "Título",
+    subtitle: "Organización",
+    sectionTitle: "Nombre de la sección",
+    place: "Lugar",
     name: "Nombre",
     headline: "Ocupación",
     email: "Correo",

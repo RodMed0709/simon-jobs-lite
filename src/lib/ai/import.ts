@@ -3,8 +3,10 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { generateText, NoObjectGeneratedError, Output, type LanguageModel, type LanguageModelUsage } from "ai";
 import { z } from "zod";
-import { cvSchema, langSchema, sectionKeys, sectionKeySchema, type Cv, type Lang, type SectionKey } from "../cv/schema";
+import { cvSchema, langSchema, MAX_CUSTOM_SECTIONS, sectionKeys, type Cv, type CustomSection, type Lang, type SectionRef } from "../cv/schema";
+import { isFixed, refOf } from "../cv/sections";
 import { MODEL_TIMEOUT_MS, RequestError } from "./http";
+import { plain } from "../text";
 import { importInstructions } from "./prompts";
 
 export const MAX_IMPORT_CHARS = 30_000;
@@ -32,7 +34,11 @@ const extractionSchema = z.object({
   certifications: z.array(z.object({ name: s, issuer: s, date: s })),
   skills: z.array(z.object({ label: s, items: z.array(s) })),
   languages: z.array(z.object({ name: s, level: s })),
-  order: z.array(sectionKeySchema),
+  custom: z.array(
+    z.object({ title: s, entries: z.array(z.object({ title: s, subtitle: s, location: s, start: s, end: s, bullets: z.array(s) })) }),
+  ),
+  /** Fixed keys, and the title of each section in `custom`. */
+  order: z.array(s),
 });
 export type Extraction = z.infer<typeof extractionSchema>;
 
@@ -75,10 +81,16 @@ export function toCv(data: Extraction, text: string, lang: Lang): Cv {
   const source = compact(text);
   const inSource = (value: string) => (source.includes(compact(value)) ? value : "");
 
-  const seen = [...new Set(data.order)];
+  const custom = toCustom(data.custom);
+  const named = (name: string): SectionRef[] => {
+    if (isFixed(name)) return [name];
+    const section = custom.find(({ title }) => plain(title) === plain(name.trim()));
+    return section ? [refOf(section)] : [];
+  };
+  const seen = [...new Set([...data.order.flatMap(named), ...custom.map(refOf)])];
   // Sections the text does not have stay available: the summary on top, the others at the end.
   const missing = sectionKeys.filter((key) => !seen.includes(key));
-  const sectionOrder: SectionKey[] = [
+  const sectionOrder: SectionRef[] = [
     ...missing.filter((key) => key === "summary"),
     ...seen,
     ...missing.filter((key) => key !== "summary"),
@@ -128,8 +140,33 @@ export function toCv(data: Extraction, text: string, lang: Lang): Cv {
       name: fit(item.name, 60),
       level: fit(item.level, 60),
     })),
+    custom,
+    headings: {},
     sectionOrder,
   } satisfies Cv);
+}
+
+/** Sections with a heading of their own in the file. What is over the limits shows later among the omitted lines. */
+function toCustom(sections: Extraction["custom"]): CustomSection[] {
+  return sections
+    .map((section) => ({
+      id: newId(),
+      title: fit(section.title, 80),
+      entries: section.entries
+        .map((entry) => ({
+          id: newId(),
+          title: fit(entry.title, 200),
+          subtitle: fit(entry.subtitle, 200),
+          location: fit(entry.location, 120),
+          start: onlyDate(entry.start, entry.end),
+          end: fit(entry.end, 40),
+          bullets: fitBullets(entry.bullets),
+        }))
+        .filter((entry) => entry.title || entry.subtitle || entry.bullets.length > 0)
+        .slice(0, 20),
+    }))
+    .filter((section) => section.entries.length > 0)
+    .slice(0, MAX_CUSTOM_SECTIONS);
 }
 
 /** A CV that gives one year gets one year, not "2016 - 2016". */

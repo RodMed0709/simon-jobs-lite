@@ -1,6 +1,6 @@
 /** Which parts of the CV are done and where to go to fill the ones that are not. */
 
-import type { Cv } from "../cv/schema";
+import type { Cv, SectionKey } from "../cv/schema";
 import type { ListSection } from "./paths";
 
 export type PartKey =
@@ -16,7 +16,8 @@ export type Part = {
 
 /**
  * What a CV usually carries and whether this one has it. It counts presence, nothing else:
- * it says what is missing and never how good the CV is. Certificates are optional, so they are left out.
+ * it says what is missing and never how good the CV is. Certificates and the person's own sections are optional,
+ * so they are left out, and so is a section the person hid.
  */
 export function parts(cv: Cv): Part[] {
   const { person, experience } = cv;
@@ -45,5 +46,10 @@ export function parts(cv: Cv): Part[] {
       { key: "bullets", done: !bare, fix: { line: bare ? `experience.${bare.id}.bullets` : "" } },
     );
   }
-  return [...all, list("education"), list("skills"), list("languages")];
+  const section = (key: PartKey): SectionKey | null =>
+    key === "summary" || key === "education" || key === "skills" || key === "languages" ? key : null;
+  return [...all, list("education"), list("skills"), list("languages")].filter((part) => {
+    const key = section(part.key);
+    return !key || cv.sectionOrder.includes(key);
+  });
 }

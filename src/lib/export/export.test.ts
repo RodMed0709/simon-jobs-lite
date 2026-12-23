@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { cvSchema, emptyCv, type Cv } from "../cv/schema";
 import { extractText } from "../import";
 import { listZip, readZipText } from "../import/zip";
-import { extremeCv, longCv, shortCv } from "./fixtures";
+import { extremeCv, longCv, sectionsCv, shortCv } from "./fixtures";
 import { cvAccents, cvStyles, cvToDocx, fileName, usesAccent } from "./index";
 import { buildModel, type CvModel } from "./model";
 import { renderPdf } from "./pdf";
@@ -13,7 +13,7 @@ import { tint } from "./styles";
 const fonts = join(process.cwd(), "public", "fonts") + "/";
 /** Set CV_SAMPLES to a folder to keep the files and look at them. */
 const samples = process.env.CV_SAMPLES;
-const cvs = { short: shortCv, long: longCv, extreme: extremeCv };
+const cvs = { short: shortCv, long: longCv, extreme: extremeCv, sections: sectionsCv };
 const accent = cvAccents[0];
 const cases = Object.entries(cvs).flatMap(([name, cv]) => cvStyles.map((style) => ({ name, cv, style })));
 
@@ -123,6 +123,12 @@ describe("model", () => {
     expect(experience?.kind === "entries" && experience.entries.map((e) => e.title)).toEqual([
       "Empresa sin puesto, S.A. de C.V.", extremeCv.experience[2].role, "Voluntaria",
     ]);
+  });
+
+  it("prints the person's own sections and titles, without the empty and hidden ones", () => {
+    const { sections } = buildModel(sectionsCv);
+    expect(sections.map((s) => s.heading)).toEqual(["Perfil profesional", "Trayectoria", "Proyectos", "Educación", "Voluntariado", "Habilidades", "Intereses"]);
+    expect(sections[6]).toMatchObject({ kind: "entries", entries: [{ title: "", bullets: ["Encuadernación", "Ciclismo de montaña"] }] });
   });
 
   it("links web and mail addresses only", () => {
