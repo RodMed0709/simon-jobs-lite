@@ -51,7 +51,7 @@ The three that failed: a new section came with an entry nobody asked to move, "u
 
 ## The advice buttons (`advice.eval.ts`)
 
-Run again on 23 December 2026: 12 of 12 ads with a proposal and nothing borrowed from the ad.
+Run again on 23 December 2026: 12 of 12 ads with a proposal and nothing borrowed from the ad. Then a recording showed a summary nobody could back ("led operational improvements in a retail environment"), which this script does not look for. The code refuses that kind of sentence now, and a new run gave 11 of 12: the student with almost no experience gets the card and no proposal.
 
 | | Result |
 |---|---|

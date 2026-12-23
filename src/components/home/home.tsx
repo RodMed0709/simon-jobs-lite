@@ -9,6 +9,7 @@ import { LangSwitch, Wordmark } from "../chrome";
 import { Dialog } from "../dialog";
 import { useDoc, useUi } from "../hooks";
 import { Icon } from "../icons";
+import { Demo } from "./demo";
 import { DropZone } from "./drop-zone";
 import { HowItWorks } from "./how-it-works";
 import { useImport } from "./use-import";
@@ -98,6 +99,7 @@ export function Home() {
           </div>
         </section>
 
+        <Demo t={t} />
         <HowItWorks t={t} />
       </main>
 

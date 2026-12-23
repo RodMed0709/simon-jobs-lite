@@ -24,6 +24,8 @@ export const es = {
     resume: "Seguir editando mi CV",
     resumeOf: (name: string) => `Seguir editando el CV de ${name}`,
     unreadable: "Había un CV guardado en este navegador, pero está dañado y no se puede abrir.",
+    demo: "Míralo en medio minuto",
+    demoLabel: "Grabación de la página en inglés: el lápiz propone cambios y la persona los acepta",
     how: "Cómo funciona",
     youSay: "Tú lo cuentas",
     youSayText: "Me ascendieron a jefa de turno en marzo.",

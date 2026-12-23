@@ -26,6 +26,8 @@ export const en: Dictionary = {
     resume: "Keep editing my resume",
     resumeOf: (name) => `Keep editing ${name}'s resume`,
     unreadable: "There was a resume saved in this browser, but it is damaged and can't be opened.",
+    demo: "See it in half a minute",
+    demoLabel: "Recording of the page: the pencil proposes changes and the person accepts them",
     how: "How it works",
     youSay: "You tell it",
     youSayText: "I got promoted to shift lead in March.",

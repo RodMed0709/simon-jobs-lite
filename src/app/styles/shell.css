@@ -38,7 +38,9 @@
 .downloads { position: relative; }
 .downloads > .btn { gap: 7px; }
 .download-menu { position: absolute; z-index: 9; top: calc(100% + 8px); right: 0; display: flex; gap: 8px; padding: 10px; background: var(--surface); border: 1.5px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow-lift); }
-.download-menu .btn { min-width: 96px; }
+.download-menu { flex-wrap: wrap; width: max-content; max-width: 340px; }
+.download-menu .btn { flex: 1; min-width: 96px; }
+.download-menu .link { flex: 1 0 100%; min-height: 44px; color: var(--green); }
 .toast-place { position: absolute; z-index: 6; left: 0; right: 0; bottom: 22px; display: grid; justify-items: center; pointer-events: none; }
 .toast { display: flex; align-items: center; gap: 10px; margin: 0; padding: 4px 18px; background: var(--ink); color: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-lift); pointer-events: auto; animation: arrive var(--normal) ease-out; }
 .toast .link { min-height: 44px; color: var(--marker); }

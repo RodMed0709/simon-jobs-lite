@@ -6,9 +6,9 @@ Update your resume (CV) by chatting. Tell the pencil what changed at work, read 
 
 **Try it:** https://simonjobslite.com ("Try it with a sample resume" opens a made-up resume without calling the AI)
 
-![The pencil proposes a change, the person accepts it, removes a figure nobody provided, changes the style and opens the download](docs/demo.gif)
+![The page stops a made-up figure, the person accepts a promotion, moves a section by asking, matches a job post and sees where each change came from](docs/demo.gif)
 
-<sub>Recorded on the public site. Playback is faster than real time, most of all while the AI answers.</sub>
+<sub>Recorded on a real deployment. Playback is faster than real time, most of all while the AI answers.</sub>
 
 It is for people whose resume is out of date and who find it hard to write about their own work. The page and the resume work in Spanish and English.
 
