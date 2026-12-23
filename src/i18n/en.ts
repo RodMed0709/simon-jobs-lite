@@ -473,6 +473,19 @@ export const en: Dictionary = {
     paste: "Paste a job post",
     close: "Close",
   },
+  ideas: {
+    use: (text) => `Put this example in the box: ${text}`,
+    phone: "Add my phone number. Ask me for it.",
+    achievements: (company) => `Ask me what I achieved at ${company}.`,
+    another: (company) => `Ask me what else I did at ${company}.`,
+    summary: "Write my summary from what my resume says.",
+    shorter: "Make my summary shorter.",
+    skillsUp: "Move my skills above my education.",
+    languages: "Add the languages I speak. Ask me which ones.",
+    projects: "Ask me about a project to add to my resume.",
+    lastJob: "Ask me about my last job.",
+    studies: "Ask me what I studied.",
+  },
   fieldSummaryHint: "Two or three sentences about you and your work",
 
   account: {

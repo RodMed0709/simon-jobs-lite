@@ -472,6 +472,19 @@ export const es = {
     paste: "Pegar una vacante",
     close: "Cerrar",
   },
+  ideas: {
+    use: (text: string) => `Poner este ejemplo en el cuadro: ${text}`,
+    phone: "Agrega mi teléfono. Pregúntame cuál es.",
+    achievements: (company: string) => `Pregúntame qué logré en ${company}.`,
+    another: (company: string) => `Pregúntame qué más hice en ${company}.`,
+    summary: "Escribe mi resumen con lo que ya dice mi CV.",
+    shorter: "Haz más corto mi resumen.",
+    skillsUp: "Pon mis habilidades antes de mi educación.",
+    languages: "Agrega los idiomas que hablo. Pregúntame cuáles.",
+    projects: "Pregúntame por un proyecto para agregarlo a mi CV.",
+    lastJob: "Pregúntame por mi último trabajo.",
+    studies: "Pregúntame qué estudié.",
+  },
   fieldSummaryHint: "Dos o tres frases sobre ti y tu trabajo",
 
   account: {
