@@ -33,6 +33,8 @@ function yearsWorked(cv: Cv, now: Date): number {
   return (isCurrent ? now.getFullYear() : Math.max(...years)) - Math.min(...years);
 }
 
+const ANY_WORK = /\b(?:de|of|experiencia|experience|laboral|profesional|professional|work|minimo|minimum|at least|al menos|total|in)\b/g;
+
 /** "Mar 2019 - Present": the dates that the count comes from. */
 function span(cv: Cv): string {
   const year = (date: string) => Number(date.match(/(?:19|20)\d{2}/)?.[0] ?? 0);
@@ -57,9 +59,11 @@ function isCovered(what: string, quote: string, known: string): boolean {
 export function checkMatch(match: Match, cv: Cv, said: string, now = new Date()): Match {
   const known = `${strings({ ...cv, sectionOrder: [] }).join("\n")}\n${said}`;
   const requirements = match.requirements.map((item): Match["requirements"][number] => {
-    if (item.status !== "have") return { ...item, quote: "" };
     const years = Number(item.what.match(YEARS)?.[1] ?? 0);
     const rest = item.what.replace(YEARS, " ");
+    // Years of work in general are a sum, whatever the model thinks of them.
+    if (years > 0 && years <= yearsWorked(cv, now) && !plain(rest).replace(ANY_WORK, "").match(/\p{L}/u)) return { ...item, status: "have", quote: span(cv) };
+    if (item.status !== "have") return { ...item, quote: "" };
     const proven = isQuoted(cv, item.quote) && years <= yearsWorked(cv, now) && isCovered(rest, item.quote, known);
     // Dates show how long the person has worked, not how long with one tool.
     const isSaid = YEARS.test(item.quote);

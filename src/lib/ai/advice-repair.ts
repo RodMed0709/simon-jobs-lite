@@ -50,8 +50,11 @@ export function repairAsked(input: string, { cv, messages, lang }: ChatInput, sa
     }
     return operation;
   };
-  const operations = parsed.data.operations.map(mend).filter((operation) => !(operation.op === "setSummary" && !operation.value) && !gap(operation));
+  let operations = parsed.data.operations.map(mend).filter((operation) => !(operation.op === "setSummary" && !operation.value) && !gap(operation));
   if (operations.length === 0) return null;
+  // A summary that lost its first sentence reads broken. With other changes to offer, the person keeps their own.
+  const isCut = (operation: Operation) => operation.op === "setSummary" && !parsed.data.operations.some((other) => other.op === "setSummary" && other.value.trim().startsWith(operation.value.slice(0, 12)));
+  if (operations.length > 1) operations = operations.filter((operation) => !isCut(operation));
   // The reason was written for the whole proposal: it must not name what was taken out.
   const isWhole = JSON.stringify(operations) === JSON.stringify(parsed.data.operations);
   return JSON.stringify({ reason: isWhole && !namesOutside(parsed.data.reason, cv, said, messages) ? parsed.data.reason : OWN_REASON[lang], operations });

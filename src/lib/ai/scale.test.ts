@@ -41,6 +41,12 @@ describe("years an ad asks for", () => {
   it("shows the dates it counted", () => {
     expect(ask("3 años de experiencia")).toMatchObject({ status: "have", quote: "Mar 2021 - Actual" });
   });
+  it("adds them up even when the model doubts, and not beyond the dates", () => {
+    const doubt = (what: string) => checkMatch({ requirements: [{ what, status: "ask", quote: "" }] }, cv, "", new Date("2026-12-22")).requirements[0].status;
+    expect(doubt("5+ años de experiencia")).toBe("have");
+    expect(doubt("10+ years of experience")).toBe("ask");
+    expect(doubt("5 años en enfermería")).toBe("ask");
+  });
   it("asks when the years are of one tool", () => {
     expect(ask("3 años de experiencia en Excel").status).toBe("ask");
   });
