@@ -12,12 +12,15 @@ import type { ChatMessage } from "./chat";
 import { blankEntry, blankItem, DOC_KEY, newDoc, newId, parseDoc, type Doc } from "./doc";
 import { changedBlocks, getAt, removeFact, removeIndex, setAt, swap, typedText } from "./paths";
 
+/** What Undo and Redo bring back: what the CV says and how it looks. */
+export type Step = Pick<Doc, "cv" | "style" | "accent">;
+
 export type State = {
   /** "loading" only while rendering on the server and hydrating. */
   status: "loading" | "empty" | "ready";
   doc: Doc | null;
-  past: Cv[];
-  future: Cv[];
+  past: Step[];
+  future: Step[];
   /** Blocks touched by the last accepted proposal, undo or redo. */
   changed: string[];
   saving: "ok" | "failed";
@@ -32,6 +35,7 @@ export type State = {
 };
 
 const HISTORY = 100;
+const stepOf = ({ cv, style, accent }: Doc): Step => ({ cv, style, accent });
 
 const loading: State = {
   status: "loading",
@@ -105,7 +109,7 @@ export function createStore(storage: () => Storage | null) {
       changed: options.highlight ? changedBlocks(doc.cv, cv) : [],
       removed: options.removed || options.hid ? newId() : null,
       hid: Boolean(options.hid),
-      ...(options.quiet ? {} : { past: [...past, doc.cv].slice(-HISTORY), future: [] }),
+      ...(options.quiet ? {} : { past: [...past, stepOf(doc)].slice(-HISTORY), future: [] }),
     });
     return true;
   }
@@ -114,14 +118,15 @@ export function createStore(storage: () => Storage | null) {
     const { doc, past, future } = get();
     const target = from === "past" ? past.at(-1) : future[0];
     if (!doc || !target) return;
-    const id = madeBy.get(from === "past" ? doc.cv : target);
+    // A step that only changed the look says nothing about a proposal.
+    const id = target.cv === doc.cv ? undefined : madeBy.get(from === "past" ? doc.cv : target.cv);
     const others = doc.undone.filter((other) => other !== id);
     update({
-      doc: { ...doc, cv: target, undone: id && from === "past" ? [...others, id] : others },
-      changed: changedBlocks(doc.cv, target),
+      doc: { ...doc, ...target, undone: id && from === "past" ? [...others, id] : others },
+      changed: changedBlocks(doc.cv, target.cv),
       removed: null,
-      past: from === "past" ? past.slice(0, -1) : [...past, doc.cv],
-      future: from === "past" ? [doc.cv, ...future] : future.slice(1),
+      past: from === "past" ? past.slice(0, -1) : [...past, stepOf(doc)],
+      future: from === "past" ? [stepOf(doc), ...future] : future.slice(1),
     });
   }
 
@@ -141,6 +146,13 @@ export function createStore(storage: () => Storage | null) {
     const { doc } = get();
     if (doc) update({ doc: { ...doc, ...patch } });
   };
+
+  /** A step of its own: without it, Undo after changing the style took back what came before, such as a translation. */
+  function setLook(look: Partial<Pick<Doc, "style" | "accent">>) {
+    const { doc, past } = get();
+    if (!doc || Object.entries(look).every(([key, value]) => doc[key as "style" | "accent"] === value)) return;
+    update({ doc: { ...doc, ...look }, past: [...past, stepOf(doc)].slice(-HISTORY), future: [], removed: null });
+  }
 
   return {
     get,
@@ -271,8 +283,8 @@ export function createStore(storage: () => Storage | null) {
       const { doc } = get();
       if (doc) setCv({ ...doc.cv, sectionOrder });
     },
-    setStyle: (style: CvStyle) => patchDoc({ style }),
-    setAccent: (accent: CvAccent) => patchDoc({ accent }),
+    setStyle: (style: CvStyle) => setLook({ style }),
+    setAccent: (accent: CvAccent) => setLook({ accent }),
     /** Ignored when another CV was opened while the answer was on its way. */
     setMessages(docId: string, messages: ChatMessage[]) {
       const { doc } = get();
