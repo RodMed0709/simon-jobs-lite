@@ -6,13 +6,13 @@ Update your resume (CV) by chatting. Tell the pencil what changed at work, read 
 
 **Try it:** https://simonjobslite.com ("Try it with a sample resume" opens a made-up resume without calling the AI)
 
-![The page stops a made-up figure, the person accepts a promotion, finds a job that fits and matches the resume to it, drags a section, tries other templates and sees where each change came from](docs/demo.gif)
+![The page stops a made-up figure, the person accepts a promotion, has a rough line written well, finds a job that fits and matches the resume to it, tries other templates and sees where each change came from](docs/demo.gif)
 
 <sub>Recorded on a real deployment. Playback is faster than real time, most of all while the AI answers. The person, the photo and the jobs are made up.</sub>
 
-| Find jobs that fit | Drag it or ask the pencil | Templates, photo and six languages |
+| Find jobs that fit | Jot it down, make it shine | Templates, photo and six languages |
 |---|---|---|
-| ![A list of jobs that says why each one fits, and a resume matched to one of them](docs/jobs.gif) | ![A section is dragged to the top, and the pencil makes a job shorter](docs/edit.gif) | ![Four templates, a photo that is zoomed and placed, and the resume in Spanish](docs/looks.gif) |
+| ![A list of jobs that says why each one fits, and a resume matched to one of them](docs/jobs.gif) | ![A line jotted down with a typo comes back well written with the same facts, and a section is dragged to the top](docs/edit.gif) | ![Four templates, a photo that is zoomed and placed, and the resume in Spanish](docs/looks.gif) |
 
 It is for people whose resume is out of date and who find it hard to write about their own work. The page and the resume work in six languages: Spanish, English, French, German, Portuguese (Brazil) and Italian. Each is chosen on its own, so a page in French can hold a resume in German.
 

@@ -7,6 +7,7 @@ import { copiedDuty, jobLeftOpen, overwritesJob } from "./promotion";
 import { inventedLevel } from "./language-level";
 import { inventedRank, inventedSize, stutter } from "./scale";
 import { structureGap } from "./structure-rules";
+import { renamedPeople } from "./people";
 import { inflatedBullet, lostBullet, inflatedVerb, inventedTask, lostHelp, lostSense, takesCredit } from "./wording";
 
 const PLACEHOLDER = /\[[^\]]*\]|_{2,}|\bX{1,3}\s?%/;
@@ -116,6 +117,8 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
     for (const text of texts) {
       const size = inventedSize(text, known);
       if (size) return `Nobody said "${size}". Leave the size out.`;
+      const people = renamedPeople(text, known);
+      if (people) return `Nobody said "${people}": they are only people. Say "people", or only the size of the team.`;
       for (const [percentage, digits] of text.matchAll(/(\d+(?:[.,]\d+)?)\s?%/g)) {
         if (!isKnown(digits.replace(".", "\\."))) return `Nobody gave the figure ${percentage}. Never invent figures.`;
       }

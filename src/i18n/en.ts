@@ -12,7 +12,7 @@ export const en: Dictionary = {
 
   clips: [
     { name: "jobs", title: "Find jobs that fit", text: "Open one and match your resume to it, without pasting anything." },
-    { name: "edit", title: "Drag it or ask the pencil", text: "Move any part, or ask for a shorter version. Only the new words are marked." },
+    { name: "edit", title: "Jot it down, make it shine", text: "Write a line your way and the pencil says it well, with the same facts. Then drag anything into place." },
     { name: "looks", title: "Templates, photo and languages", text: "Change the look or the language with one click. Your photo stays in the browser." },
   ],
   clipsNote: "The person, the photo and the jobs in the recordings are made up.",

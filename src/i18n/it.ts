@@ -12,7 +12,7 @@ export const it: Dictionary = {
 
   clips: [
     { name: "jobs", title: "Trova offerte adatte a te", text: "Aprine una e adatta il tuo CV, senza incollare nulla." },
-    { name: "edit", title: "Trascina o chiedi alla matita", text: "Sposta qualsiasi parte o chiedi una versione più corta. Solo le parole nuove sono evidenziate." },
+    { name: "edit", title: "Annotalo e abbelliscilo", text: "Scrivi una riga a modo tuo e la matita la dice bene, con gli stessi fatti. Poi trascina ciò che vuoi." },
     { name: "looks", title: "Modelli, foto e lingue", text: "Cambia l'aspetto o la lingua con un clic. La tua foto resta nel browser." },
   ],
   clipsNote: "La persona, la foto e le offerte delle registrazioni sono inventate.",

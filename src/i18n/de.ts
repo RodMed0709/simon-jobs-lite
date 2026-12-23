@@ -12,7 +12,7 @@ export const de: Dictionary = {
 
   clips: [
     { name: "jobs", title: "Finde Stellen, die passen", text: "Öffne eine und passe deinen Lebenslauf an, ohne etwas einzufügen." },
-    { name: "edit", title: "Verschieben oder den Stift fragen", text: "Verschiebe jeden Teil oder bitte um eine kürzere Fassung. Nur die neuen Wörter sind markiert." },
+    { name: "edit", title: "Notieren und aufpolieren", text: "Schreib eine Zeile auf deine Art, und der Stift formuliert sie gut, mit denselben Fakten. Dann verschiebe, was du willst." },
     { name: "looks", title: "Vorlagen, Foto und Sprachen", text: "Ändere Stil oder Sprache mit einem Klick. Dein Foto bleibt im Browser." },
   ],
   clipsNote: "Die Person, das Foto und die Stellen in den Aufnahmen sind erfunden.",

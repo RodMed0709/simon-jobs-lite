@@ -119,7 +119,8 @@ function outsideTexts(messages: UIMessage[]): Outside[] {
     const output = "output" in part ? part.output : null;
     if (part.type === "tool-matchJob") {
       const card = matchSchema.safeParse(output);
-      return card.success ? card.data.requirements.filter(({ status }) => status !== "have").map(({ what }) => ({ text: what })) : [];
+      // Also the ones it takes for met: they are the words of the ad, in the language of the CV when the ad is in another.
+      return card.success ? card.data.requirements.map(({ what }) => ({ text: what })) : [];
     }
     if (part.type === "tool-showPaths") {
       const card = pathsSchema.safeParse(output);

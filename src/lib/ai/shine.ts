@@ -4,6 +4,7 @@ import type { Ask } from "../advice/schema";
 import type { Operation } from "../cv/proposal";
 import type { Cv, Lang } from "../cv/schema";
 import { plain } from "../text";
+import { addedTrade } from "./people";
 
 export type ShineAsk = Extract<Ask, { kind: "shine" }>;
 
@@ -88,6 +89,8 @@ export function shineGap(operations: Operation[], cv: Cv, ask: ShineAsk): string
   const written = (only as { patch: { bullets: string[] } }).patch.bullets[ask.line];
   const lost = lostMeaning(written, `${ask.text}\n${ask.answer ?? ""}`);
   if (lost) return `${lost} Write the line again with the same action and the same frequency.`;
+  const trade = addedTrade(written, `${ask.text}\n${ask.answer ?? ""}`);
+  if (trade) return `Nobody said they were "${trade}". Say who they were with the person's word or a neutral one, such as team members.`;
   const claim = addedClaim(written, `${ask.text}\n${ask.answer ?? ""}`);
   return claim ? `Nobody said "${claim}". Write the line again without it, in polished words for each thing they did, all of them. Not a copy of their line.` : null;
 }

@@ -12,7 +12,7 @@ export const pt: Dictionary = {
 
   clips: [
     { name: "jobs", title: "Encontre vagas que combinam com você", text: "Abra uma e adapte seu currículo a ela, sem colar nada." },
-    { name: "edit", title: "Arraste ou peça ao lápis", text: "Mova qualquer parte ou peça uma versão mais curta. Só as palavras novas ficam marcadas." },
+    { name: "edit", title: "Anote e embeleze", text: "Escreva uma linha do seu jeito e o lápis a deixa bem escrita, com os mesmos fatos. Depois arraste o que quiser." },
     { name: "looks", title: "Modelos, foto e idiomas", text: "Mude o visual ou o idioma com um clique. Sua foto fica no navegador." },
   ],
   clipsNote: "A pessoa, a foto e as vagas das gravações são inventadas.",

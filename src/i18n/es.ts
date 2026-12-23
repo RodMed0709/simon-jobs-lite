@@ -10,7 +10,7 @@ export const es = {
 
   clips: [
     { name: "jobs", title: "Encuentra vacantes que van contigo", text: "Abre una y adapta tu CV a ella, sin pegar nada." },
-    { name: "edit", title: "Arrástralo o pídeselo al lápiz", text: "Mueve cualquier parte o pide una versión más corta. Solo se marcan las palabras nuevas." },
+    { name: "edit", title: "Anótalo y embellécelo", text: "Escribe una línea a tu manera y el lápiz la dice bien, con los mismos datos. Luego arrastra lo que quieras." },
     { name: "looks", title: "Estilos, foto e idioma", text: "Cambia el estilo o el idioma con un clic. Tu foto se queda en el navegador." },
   ],
   clipsNote: "La persona, la foto y las vacantes de las grabaciones son inventadas.",

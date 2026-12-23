@@ -37,6 +37,12 @@ describe("a job ad is not the person talking", () => {
     expect(outsideGap(summary("Supervisora de tienda. Capacité a 4 cajeros y uso Excel."), cv, "", talk)).toBeNull();
     expect(outsideGap(summary("Supervisora de tienda. Uso SAP."), cv, "SAP: sí, lo uso a diario", [...talk, user("SAP: sí, lo uso a diario")])).toBeNull();
   });
+  it("nor in the words of the card, which may be in another language than the ad and take for met what is not", () => {
+    const wrong = [{ what: "Diseño de API", status: "have", quote: "Excel" }];
+    const card = { ...matched, parts: [{ type: "tool-matchJob", toolCallId: "m1", state: "output-available", input: { requirements: wrong }, output: { requirements: wrong } }] } as UIMessage;
+    const talk = [user("Adapta mi CV a esta vacante", { kind: "job", ad: "Store manager. Requirements: API design, five years leading a store, Excel." }), card];
+    expect(outsideGap(summary("Supervisora de tienda con diseño de API. Uso Excel."), cv, "", talk)).toMatch(/dise/i);
+  });
   it("writes no summary out of thin air, and keeps each skill in one group", () => {
     const known = "Store supervisor with experience in checkout, inventory and customer service. Coordinate 8 cashiers. In charge of 14 people. Place the supplier orders. Train new staff";
     expect(looseSentence("I have managed teams and led operational improvements in a retail environment.", known)).not.toBeNull();
