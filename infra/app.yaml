@@ -11,6 +11,19 @@ Parameters:
     Type: String
     Default: anthropic.claude-haiku-4-5-20251001-v1:0
     Description: Bedrock model. The app calls it through its "us." inference profile.
+  MailDomain:
+    Type: String
+    Default: ""
+    Description: >-
+      Domain already verified in Amazon SES in this region. Leave it empty to run without registration:
+      then no table of people and no permission to send email is created.
+  MailSender:
+    Type: String
+    Default: no-reply
+    Description: What goes before the @. The app can send from this one address and no other.
+
+Conditions:
+  Accounts: !Not [!Equals [!Ref MailDomain, ""]]
 
 Resources:
   Limits:
@@ -22,6 +35,72 @@ Resources:
       KeySchema: [{ AttributeName: pk, KeyType: HASH }]
       # Counters delete themselves a day later.
       TimeToLiveSpecification: { AttributeName: expiresAt, Enabled: true }
+
+  # One table of people per environment, so a preview never touches the real ones.
+  PreviewUsers:
+    Type: AWS::DynamoDB::Table
+    Condition: Accounts
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: pk, AttributeType: S }]
+      KeySchema: [{ AttributeName: pk, KeyType: HASH }]
+      # Only codes carry this date. People stay until they delete their account.
+      TimeToLiveSpecification: { AttributeName: expiresAt, Enabled: true }
+
+  ProductionUsers:
+    Type: AWS::DynamoDB::Table
+    Condition: Accounts
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: pk, AttributeType: S }]
+      KeySchema: [{ AttributeName: pk, KeyType: HASH }]
+      TimeToLiveSpecification: { AttributeName: expiresAt, Enabled: true }
+      DeletionProtectionEnabled: true
+
+  # No Scan and no Query: the app can open an item it knows, and cannot list people.
+  PreviewUsersPolicy:
+    Type: AWS::IAM::RolePolicy
+    Condition: Accounts
+    Properties:
+      RoleName: !Ref PreviewRole
+      PolicyName: accounts
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: KeepAccounts
+            Effect: Allow
+            Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
+            Resource: !GetAtt PreviewUsers.Arn
+          - Sid: SendCodes
+            Effect: Allow
+            Action: ses:SendEmail
+            Resource: !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/${MailDomain}"
+            Condition:
+              StringEquals:
+                ses:FromAddress: !Sub "${MailSender}@${MailDomain}"
+
+  ProductionUsersPolicy:
+    Type: AWS::IAM::RolePolicy
+    Condition: Accounts
+    Properties:
+      RoleName: !Ref ProductionRole
+      PolicyName: accounts
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: KeepAccounts
+            Effect: Allow
+            Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
+            Resource: !GetAtt ProductionUsers.Arn
+          - Sid: SendCodes
+            Effect: Allow
+            Action: ses:SendEmail
+            Resource: !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/${MailDomain}"
+            Condition:
+              StringEquals:
+                ses:FromAddress: !Sub "${MailSender}@${MailDomain}"
 
   AppPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -83,5 +162,7 @@ Resources:
 
 Outputs:
   LimitsTable: { Value: !Ref Limits }
+  PreviewUsersTable: { Condition: Accounts, Value: !Ref PreviewUsers }
+  ProductionUsersTable: { Condition: Accounts, Value: !Ref ProductionUsers }
   PreviewRoleArn: { Value: !GetAtt PreviewRole.Arn }
   ProductionRoleArn: { Value: !GetAtt ProductionRole.Arn }

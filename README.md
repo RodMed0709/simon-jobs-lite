@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/RodMed0709/simon-jobs-lite/actions/workflows/ci.yml/badge.svg)](https://github.com/RodMed0709/simon-jobs-lite/actions/workflows/ci.yml)
 
-Update your resume (CV) by chatting. Tell the pencil what changed at work, read its proposal next to the text you already had, and accept or reject it. Then download a PDF or a Word file. No account.
+Update your resume (CV) by chatting. Tell the pencil what changed at work, read its proposal next to the text you already had, and accept or reject it. Then download a PDF or a Word file. Free, and the sample resume needs no sign-up.
 
 **Try it:** https://simonjobslite.com ("Try it with a sample resume" opens a made-up resume without calling the AI)
 
@@ -141,6 +141,7 @@ Chat, file import and translation call Amazon Bedrock and cost money. They use t
 | `DAILY_BUDGET_USD`, `IP_BUDGET_USD` | Most dollars of AI per day, for the whole site (15) and for one address (3). The highest possible cost is set aside before each call, so the day cannot go over. Prices are in `src/lib/limits/cost.ts`. |
 | `LIMIT_IP_CHAT`, `LIMIT_IP_IMPORT`, `LIMIT_IP_TRANSLATE` | Daily requests per address. Optional. |
 | `LIMIT_GLOBAL_CHAT`, `LIMIT_GLOBAL_IMPORT`, `LIMIT_GLOBAL_TRANSLATE` | Daily requests for the whole site. Optional. |
+| `ACCOUNTS` | `on` asks people to confirm an email before using the AI on their own resume. Off by default. It needs the settings in [docs/ACCOUNTS.md](docs/ACCOUNTS.md). |
 | `ALLOWED_ORIGINS` | Other origins that may call the API, separated by commas. Optional. |
 
 In production, the app refuses AI requests if the table or the secret is missing. An open page with no limits could run up a large bill.
@@ -201,6 +202,7 @@ The tests never call Bedrock. [`evals`](evals/README.md) does: it has 60 real re
 - A job search sends up to three job titles and a country to our server, which asks Himalayas and Jobicy. The person sees and edits those words first.
 - The app's own logs hold token counts and error names, not resume text.
 - The counters use a keyed hash of the IP address that changes every day.
+- Registration is written but off. When a copy turns it on, the server keeps a name, an email, three dates, the page language and hashed sessions, and people can delete all of it from their account page. The sample resume stays open to everybody. How it works, and what it does not prevent: [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
 
 ## Known limits
 

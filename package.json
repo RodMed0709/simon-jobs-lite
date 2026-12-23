@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "eval": "vitest run --config evals/vitest.config.mts",
+    "users": "node scripts/users.mjs",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
