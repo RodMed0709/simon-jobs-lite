@@ -87,6 +87,7 @@ export const es = {
   },
 
   apiErrors: {
+    needs_account: "Para trabajar con tu propio CV necesitas registrarte. Es gratis y solo pide tu nombre y tu correo.",
     limit_ip: "Llegaste al límite de uso de la IA por ahora.",
     limit_global: "Hoy el lápiz ya atendió a toda la gente que podía. Vuelve mañana.",
     too_large: "Es demasiado texto para una sola vez. Prueba con menos.",

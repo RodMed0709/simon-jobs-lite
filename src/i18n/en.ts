@@ -89,6 +89,7 @@ export const en: Dictionary = {
   },
 
   apiErrors: {
+    needs_account: "To work on your own resume you need to sign up. It is free and only asks for your name and email.",
     limit_ip: "You've reached the AI limit for now.",
     limit_global: "The pencil has helped everyone it can today. Come back tomorrow.",
     too_large: "That's too much text at once. Try with less.",

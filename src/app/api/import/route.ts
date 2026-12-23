@@ -3,6 +3,7 @@ import { importCv, parseImportRequest } from "../../../lib/ai/import";
 import { getModel } from "../../../lib/ai/model";
 import type { ImportResponse } from "../../../lib/cv/contracts";
 import { checkLimit } from "../../../lib/limits";
+import { whoAsks } from "../../../lib/users/access";
 
 export const maxDuration = 60;
 
@@ -12,7 +13,9 @@ export async function POST(request: Request) {
     const input = parseImportRequest(await readJson(request));
     const model = getModel();
 
-    const limit = await checkLimit(request, "import", input);
+    const access = await whoAsks(request, null);
+    if (!access.ok) return errorResponse(access.error, access.status);
+    const limit = await checkLimit(request, "import", input, { payer: access.payer });
     if (!limit.ok) return errorResponse(limit.error, limit.status);
 
     const { cv, usage } = await importCv(model, input, request.signal);
