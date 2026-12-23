@@ -30,7 +30,7 @@ export type CardPart = Extract<ChatPart, { type: "tool-matchJob" | "tool-suggest
 export const SAMPLE_CALL = "sample-";
 
 export type ChatFailure = ApiError | "network" | "blocked" | "interrupted";
-const apiErrors: ApiError[] = ["limit_ip", "limit_global", "too_large", "bad_request", "model_error"];
+const apiErrors: ApiError[] = ["needs_account", "limit_ip", "limit_global", "too_large", "bad_request", "model_error"];
 
 export function isProposal(part: ChatPart): part is ProposalPart {
   return part.type === "tool-proposeChanges";

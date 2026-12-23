@@ -17,6 +17,7 @@ import { getModel } from "../../../lib/ai/model";
 import { chatInstructions } from "../../../lib/ai/prompts";
 import { repairProposal } from "../../../lib/ai/proposal-repair";
 import { checkLimit } from "../../../lib/limits";
+import { whoAsks } from "../../../lib/users/access";
 
 export const maxDuration = 60;
 
@@ -28,7 +29,9 @@ export async function POST(request: Request) {
     const tools = chatTools(input);
     const model = getModel();
 
-    const limit = await checkLimit(request, "chat", input);
+    const access = await whoAsks(request, input.cv);
+    if (!access.ok) return errorResponse(access.error, access.status);
+    const limit = await checkLimit(request, "chat", input, { payer: access.payer });
     if (!limit.ok) return errorResponse(limit.error, limit.status);
 
     const result = streamText({

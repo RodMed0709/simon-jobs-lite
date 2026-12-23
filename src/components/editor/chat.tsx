@@ -4,17 +4,20 @@ import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Dictionary } from "@/i18n";
 import { looksLikeJobAd } from "@/lib/advice/job-ad";
 import type { Ask } from "@/lib/advice/schema";
-import { isLimit, isPending, isProposal, isShown, leftOpen, messageText, SAMPLE_CALL } from "@/lib/state/chat";
+import { isLimit, isPending, isProposal, isShown, leftOpen, messageText, pendingProposals, SAMPLE_CALL } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
+import { examplesFor } from "@/lib/state/examples";
 import { uiLang } from "@/lib/state/ui-lang";
 import { Pencil } from "../brand/pencil";
 import { Icon } from "../icons";
 import { AdviceBar, hasSomething } from "./advice-bar";
 import { Message } from "./chat-message";
 import { Composer, type ComposerHandle } from "./composer";
+import { ExampleBubble } from "./example-bubble";
 import { JobDialog } from "./job-dialog";
 import { JobsDialog } from "./jobs-dialog";
 import { OmittedLines } from "./omitted-lines";
+import { ShortcutsFold } from "./shortcuts-fold";
 import { useCvChat, type About } from "./use-cv-chat";
 import { useLogScroll } from "./use-log-scroll";
 
@@ -57,6 +60,8 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
   /** The dialog for a job ad, with what was pasted in the box to write in, if that is how it opened. */
   const [posting, setPosting] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
+  /** Length of the talk when the person last wrote: no examples until it moves on. */
+  const [wroteAt, setWroteAt] = useState<number | null>(null);
   const ask = (text: string, what: Ask) => send(text, true, null, undefined, what);
   const actions = { onAsk: ask, onDraft: (text: string, what?: Ask) => composer.current?.draft(text, what) };
 
@@ -76,6 +81,15 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
     last.parts.some((part) => isProposal(part) && part.toolCallId.startsWith(SAMPLE_CALL) && part.state === "output-available");
   const waiting = busy ? null : leftOpen(messages);
   const hello = doc.origin === "file" ? t.chat.helloFile : doc.origin === "scratch" ? t.chat.helloScratch : null;
+
+  /** Nothing to read, write or wait for. */
+  const idle = !busy && !locked && !failure && !finding && posting === null && wroteAt !== messages.length && pendingProposals(messages).length === 0;
+  const chips = (keys: readonly (typeof quick | typeof quickAbout)[number][]) =>
+    keys.map((key) => (
+      <button key={key} type="button" disabled={busy || locked} onClick={() => send(t.chat[`${key}Text`], true)}>
+        {t.chat[key]}
+      </button>
+    ));
 
   // Whole answers only: a reader that hears every token hears nothing.
   const spoken = busy
@@ -166,23 +180,27 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
           </button>
         </p>
       ) : null}
-      {!about && hasSomething(doc.cv) ? (
-        <AdviceBar
+      {about ? (
+        <div className="quick" role="group" aria-label={t.chat.quickLabel}>{chips(quickAbout)}</div>
+      ) : (
+        <ShortcutsFold
           t={t}
-          disabled={busy || locked}
-          onJobs={() => setFinding(true)}
-          onJob={() => setPosting("")}
-          onImprove={() => ask(t.advice.improve, { kind: "improve" })}
-          onCareer={() => ask(t.advice.career, { kind: "career" })}
-        />
-      ) : null}
-      <div className="quick" role="group" aria-label={t.chat.quickLabel}>
-        {(about ? quickAbout : quick).map((key) => (
-          <button key={key} type="button" disabled={busy || locked} onClick={() => send(t.chat[`${key}Text`], true)}>
-            {t.chat[key]}
-          </button>
-        ))}
-      </div>
+          talking={messages.some((message) => message.role === "user" && !message.id.startsWith(SAMPLE_CALL))}
+          beside={<ExampleBubble t={t} examples={examplesFor(doc.cv, t.ideas)} active={idle} onUse={(text) => composer.current?.example(text)} />}
+        >
+          {hasSomething(doc.cv) ? (
+            <AdviceBar
+              t={t}
+              disabled={busy || locked}
+              onJobs={() => setFinding(true)}
+              onJob={() => setPosting("")}
+              onImprove={() => ask(t.advice.improve, { kind: "improve" })}
+              onCareer={() => ask(t.advice.career, { kind: "career" })}
+            />
+          ) : null}
+          <div className="quick" role="group" aria-label={t.chat.quickLabel}>{chips(quick)}</div>
+        </ShortcutsFold>
+      )}
       <Composer
         ref={composer}
         key={about?.block ?? ""}
@@ -191,12 +209,13 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
         t={t}
         busy={busy}
         locked={locked}
-        onSend={(text, what) => {
+        onWrite={() => setWroteAt(messages.length)}
+        onSend={(text, what, ours) => {
           if (looksLikeJobAd(text)) {
             setPosting(text);
             return false;
           }
-          send(text, false, about, undefined, what);
+          send(text, ours, about, undefined, what);
           return true;
         }}
         onStop={() => void stop()}

@@ -3,6 +3,7 @@ import { getModel } from "../../../lib/ai/model";
 import { parseTranslateRequest, translateCv } from "../../../lib/ai/translate";
 import type { TranslateResponse } from "../../../lib/cv/contracts";
 import { checkLimit } from "../../../lib/limits";
+import { whoAsks } from "../../../lib/users/access";
 
 export const maxDuration = 60;
 
@@ -12,7 +13,9 @@ export async function POST(request: Request) {
     const input = parseTranslateRequest(await readJson(request));
     const model = getModel();
 
-    const limit = await checkLimit(request, "translate", input);
+    const access = await whoAsks(request, input.cv);
+    if (!access.ok) return errorResponse(access.error, access.status);
+    const limit = await checkLimit(request, "translate", input, { payer: access.payer });
     if (!limit.ok) return errorResponse(limit.error, limit.status);
 
     const { cv, usage, restored } = await translateCv(model, input, request.signal);

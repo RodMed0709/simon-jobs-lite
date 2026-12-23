@@ -5,6 +5,7 @@ import { LangProvider } from "@/components/chrome";
 import { loadDictionary } from "@/i18n";
 import { LANG_COOKIE, pickLang } from "@/i18n/pick";
 import { htmlLang } from "@/lib/lang";
+import { accountsOn } from "@/lib/users/config";
 import "./globals.css";
 
 const ui = Outfit({ variable: "--font-ui", subsets: ["latin"] });
@@ -30,7 +31,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     // Some browser extensions add attributes to <html> before React starts.
     <html lang={htmlLang(lang)} className={`${ui.variable} ${serif.variable} ${sans.variable}`} suppressHydrationWarning>
       <body>
-        <LangProvider lang={lang}>{children}</LangProvider>
+        <LangProvider lang={lang} registering={accountsOn()}>{children}</LangProvider>
       </body>
     </html>
   );

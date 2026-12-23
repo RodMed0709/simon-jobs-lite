@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import type { Lang } from "@/lib/cv/schema";
+import { accounts } from "@/lib/state/account";
 import { importCv } from "@/lib/state/api";
 import { failureOf } from "@/lib/state/chat";
 import { newDoc, type Doc } from "@/lib/state/doc";
@@ -14,15 +15,27 @@ export function useImport(lang: Lang, t: Dictionary, onReady: (doc: Doc) => void
   const [problem, setProblem] = useState<Problem | null>(null);
   const request = useRef<AbortController | null>(null);
 
-  async function load(file: File) {
+  const load = (file: File) =>
+    read(async () => {
+      const { extractText } = await import("@/lib/import");
+      return extractText(file);
+    });
+
+  /** Gets the text, makes sure there is an account when one is needed, and has it sorted. */
+  async function read(getText: () => Promise<string>) {
     const controller = new AbortController();
     request.current = controller;
     setProblem(null);
     setStage("reading");
     try {
-      const { extractText } = await import("@/lib/import");
-      const text = await extractText(file);
+      const text = await getText();
       if (controller.signal.aborted) return;
+      const signedIn = await accounts.ensure({ kind: "file", text });
+      if (controller.signal.aborted) return;
+      if (!signedIn) {
+        setProblem({ kind: "api", code: "needs_account" });
+        return setStage("idle");
+      }
       setStage("sorting");
       const cv = await importCv({ text, lang }, controller.signal);
       if (controller.signal.aborted) return;
@@ -43,5 +56,5 @@ export function useImport(lang: Lang, t: Dictionary, onReady: (doc: Doc) => void
 
   useEffect(() => () => request.current?.abort(), []);
 
-  return { stage, busy: stage !== "idle", problem, load, cancel };
+  return { stage, busy: stage !== "idle", problem, load, loadText: (text: string) => read(async () => text), cancel };
 }

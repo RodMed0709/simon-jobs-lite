@@ -104,7 +104,7 @@ suite("texts", () => {
   });
 
   it("explains every API error", async () => {
-    const codes: ApiError[] = ["limit_ip", "limit_global", "too_large", "bad_request", "model_error"];
+    const codes: ApiError[] = ["needs_account", "limit_ip", "limit_global", "too_large", "bad_request", "model_error"];
     const texts: Dictionary[] = await Promise.all(langs.map(loadDictionary));
     for (const { apiErrors } of texts) for (const code of codes) expect(apiErrors[code]).toBeTruthy();
   });
