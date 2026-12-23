@@ -1,0 +1,33 @@
+/* The list of openings, and the fourth advice button that opens it. */
+
+.advice { grid-template-columns: 1fr 1fr; }
+
+.dialog:has(.jobs) { width: min(720px, calc(100vw - 32px)); }
+.jobs { display: grid; gap: 12px; }
+.jobs > * { min-width: 0; }
+.jobs-form { display: grid; grid-template-columns: 1fr minmax(0, 200px) auto; gap: 10px; align-items: end; }
+.jobs-form label { margin-bottom: 4px; font-weight: 600; }
+.jobs-form input, .jobs-form select { width: 100%; height: 46px; padding: 0 10px; border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--paper); color: var(--ink); font-size: 16px; }
+.jobs-form input:focus-visible, .jobs-form select:focus-visible, .jobs-ad:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.jobs-form .btn { min-height: 46px; }
+.jobs-form .jobs-soft { grid-column: 1 / -1; }
+.jobs-soft { color: var(--ink-soft); font-size: 15px; overflow-wrap: anywhere; }
+.jobs-covers:focus { outline: none; }
+.jobs-status { font-weight: 600; }
+.jobs-status:empty { display: none; }
+.jobs-list { margin: 0; padding: 0; list-style: none; }
+.jobs-list li { padding: 12px 0; border-top: 1px dashed var(--edge-soft); }
+.jobs-title { min-height: 44px; color: var(--green); font: 700 17px/1.25 var(--display); text-align: left; text-decoration: underline; overflow-wrap: anywhere; }
+.jobs-title:hover { background: var(--marker); }
+.jobs-why:empty { display: none; }
+.jobs-why p + p { margin-top: 2px; }
+.jobs-list .jobs-why { margin-top: 6px; }
+.jobs-empty { padding: 12px 14px; background: var(--yellow-soft); }
+.jobs-empty ul { margin: 6px 0 0; padding-left: 20px; list-style: disc; }
+.jobs-ad { max-height: 42dvh; padding: 12px 14px; overflow-y: auto; border: 1px solid var(--rule); background: var(--paper); font-size: 16px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.jobs-link { display: inline-block; padding: 10px 0; color: var(--green); font-weight: 600; text-decoration: underline; }
+
+@media (max-width: 600px) {
+  .jobs-form { grid-template-columns: 1fr; }
+  .jobs-form .btn { width: 100%; }
+}

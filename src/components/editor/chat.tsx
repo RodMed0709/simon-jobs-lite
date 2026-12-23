@@ -6,12 +6,14 @@ import { looksLikeJobAd } from "@/lib/advice/job-ad";
 import type { Ask } from "@/lib/advice/schema";
 import { isLimit, isPending, isProposal, isShown, leftOpen, messageText, SAMPLE_CALL } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
+import { uiLang } from "@/lib/state/ui-lang";
 import { Pencil } from "../brand/pencil";
 import { Icon } from "../icons";
 import { AdviceBar, hasSomething } from "./advice-bar";
 import { Message } from "./chat-message";
 import { Composer, type ComposerHandle } from "./composer";
 import { JobDialog } from "./job-dialog";
+import { JobsDialog } from "./jobs-dialog";
 import { OmittedLines } from "./omitted-lines";
 import { useCvChat, type About } from "./use-cv-chat";
 import { useLogScroll } from "./use-log-scroll";
@@ -50,6 +52,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
   const composer = useRef<ComposerHandle>(null);
   /** The dialog for a job ad, with what was pasted in the box to write in, if that is how it opened. */
   const [posting, setPosting] = useState<string | null>(null);
+  const [finding, setFinding] = useState(false);
   const ask = (text: string, what: Ask) => send(text, true, null, undefined, what);
   const actions = { onAsk: ask, onDraft: (text: string, what?: Ask) => composer.current?.draft(text, what) };
 
@@ -162,6 +165,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
         <AdviceBar
           t={t}
           disabled={busy || locked}
+          onJobs={() => setFinding(true)}
           onJob={() => setPosting("")}
           onImprove={() => ask(t.advice.improve, { kind: "improve" })}
           onCareer={() => ask(t.advice.career, { kind: "career" })}
@@ -191,6 +195,22 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
         }}
         onStop={() => void stop()}
       />
+      {finding ? (
+        <JobsDialog
+          t={t}
+          lang={uiLang.get()}
+          cv={doc.cv}
+          onClose={() => setFinding(false)}
+          onPaste={() => {
+            setFinding(false);
+            setPosting("");
+          }}
+          onMatch={(ad) => {
+            setFinding(false);
+            ask(t.advice.jobText, { kind: "job", ad });
+          }}
+        />
+      ) : null}
       {posting !== null ? (
         <JobDialog
           t={t}
