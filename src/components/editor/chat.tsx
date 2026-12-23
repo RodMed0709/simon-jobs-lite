@@ -2,7 +2,7 @@
 
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import type { Dictionary } from "@/i18n";
-import { isLimit, isPending, isProposal, messageText, SAMPLE_CALL } from "@/lib/state/chat";
+import { isLimit, isPending, isProposal, leftOpen, messageText, SAMPLE_CALL } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
 import { Axolotl } from "../brand/axolotl";
 import { Icon } from "../icons";
@@ -59,6 +59,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
   const sampleDone =
     last?.role === "assistant" &&
     last.parts.some((part) => isProposal(part) && part.toolCallId.startsWith(SAMPLE_CALL) && part.state === "output-available");
+  const waiting = busy ? null : leftOpen(messages);
   const hello = doc.origin === "file" ? t.chat.helloFile : doc.origin === "scratch" ? t.chat.helloScratch : null;
 
   // Whole answers only: a reader that hears every token hears nothing.
@@ -105,6 +106,15 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
             onSee={onSee}
           />
         ))}
+
+        {waiting ? (
+          <p className="still-open">
+            {t.chat.stillOpen}{" "}
+            <button type="button" className="link" onClick={() => log.current?.querySelector(`[data-proposal="${CSS.escape(waiting)}"]`)?.scrollIntoView({ block: "start" })}>
+              {t.chat.stillOpenSee}
+            </button>
+          </p>
+        ) : null}
 
         {status === "submitted" ? (
           <div className="says">

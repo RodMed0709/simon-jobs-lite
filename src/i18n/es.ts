@@ -77,6 +77,8 @@ export const es = {
 
   chat: {
     label: "Plática con el ajolote",
+    stillOpen: "La propuesta anterior sigue abierta.",
+    stillOpenSee: "Volver a verla",
     about: (name: string) => `Sobre “${name}”:`,
     aboutClear: "Dejar de hablar de esta parte",
     improve: "Mejorar este texto",

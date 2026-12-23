@@ -79,6 +79,8 @@ export const en: Dictionary = {
 
   chat: {
     label: "Chat with the axolotl",
+    stillOpen: "The earlier proposal is still open.",
+    stillOpenSee: "See it again",
     about: (name) => `About “${name}”:`,
     aboutClear: "Stop talking about this part",
     improve: "Improve this text",

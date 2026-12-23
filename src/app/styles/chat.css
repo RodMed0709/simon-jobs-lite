@@ -70,3 +70,5 @@
 .send:disabled { background: var(--rule); color: var(--ink-soft); }
 
 .about { display: flex; align-items: center; justify-content: space-between; margin: 8px 20px 0; padding: 0 4px 0 12px; background: var(--green-soft); font-weight: 700; }
+.still-open { margin: 0; padding: 4px 14px; border-left: 4px solid var(--main); }
+[data-proposal] { scroll-margin-top: 12px; }

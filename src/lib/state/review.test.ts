@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Operation } from "../cv/proposal";
-import { rejectCall, visibleParts, type ChatMessage } from "./chat";
+import { settle, visibleParts, type ChatMessage } from "./chat";
 import { review } from "./review";
 import { sampleDoc } from "./sample";
 import { createStore } from "./store";
@@ -32,7 +32,7 @@ test("only the good proposal stays after a refused one", () => {
   expect(visibleParts(answer([text("one"), bad, text("Let me")]), true)).toEqual([]);
   expect(visibleParts(answer([text("one"), bad, text("Since when?")]))).toEqual([text("Since when?")]);
   expect(visibleParts(answer([text("one"), good]))).toHaveLength(2);
-  const closed = rejectCall(messages, good.toolCallId).flatMap((m) => m.parts).find((part) => part.type === "tool-proposeChanges");
+  const closed = settle(messages, good.toolCallId, "rejected").flatMap((m) => m.parts).find((part) => part.type === "tool-proposeChanges");
   expect(closed).toMatchObject({ state: "output-available", output: { decision: "rejected" } });
 });
 
