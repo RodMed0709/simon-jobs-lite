@@ -9,6 +9,7 @@ import type { Cv, Lang } from "../cv/schema";
 import { plain, strings } from "../text";
 import { nameGap } from "./names";
 import { asksForPresent } from "./present";
+import { heirs } from "./wording";
 
 const parts = (messages: UIMessage[]) => messages.flatMap((message) => message.parts);
 
@@ -150,6 +151,10 @@ function overreach(operation: Operation, cv: Cv, said: string): string | null {
   if (operation.op === "moveBullet" && operation.from !== operation.to) return "Leave each achievement in the job where it happened.";
   const borrowed = (operation.op === "updateExperience" || operation.op === "updateEntry") && operation.patch.bullets ? bulletFromElsewhere(cv, operation.id, operation.patch.bullets) : null;
   if (borrowed) return `"${borrowed}" happened in another job. Leave each achievement in the job where it happened.`;
+  if ("item" in operation && "bullets" in operation.item) {
+    const made = bulletFromNowhere([], operation.item.bullets, said);
+    if (made) return `Nobody said "${made}". Take it out: only reorder and reword what each job has.`;
+  }
   if (!("patch" in operation)) return null;
   const before =
     operation.op === "setPerson"
@@ -162,6 +167,8 @@ function overreach(operation: Operation, cv: Cv, said: string): string | null {
   if (!before) return null;
   const bullets = "bullets" in operation.patch ? operation.patch.bullets : undefined;
   if (bullets && "bullets" in before && bullets.length < before.bullets.length) return "Do not leave any bullet out: send all of them and only change the order or the wording.";
+  const made = bullets && "bullets" in before ? bulletFromNowhere(before.bullets, bullets, said) : null;
+  if (made) return `Nobody said "${made}". Take it out: only reorder and reword the bullets the job has.`;
   for (const field of ["headline", "role", "company", "title", "subtitle"] as const) {
     const [old, next] = [before, operation.patch].map((value) => (value as Record<string, unknown>)[field]);
     if (typeof next === "string" && next !== old && !plain(said).includes(plain(next))) return `Do not change "${old}" to "${next}": titles and employers stay as the person wrote them.`;
@@ -170,7 +177,7 @@ function overreach(operation: Operation, cv: Cv, said: string): string | null {
 }
 
 /** Words that carry no claim: they join the ones that do. */
-const FILLER = /^(?:exper|currently|actual|where|donde|about|sobre|desde|since|tambien|have|with|para|that|this|como|from|tengo|estoy|years|anos)/;
+const FILLER = /^(?:exper|currently|actual|where|donde|about|sobre|desde|since|tambien|have|with|para|that|this|como|from|tengo|estoy|years|anos|erfahr|derzeit|aktuell|actuel|atual|attual|depuis|esperienz)|^(?:avec|pour|dans|chez|plus|seit|nicht|sowie|eine[rmns]?|uber|tenho|estou|onde|mais|sono|come|dove|dell[aeo]|nell[aeo]|dall[aeo]|anni|jahren?|annees?)(?![\p{L}\p{N}])/u;
 const contentWords = (text: string) => (plain(text).match(/[\p{L}\p{N}]{4,}/gu) ?? []).filter((word) => !FILLER.test(word)).map((word) => word.slice(0, 5));
 
 /** The first sentence that talks mostly about things nobody said: "led operational improvements in a retail environment". */
@@ -198,11 +205,26 @@ export function bulletFromElsewhere(cv: Cv, id: string, bullets: string[]): stri
   const likeness = (bullet: string, other: string) => {
     if (plain(bullet) === plain(other)) return 1;
     const [words, theirs] = [new Set(contentWords(bullet)), new Set(contentWords(other))];
-    const shared = [...words].filter((word) => theirs.has(word)).length;
+    // "neue" and "neuer" are one word: short ones are not cut, so their endings show.
+    const shared = [...words].filter((word) => [...theirs].some((other) => word.startsWith(other) || other.startsWith(word))).length;
     return shared < 2 ? 0 : shared / Math.min(words.size, theirs.size);
   };
   const closest = (bullet: string, list: string[]) => Math.max(0, ...list.map((other) => likeness(bullet, other)));
   return bullets.find((bullet) => closest(bullet, others) >= 0.6 && closest(bullet, others) > closest(bullet, own)) ?? null;
+}
+
+/**
+ * A bullet that comes from no other of its job: "I control stock in daily operations", made out of a skill of the list.
+ * A match only reorders and rewords, so what is new needs words the person used about that job or in the chat.
+ */
+export function bulletFromNowhere(before: string[], after: string[], said: string): string | null {
+  const taken = new Set(heirs(before, after));
+  const have = new Set(contentWords([...before, said].join("\n")));
+  return after.find((bullet, index) => {
+    if (taken.has(index)) return false;
+    const words = contentWords(bullet);
+    return words.filter((word) => have.has(word)).length * 2 <= words.length;
+  }) ?? null;
 }
 
 const knownTexts = (cv: Cv, said: string) => `${strings({ ...cv, sectionOrder: [] }).join("\n")}\n${said}`;

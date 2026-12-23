@@ -1,7 +1,7 @@
 import type { UIMessage } from "ai";
 import { describe, expect, it } from "vitest";
 import type { Operation } from "../cv/proposal";
-import { outsideGap, repairCard, toolFor, looseSentence, skillFromElsewhere } from "./advice";
+import { bulletFromElsewhere, outsideGap, repairCard, toolFor, looseSentence, skillFromElsewhere } from "./advice";
 import { repairAsked } from "./advice-repair";
 import { contradicts, keepsToFacts } from "./after-decision";
 import { chatModelMessages, saidBy } from "./chat";
@@ -139,5 +139,44 @@ describe("mending what a button asked for", () => {
   it("gives up when nothing true is left, and stays out of other messages", () => {
     expect(mend({ op: "setSummary", value: "Experta en SAP." })).toBeNull();
     expect(repairAsked(JSON.stringify(summary("Experta en SAP.")), { ...input, messages: [user("hola")] }, "")).toBeNull();
+  });
+});
+
+describe("a bullet nobody said, in the six languages", () => {
+  // The bullets of the job, one reworded, and one made out of a skill of the list.
+  const jobs = {
+    es: [["Dirijo un equipo de 12 personas", "Preparo el inventario"], "Dirijo a 12 personas del equipo", "Controlo existencias en las operaciones diarias"],
+    en: [["Lead a team of 12 people", "Prepare the inventory"], "Lead 12 people on the team", "Control stock in daily operations"],
+    fr: [["Je dirige une équipe de 12 personnes", "Je prépare l'inventaire"], "Je dirige 12 personnes dans l'équipe", "Je gère les stocks dans les opérations quotidiennes"],
+    de: [["Leite ein Team von 12 Personen", "Bereite die Inventur vor"], "Leite 12 Personen im Team", "Steuere den Lagerbestand im täglichen Betrieb"],
+    pt: [["Lidero uma equipe de 12 pessoas", "Preparo o inventário"], "Lidero 12 pessoas na equipe", "Controlo estoque nas operações diárias"],
+    it: [["Guido una squadra di 12 persone", "Preparo l'inventario"], "Guido 12 persone della squadra", "Controllo il magazzino nelle attività quotidiane"],
+  } as const;
+
+  it.each(Object.entries(jobs))("%s", (lang, [bullets, reworded, made]) => {
+    const own = { ...sampleCv(), lang: lang as keyof typeof jobs };
+    own.experience = [{ ...own.experience[0], bullets: [...bullets] }];
+    own.skills = [{ id: "sk1", label: "", items: [made] }];
+    const id = own.experience[0].id;
+    const update = (after: string[]) => ({ reason: "x", operations: [{ op: "updateExperience", id, patch: { bullets: after } }] as Operation[] });
+    const talk = [...job, matched];
+    expect(outsideGap(update([bullets[1], reworded, made]), own, "", talk)).toContain(made);
+    expect(outsideGap(update([bullets[1], reworded]), own, "", talk)).toBeNull();
+    // What they told in the chat may go in.
+    expect(outsideGap(update([bullets[1], reworded, made]), own, made, talk)).toBeNull();
+    const fixed = JSON.parse(repairAsked(JSON.stringify(update([bullets[1], reworded, made])), { cv: own, messages: talk, lang: own.lang }, "")!);
+    expect(fixed.operations[0].patch.bullets).toEqual([bullets[1], reworded]);
+  });
+
+  it.each([
+    ["fr", "Je forme les nouveaux vendeurs avec patience", "Formation des nouveaux vendeurs", "Je prépare les commandes depuis 2019 avec soin"],
+    ["de", "Schulung neuer Verkäufer seit 2019", "Neue Verkäufer geschult, Schulung im Laden", "Bestellungen seit 2020 für eine Filiale"],
+    ["pt", "Treino os novos vendedores para a loja", "Treino de novos vendedores", "Preparo pedidos para clientes"],
+    ["it", "Formo i nuovi commessi nella sede", "Formo nuovi commessi con pazienza", "Preparo ordini nella cucina"],
+  ])("knows whose achievement it is in %s", (_lang, theirs, copied, other) => {
+    const two = sampleCv();
+    two.experience = [{ ...two.experience[0], id: "one", bullets: [theirs] }, { ...two.experience[0], id: "two", bullets: ["Excel"] }];
+    expect(bulletFromElsewhere(two, "two", [copied])).toBe(copied);
+    expect(bulletFromElsewhere(two, "two", [other])).toBeNull();
   });
 });
