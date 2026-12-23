@@ -92,21 +92,37 @@ function outsideTexts(messages: UIMessage[]): Outside[] {
 /** Texts a proposal would write that the CV does not have yet. */
 function newTexts(operation: Operation, cv: Cv): string[] {
   const old = new Set(strings({ ...cv, sectionOrder: [] }));
-  return strings("item" in operation ? operation.item : "patch" in operation ? operation.patch : operation.op === "setSummary" ? operation.value : null).filter((text) => !old.has(text));
+  const written = () => {
+    if ("item" in operation) return operation.item;
+    if ("patch" in operation) return operation.patch;
+    if (operation.op === "addSection") return [operation.title, operation.entries];
+    if (operation.op === "renameSection") return operation.title;
+    return operation.op === "setSummary" ? operation.value : null;
+  };
+  return strings(written()).filter((text) => !old.has(text));
 }
 
 /** Changes a button never asks for: other titles or employers, and deleting. */
+const ERASES = new Set<Operation["op"]>(["removeItem", "removeEntry", "removeSection", "hideSection"]);
+
 function overreach(operation: Operation, cv: Cv, said: string): string | null {
-  if (operation.op === "removeItem") return "Do not delete anything: nobody asked for that. Put what matters first instead.";
+  if (ERASES.has(operation.op)) return "Do not delete anything: nobody asked for that. Put what matters first instead.";
   if (operation.op === "updateSkillGroup" && operation.patch.items) {
     const kept = new Set(cv.skills.flatMap(({ id, items }) => (id === operation.id ? operation.patch.items! : items)).map(plain));
     const gone = cv.skills.find(({ id }) => id === operation.id)?.items.find((item) => !kept.has(plain(item)));
     if (gone) return `The skill "${gone}" would be lost. Keep every skill and only change the order.`;
   }
   if (!("patch" in operation)) return null;
-  const before = operation.op === "setPerson" ? cv.person : operation.op === "updateExperience" ? cv.experience.find(({ id }) => id === operation.id) : null;
+  const before =
+    operation.op === "setPerson"
+      ? cv.person
+      : operation.op === "updateExperience"
+        ? cv.experience.find(({ id }) => id === operation.id)
+        : operation.op === "updateEntry"
+          ? cv.custom.flatMap(({ entries }) => entries).find(({ id }) => id === operation.id)
+          : null;
   if (!before) return null;
-  for (const field of ["headline", "role", "company"] as const) {
+  for (const field of ["headline", "role", "company", "title", "subtitle"] as const) {
     const [old, next] = [before, operation.patch].map((value) => (value as Record<string, unknown>)[field]);
     if (typeof next === "string" && next !== old && !plain(said).includes(plain(next))) return `Do not change "${old}" to "${next}": titles and employers stay as the person wrote them.`;
   }

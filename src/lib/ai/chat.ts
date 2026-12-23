@@ -88,7 +88,7 @@ function reminder({ messages, lang }: ChatInput): string {
     languageNote(lang),
     "Languages the person says they speak are CV content, not a request to change the language of the talk.",
     "If this message gives anything that belongs on the CV and is not there yet, skills included, call proposeChanges now with only that. Do not ask for a city, dates, level or anything else first; leave those empty. The exception is a promotion, which needs its title, start date and one real task.",
-    "If it is a direct order about the CV (change this text for that one, put a section before another, take something out), call proposeChanges now and do exactly that. To move a section use setSectionOrder with every section.",
+    "If it is a direct order about the CV (change this text for that one, put a section before another, take something out), call proposeChanges now and do exactly that.",
     "If it asks for better wording, call proposeChanges now: improve at least one line, and copy exactly any line that says they helped. Keep every figure and every word such as \"every day\", \"only\", \"sometimes\", \"part of\" or \"without\". Use a clearer verb of the same rank (\"hago\" can be \"preparo\", \"elaboro\" or \"realizo\"), never coordino, gestiono, superviso, manage or lead. Do not announce it first.",
     ...(undone.length > 0
       ? [`The person took these changes back, so leave all of their parts out, end dates included: ${dataJson(undone)}. If the message adds a task, add it to the job that is current in the CV and touch nothing else.`]

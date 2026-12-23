@@ -26,6 +26,13 @@ it("drops a place said twice and steps that change nothing", () => {
   expect(repaired({ op: "hideSection", section: "skills" }, { op: "hideSection", section: "skills" })).toHaveLength(1);
 });
 
+it("keeps last what was asked to go last, whatever is added after it", () => {
+  const steps = [{ op: "addSection", title: "Publicaciones", position: "last" }, { op: "addSection", title: "Intereses", after: "Publicaciones" }];
+  const after = applyOperations(cv, repaired(...steps));
+  expect(after.custom.map(({ id }) => `custom.${id}`).reverse()).toEqual(after.sectionOrder.slice(-2));
+  expect(after.custom[0].title).toBe("Publicaciones");
+});
+
 it("lets a line leave one place when it is written, word for word, in another", () => {
   const cut = { op: "updateExperience", id: job.id, patch: { bullets: job.bullets.slice(1) } };
   const gap = (...operations: unknown[]) => proposalGap({ reason: "", operations: operations as never }, cv, "pásalo a proyectos");
