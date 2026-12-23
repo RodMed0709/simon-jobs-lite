@@ -1,0 +1,72 @@
+/* The talk: the person's notes, the axolotl's proposals, problems and the box to write in. */
+
+/* Notes (the person), slips (the axolotl) and problems */
+.note {
+  align-self: flex-end; max-width: 86%; padding: 12px 16px; background: var(--paper); color: var(--ink);
+  white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--rule); border-radius: var(--radius-bubble); background: var(--page);
+}
+.note small { display: block; color: var(--ink-soft); font-size: 15px; }
+.note-quick { background: var(--surface); }
+.slip { margin: 6px 0; padding: 15px; background: var(--paper); color: var(--ink); border: 1.5px solid var(--rule); border-radius: var(--radius-bubble); overflow-wrap: anywhere; }
+.slip p { margin: 0; }
+.slip del { color: var(--removed); text-decoration-color: var(--peach); }
+.slip ins { background: var(--lime); text-decoration: none; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0 2px; }
+.slip em { color: var(--ink-soft); }
+.slip-title { font: 700 18px/1.2 var(--display); }
+.slip .slip-reason { margin-top: 4px; }
+.slip-group { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--edge-soft); }
+.slip-where { font-weight: 700; }
+.slip-where span { font-weight: 400; color: var(--ink-soft); }
+.slip-where span::before { content: ": "; }
+.diff { margin: 8px 0 0; font-size: 16px; }
+.diff > div:not(.diff-name) { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; margin-top: 3px; }
+.added { margin-top: 6px; }
+.added ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+.diff-name, .diff dt { color: var(--ink-soft); }
+.diff dd { margin: 0; }
+.slip-actions { display: flex; gap: 10px; margin-top: 18px; }
+.slip-actions .btn { flex: 1; padding-inline: 8px; overflow-wrap: normal; }
+.slip-more { display: flex; justify-content: center; gap: 24px; margin-top: 6px; }
+.slip-more .link { min-height: 40px; color: var(--green); }
+.beware { margin-top: 14px; padding: 10px 12px; background: var(--peach-soft); border-left: 4px solid var(--peach); font-size: 15px; }
+.beware ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+.beware li + li { margin-top: 3px; }
+.slip .slip-stale { margin-top: 12px; padding: 8px 12px; background: var(--peach-soft); }
+.slip-draft { color: var(--ink-soft); }
+.slip-done { font-size: 15px; }
+.slip-verdict { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.omitted { padding: 14px 16px; background: var(--yellow-soft); display: grid; gap: 10px; }
+.omitted p, .omitted ul { margin: 0; padding: 0; }
+.omitted li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--rule); }
+.omitted li span { overflow-wrap: anywhere; min-width: 0; padding: 6px 0; }
+.omitted li button { min-height: 44px; flex: none; }
+.problem { padding: 12px 16px; background: var(--peach); color: var(--ink); text-align: left; }
+.problem > .mascot { float: left; margin: 0 12px 4px 0; }
+.problem p { margin: 0; }
+.problem p + p, .problem .btn { margin-top: 8px; }
+
+.chat { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--rule); }
+.log { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 18px 20px 20px; overscroll-behavior: contain; scrollbar-color: var(--edge-soft) transparent; }
+.log:focus-visible { outline-offset: -3px; }
+.log > :first-child { margin-top: auto; }
+.says { display: flex; gap: 12px; align-items: flex-start; }
+.says-body { flex: 1; min-width: 0; }
+.says-body > p:not(.slip) { width: fit-content; max-width: 100%; margin: 0 0 6px; padding: 10px 14px; background: var(--paper); border-radius: var(--radius-bubble); overflow-wrap: anywhere; }
+.says-body .scribble { margin-top: 10px; color: var(--green); }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 20px 4px; }
+.quick button { min-height: 38px; padding: 4px 12px; border: 1.5px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--ink); font-size: 15px; white-space: nowrap; }
+.quick button:hover:not(:disabled) { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+.quick button:disabled { opacity: 0.5; }
+.composer { margin: 10px 20px 18px; }
+.composer-label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 15px; }
+.composer-row { display: flex; align-items: flex-end; gap: 8px; padding: 5px; background: var(--paper); border: 1.5px solid var(--edge); border-radius: var(--radius); }
+.composer-row:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.composer-grow { flex: 1; min-width: 0; display: grid; max-height: 180px; overflow-y: auto; }
+.composer-grow::after { content: attr(data-text); visibility: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.composer-grow::after, .composer textarea { grid-area: 1 / 1; padding: 10px; line-height: 24px; }
+.composer textarea { resize: none; overflow: hidden; border: 0; background: none; outline: none; width: 100%; }
+.composer textarea::placeholder { color: var(--ink-soft); opacity: 1; }
+.send { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius); background: var(--main); color: var(--on-main); }
+.send:disabled { background: var(--rule); color: var(--ink-soft); }
+
+.about { display: flex; align-items: center; justify-content: space-between; margin: 8px 20px 0; padding: 0 4px 0 12px; background: var(--green-soft); font-weight: 700; }

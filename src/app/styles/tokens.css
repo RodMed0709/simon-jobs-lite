@@ -1,0 +1,56 @@
+/*
+ * Paper and lime: warm grey page, off-white panels, thin lines and almost square corners. Lime is the main
+ * button and, lighter, the highlighter (what changed); peach is what somebody has to check. Only the CV is white.
+ */
+:root {
+  /* Surfaces */
+  --page: #ecebe4;
+  --surface: #f8f7f2;
+  --paper: #ffffff;
+  --paper-line: #ecebe4;
+  --paper-line-strong: #d3d1c6;
+  /* Text */
+  --ink: #1b211d;
+  --ink-soft: #565b54;
+  /* Action and accents */
+  --main: #c6f24e;
+  --main-dark: #b5e334;
+  --on-main: #15231c;
+  --focus: #15231c;
+  --green: #13603f;
+  --green-soft: #e9efd9;
+  --green-veil: rgb(19 96 63 / 0.08);
+  --lime: #d9f58c;
+  --lime-veil: rgb(217 245 140 / 0.7);
+  --peach: #f3b49f;
+  --peach-soft: #fbe9e2;
+  --yellow-soft: #fff3c4;
+  --danger: #a3321f;
+  --danger-dark: #84271a;
+  --on-danger: #ffffff;
+  --removed: #6a3022;
+  /* Lines and shadows */
+  --rule: #d3d1c6;
+  --edge: #83867b;
+  --edge-soft: #a9aa9f;
+  --backdrop: rgb(27 33 29 / 0.5);
+  --shadow-paper: drop-shadow(0 10px 20px rgb(27 33 29 / 0.12));
+  --shadow-lift: 0 8px 18px rgb(27 33 29 / 0.2);
+  /* Shape, type and time */
+  --radius: 3px;
+  --radius-small: 2px;
+  --radius-bubble: 7px;
+  --radius-round: 50%;
+  --fold: 44px;
+  --display: var(--font-ui), "Segoe UI", system-ui, sans-serif;
+  --body: var(--font-ui), "Segoe UI", system-ui, sans-serif;
+  --fast: 120ms;
+  --normal: 200ms;
+  --slow: 320ms;
+  /* The CV itself: these follow the exported file, not the interface */
+  --cv-serif: var(--font-classic), Georgia, serif;
+  --cv-sans: var(--font-modern), "Segoe UI", sans-serif;
+  --cv-ink: #1b1b1b;
+  --cv-grey: #5a5a5a;
+  --cv-line: #8a8a8a;
+}

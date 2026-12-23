@@ -1,0 +1,49 @@
+/* The front page. */
+
+.mat, .hero { background: var(--page); }
+
+/* Home */
+.home { min-height: 100dvh; display: flex; flex-direction: column; background: var(--surface); }
+.home main { flex: 1; }
+.home-top { display: flex; align-items: center; justify-content: space-between; padding: 10px clamp(16px, 4vw, 56px); border-bottom: 1px solid var(--rule); }
+.hero {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 32px clamp(32px, 6vw, 96px); align-items: center;
+  padding: clamp(40px, 6vw, 84px) clamp(16px, 6vw, 96px) clamp(48px, 6vw, 80px); border-bottom: 1px solid var(--rule);
+}
+.hero-words { max-width: 640px; justify-self: end; width: 100%; }
+.hero h1 { margin: 0; font-size: clamp(42px, 5.4vw, 84px); line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
+.hero h1 mark { display: inline-block; margin-top: 0.1em; padding: 0 0.12em 0.08em; color: var(--ink); background: var(--lime); transform: rotate(-1.6deg); }
+.lead { margin: 28px 0 0; max-width: 32em; font-size: clamp(18px, 1.5vw, 21px); }
+.hero-resume { margin-top: 26px; }
+.hero-note { margin: 20px 0 0; padding: 10px 14px; background: var(--peach); color: var(--ink); }
+.desk { max-width: 520px; width: 100%; padding-top: 104px; }
+.drop {
+  --fold: 64px; display: flex; flex-direction: column; align-items: center; gap: 14px; min-height: 380px; justify-content: center;
+  padding: 44px 28px 32px; text-align: center; transform: rotate(1.4deg); transition: transform var(--normal);
+}
+.drop.is-over { transform: rotate(0) scale(1.02); background-color: transparent; }
+.drop.is-over .drop-title { background: var(--lime); }
+.drop-mascot { position: absolute; top: -118px; left: 26px; }
+.drop-lines { width: 78%; display: grid; gap: 9px; margin-bottom: 8px; }
+.drop-lines i { height: 8px; background: var(--paper-line); }
+.drop-lines i:nth-child(1) { width: 52%; height: 15px; background: var(--paper-line-strong); }
+.drop-lines i:nth-child(3) { width: 91%; }
+.drop-lines i:nth-child(4) { width: 64%; }
+.drop-title { margin: 0; padding: 0 8px; font: 700 clamp(25px, 2.6vw, 34px) / 1.12 var(--display); text-wrap: balance; }
+.drop-hint { margin: 0; color: var(--ink-soft); }
+.drop .scribble { color: var(--green); }
+.other-ways { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+.other-ways .btn { flex: 1 1 160px; }
+.privacy { margin: 18px 0 0; font-size: 15.5px; color: var(--ink-soft); }
+
+.how { padding: clamp(44px, 6vw, 80px) clamp(16px, 6vw, 96px); max-width: 1560px; margin: 0 auto; }
+.how h2 { margin: 0 0 28px; font-size: clamp(28px, 3vw, 40px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+.how ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 0.9fr 1.15fr 1fr; gap: 32px clamp(28px, 4vw, 64px); }
+.how h3 { margin: 0 0 14px; font-size: 20px; font-weight: 700; }
+.how .note { max-width: none; margin: 0; transform: rotate(-1deg); }
+.how .slip { margin: 0; }
+.how .slip p { display: grid; grid-template-columns: 76px 1fr; margin: 6px 0; }
+.how .slip span { color: var(--ink-soft); }
+.how-decide p { margin: 0; }
+.home-foot { padding: 20px clamp(16px, 6vw, 96px); border-top: 1px solid var(--rule); font-size: 15px; }
+.home-foot a { display: inline-block; padding: 8px 0; color: var(--ink-soft); }

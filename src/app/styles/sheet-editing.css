@@ -1,0 +1,63 @@
+/* Editing on top of the CV: fields, marks, questions and moving things. None of it is exported. */
+
+/* Text that is also a field */
+.field { position: relative; display: inline-grid; max-width: 100%; min-width: 0; border-radius: var(--radius-small); }
+.bullets .field, .section-body > .block > .field { display: grid; }
+.line-pair .field:last-child { flex: 1; }
+.field-copy, .field textarea { margin: 0; padding: 1px 3px; font: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.field-copy { visibility: hidden; min-width: 1.5em; }
+.field textarea { position: absolute; inset: 0; display: block; width: 100%; height: 100%; resize: none; overflow: hidden; border: 0; background: none; color: inherit; border-radius: var(--radius-small); }
+.field textarea::placeholder { color: var(--ink-soft); opacity: 1; font-style: italic; font-weight: 400; }
+.field:hover { background: var(--green-veil); }
+.field textarea:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.is-blank .field-copy { font-style: italic; font-weight: 400; }
+.is-blank { box-shadow: inset 0 -1px 0 var(--edge-soft); }
+.has-marks .field-copy { visibility: visible; }
+.has-marks .field-copy mark { background: var(--peach); color: inherit; }
+.has-marks textarea { color: transparent; caret-color: var(--ink); }
+
+/* What is happening on the page */
+.is-changed { background: linear-gradient(var(--lime-veil), var(--lime-veil)) left / 100% 100% no-repeat; animation: highlight calc(var(--slow) * 3) ease-out, settle var(--slow) ease-out; }
+@keyframes highlight { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
+@keyframes settle { from { translate: 0 -14px; opacity: 0.3; } to { translate: 0; opacity: 1; } }
+.block.is-proposed { box-shadow: -5px 0 0 var(--main); }
+.block.has-mascot:not(.is-proposed, .is-changed) { background: var(--green-soft); }
+.section.is-proposed > .section-head { box-shadow: -14px 0 0 var(--paper), -19px 0 0 var(--main); }
+.marker { position: absolute; bottom: calc(100% - 3px); right: 26px; z-index: 2; display: flex; align-items: flex-end; gap: 2px; pointer-events: none; }
+.marker .mascot { margin-bottom: 3px; animation: arrive var(--slow) ease-out; }
+.section-head > .marker { bottom: 1px; right: 152px; }
+@keyframes rise { from { translate: 0 100%; } }
+@keyframes arrive { from { translate: 0 -18px; opacity: 0; } }
+.tag { padding: 1px 8px; background: var(--main); color: var(--ink); font: 700 13px/1.5 var(--body); white-space: nowrap; }
+.marker-new .tag { background: var(--lime); }
+
+.add { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 2px 6px; border: 0; background: none; color: var(--green); font: 700 15px/1.2 var(--body); }
+.add:hover { background: var(--green-soft); text-decoration: underline; }
+.add-small { min-height: 30px; font-size: 14px; font-weight: 400; }
+.block-tools { position: absolute; top: 0; left: 100%; z-index: 1; display: grid; grid-template-columns: 28px 28px; opacity: 0; transition: opacity var(--fast); }
+.block:hover > .block-tools, .block:focus-within > .block-tools { opacity: 1; }
+.block-tools button { display: grid; place-items: center; width: 28px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--ink-soft); }
+.moves { display: contents; }
+.moves button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--ink-soft); }
+.moves button:hover:not(:disabled) { background: var(--lime); color: var(--ink); }
+.moves button:disabled { opacity: 0.3; }
+.bullets .moves { position: absolute; top: 0; right: 100%; display: flex; opacity: 0; transition: opacity var(--fast); }
+.bullets li:hover > .moves, .bullets li:focus-within > .moves { opacity: 1; }
+.ask:hover { background: var(--lime); }
+.remove:hover { background: var(--peach-soft); color: var(--danger); }
+.sheet > .block > .block-tools { left: auto; right: -40px; top: 6px; }
+.sheet-color > .block > .block-tools { right: calc(-1 * var(--side) + 28px); top: 0; }
+.hidden-sections { margin: 26px 0 0; color: var(--ink-soft); font: 400 15px/1.5 var(--body); }
+
+.question { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 8px; padding: 10px 12px; background: var(--peach-soft); border-left: 5px solid var(--peach); color: var(--ink); font: 400 15.5px/1.4 var(--body); text-align: left; }
+.question p { margin: 0; flex: 1 1 260px; overflow-wrap: anywhere; }
+
+/* Sections fold while one is being moved. The row height matches ROW in use-section-order.ts */
+.grip { position: absolute; left: -50px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 34px; height: 40px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--ink-soft); cursor: grab; touch-action: none; }
+.grip svg path { stroke-width: 3; }
+.grip:hover { background: var(--green-soft); color: var(--green); }
+.is-sorting .section { height: 52px; margin: 0; padding: 0 14px 0 46px; display: flex; align-items: center; background: var(--surface); border: 1px solid var(--rule); transition: transform var(--fast) ease-out; }
+.is-sorting .section-head { flex: 1; margin: 0; border-bottom: 0; }
+.is-sorting .section-body, .is-sorting .marker { display: none; }
+.is-sorting .grip { cursor: grabbing; }
+.is-sorting .is-dragged { z-index: 3; transition: none; background: var(--green-soft); border-color: var(--green); box-shadow: var(--shadow-lift); }
