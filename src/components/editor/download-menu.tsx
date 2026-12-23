@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { Dictionary } from "@/i18n";
 import { Icon } from "../icons";
 
@@ -10,9 +11,24 @@ type Props = {
 };
 
 export function DownloadMenu({ t, open, disabled, onToggle, onPick }: Props) {
+  const button = useRef<HTMLButtonElement>(null);
+
+  /** The menu is about to go away with the focus in it. */
+  function pick(ext: "pdf" | "docx") {
+    button.current?.focus();
+    onPick(ext);
+  }
+
   return (
-    <div className="downloads">
+    <div
+      className="downloads"
+      onKeyDown={(event) => {
+        // The toolbar closes the menu.
+        if (event.key === "Escape" && open) button.current?.focus();
+      }}
+    >
       <button
+        ref={button}
         type="button"
         className="btn btn-main"
         aria-expanded={open}
@@ -25,8 +41,8 @@ export function DownloadMenu({ t, open, disabled, onToggle, onPick }: Props) {
       </button>
       {open ? (
         <div id="downloads" className="download-menu" role="group" aria-label={t.sheet.download}>
-          <button type="button" className="btn btn-plain" autoFocus onClick={() => onPick("pdf")}>{t.sheet.pdf}</button>
-          <button type="button" className="btn btn-plain" onClick={() => onPick("docx")}>{t.sheet.word}</button>
+          <button type="button" className="btn btn-plain" autoFocus onClick={() => pick("pdf")}>{t.sheet.pdf}</button>
+          <button type="button" className="btn btn-plain" onClick={() => pick("docx")}>{t.sheet.word}</button>
         </div>
       ) : null}
     </div>
