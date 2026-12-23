@@ -4,15 +4,16 @@ import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sampleCv } from "../../../lib/ai/fixtures";
 import type { Cv } from "../../../lib/cv/schema";
-import { GUEST_IP_LIMITS, INBOX_LIMITS, IP_LIMITS } from "../../../lib/limits";
+import { GUEST_IP_LIMITS, GLOBAL_LIMITS, INBOX_LIMITS, IP_LIMITS, UNCONFIRMED_LIMITS } from "../../../lib/limits";
+import { MemoryLimitStore } from "../../../lib/limits/store";
 import { sampleDoc } from "../../../lib/state/sample";
 import { looksLikeSample } from "../../../lib/users/access";
 import type { Services } from "../../../lib/users/services";
 import { MemoryUserStore } from "../../../lib/users/store";
 
-const { getModel } = vi.hoisted(() => ({ getModel: vi.fn() }));
+const { getModel, dns } = vi.hoisted(() => ({ getModel: vi.fn(), dns: vi.fn() }));
 vi.mock("../../../lib/ai/model", () => ({ getModel }));
-vi.mock("node:dns/promises", () => ({ resolveMx: async () => [{ exchange: "mx", priority: 1 }] }));
+vi.mock("node:dns/promises", () => ({ resolveMx: dns }));
 
 import { POST as chat } from "../chat/route";
 import { POST as importRoute } from "../import/route";
@@ -46,7 +47,6 @@ function browser(ip = `10.0.${Math.floor(++address / 250)}.${(address % 250) + 1
 }
 type Browser = ReturnType<typeof browser>;
 
-/** A new inbox for each test: the counters of messages live as long as the file. */
 let person = { name: "Ana Ruiz", email: "", lang: "es" };
 let inbox = 0;
 const own = (): Cv => sampleCv();
@@ -61,6 +61,7 @@ async function register(who: Browser, data = person) {
 }
 /** 502 comes from the fake model: the door was open. */
 const OPEN = 502;
+const { increment } = MemoryLimitStore.prototype;
 const tryAll = async (who: Browser, cv = own(), extra: Record<string, string | null> = {}) => [
   (await who.call(importRoute, { text: "Mi CV", lang: "es" }, extra)).status,
   (await who.call(translate, { cv, to: "en" }, extra)).status,
@@ -74,13 +75,18 @@ beforeEach(() => {
   vi.stubEnv("ACCOUNTS", "on");
   vi.stubEnv("USERS_TABLE", "");
   vi.stubEnv("MAIL_FROM", "");
+  vi.stubEnv("MAIL_TENANT", "");
   vi.stubEnv("USERS_REGION", "");
   vi.stubEnv("LIMITS_TABLE", "");
   person = { ...person, email: `ana.ruiz${++inbox}@gmail.com` };
   store = new MemoryUserStore();
+  // Each test starts the day with its counters at zero.
+  const counters = new MemoryLimitStore();
+  vi.spyOn(MemoryLimitStore.prototype, "increment").mockImplementation((...args) => increment.apply(counters, args));
   sent = [];
+  dns.mockResolvedValue([{ exchange: "mx", priority: 1 }]);
   const services: Services = { store, mailer: { sendCode: async (to, value) => void sent.push({ to, code: value }) } };
-  (globalThis as { simonUsers?: unknown }).simonUsers = { key: "||", services };
+  (globalThis as { simonUsers?: unknown }).simonUsers = { key: "|||", services };
   const fail = async () => Promise.reject(new Error("fake model"));
   getModel.mockReturnValue(new MockLanguageModelV4({ doStream: fail, doGenerate: fail }));
 });
@@ -239,10 +245,25 @@ describe("registering", () => {
     expect(sent).toHaveLength(INBOX_LIMITS.hour);
   });
 
-  it("one address cannot send codes to everybody", async () => {
+  it("one address cannot send codes to everybody, not even all at once", async () => {
     const who = browser();
-    for (let i = 0; i < IP_LIMITS.mail; i++) expect((await who.call(askRoute, { ...person, email: `p${i}@empresa.mx` })).status).toBe(200);
-    expect(await errorOf(await who.call(askRoute, { ...person, email: "one.more@empresa.mx" }))).toEqual([429, "too_many"]);
+    const ask = (name: string) => who.call(askRoute, { ...person, email: `${name}@empresa.mx` });
+    const answers = await Promise.all(Array.from({ length: 30 }, (_, i) => ask(`p${i}`)));
+    expect(answers.filter((response) => response.status === 200)).toHaveLength(UNCONFIRMED_LIMITS.ip);
+    expect(sent).toHaveLength(UNCONFIRMED_LIMITS.ip);
+    expect(await errorOf(await ask("one.more"))).toEqual([429, "too_many"]);
+  });
+
+  it("a classroom behind one address signs up, up to what one address may ask", async () => {
+    const statuses = [];
+    for (let i = 0; i <= IP_LIMITS.mail; i++) {
+      const student = { ...person, email: `s${i}@escuela.mx` };
+      const who = browser("192.0.2.50");
+      const { status } = await who.call(askRoute, student);
+      statuses.push(status);
+      if (status === 200) await who.call(confirmRoute, { ...student, code: code() });
+    }
+    expect(statuses).toEqual([...Array(IP_LIMITS.mail).fill(200), 429]);
   });
 
   it("refuses throwaway, reserved, double and malformed addresses without sending", async () => {
@@ -252,6 +273,157 @@ describe("registering", () => {
     }
     for (const email of [["a@b.co", "c@d.co"], { $ne: null }, null, 1]) expect((await who.call(askRoute, { ...person, email })).status).toBe(400);
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("made-up inboxes", () => {
+  /** What came back from asking for `each` codes from each of `addresses` places, none of them typed back. */
+  async function attack(addresses: number, each: number, place = (a: number) => `203.0.113.${a}`) {
+    for (let a = 0; a < addresses; a++) {
+      const who = browser(place(a));
+      for (let i = 0; i < each; i++) await who.call(askRoute, { ...person, email: `nobody.${a}.${i}@empresa.mx` });
+    }
+  }
+
+  it("15 addresses with 20 made-up inboxes each send 20 messages, not 300", async () => {
+    await attack(15, 20);
+    expect(sent).toHaveLength(UNCONFIRMED_LIMITS.day);
+    expect(await errorOf(await browser().call(askRoute, person))).toEqual([503, "unavailable"]);
+    expect(logs.join()).toContain('"codes_stopped"');
+  });
+
+  it("one home with many IPv6 addresses counts as one place", async () => {
+    await attack(15, 20, (a) => `2001:db8:7:${a}::1`);
+    expect(sent).toHaveLength(UNCONFIRMED_LIMITS.network);
+  });
+
+  it("a day with real people makes room, up to the limit of the day", async () => {
+    // Two of every five never type their code.
+    for (let i = 0; i < 150; i++) {
+      const who = browser();
+      const visitor = { ...person, email: `v${i}@empresa.mx` };
+      if ((await who.call(askRoute, visitor)).status === 200 && i % 5 > 1) await who.call(confirmRoute, { ...visitor, code: code() });
+    }
+    expect(sent).toHaveLength(GLOBAL_LIMITS.mail);
+  });
+
+  it("guessing or repeating a code makes no room", async () => {
+    const taken = vi.mocked(MemoryLimitStore.prototype.increment);
+    const who = browser();
+    await who.call(askRoute, person);
+    const kept = who.jar.get("simon-code")!;
+    const right = { ...person, code: code() };
+    const room = () => taken.mock.calls.filter(([key, , , amount]) => key.startsWith("global#unconfirmed") && amount! < 0).length;
+    await who.call(confirmRoute, { ...person, code: wrong() });
+    expect(room()).toBe(0);
+    await Promise.all([1, 2, 3].map(() => who.call(confirmRoute, right, { cookie: `simon-code=${kept}` })));
+    await browser().call(confirmRoute, right, { cookie: `simon-code=${kept}` });
+    expect(room()).toBe(1);
+  });
+
+  it("only a message that goes out uses up the day", async () => {
+    dns.mockRejectedValue(Object.assign(new Error(), { code: "ENOTFOUND" }));
+    for (let i = 0; i < 30; i++) expect((await browser().call(askRoute, { ...person, email: `a@nowhere${i}.mx` })).status).toBe(400);
+    dns.mockResolvedValue([{ exchange: "mx", priority: 1 }]);
+    const keys = vi.mocked(MemoryLimitStore.prototype.increment).mock.calls.map(([key]) => key);
+    expect(keys.some((key) => key.startsWith("global#mail") || key.includes("unconfirmed"))).toBe(false);
+    expect((await browser().call(askRoute, person)).status).toBe(200);
+  });
+});
+
+describe("what a stranger can learn", () => {
+  /** Each step the store takes, with a slow table: looking somebody up would show in both. */
+  function watch() {
+    const steps: string[] = [];
+    for (const name of ["addCode", "tryCode", "useCode", "get", "put", "edit"] as const) {
+      const real = store[name].bind(store) as (...args: unknown[]) => Promise<unknown>;
+      vi.spyOn(store, name).mockImplementation((async (...args: unknown[]) => {
+        steps.push(name);
+        await new Promise((done) => setTimeout(done, 30));
+        return real(...args);
+      }) as never);
+    }
+    return steps;
+  }
+  const middle = (times: number[]) => times.sort((a, b) => a - b)[Math.floor(times.length / 2)];
+
+  it("asking and failing take the same steps and time for a known and an unknown address", async () => {
+    await register(browser());
+    const steps = watch();
+    const seen: Record<string, { steps: string[]; answers: string[]; ask: number[]; fail: number[] }> = {};
+    for (let round = 0; round < 5; round++) {
+      for (const [who, email] of [["known", person.email], ["unknown", "nobody.here@gmail.com"]]) {
+        vi.mocked(MemoryLimitStore.prototype.increment).mockResolvedValue(true);
+        const record = (seen[who] ??= { steps: [], answers: [], ask: [], fail: [] });
+        const visitor = browser();
+        steps.length = 0;
+        const start = performance.now();
+        const asked = await visitor.call(askRoute, { ...person, email });
+        const half = performance.now();
+        const failed = await visitor.call(confirmRoute, { ...person, email, code: wrong() });
+        record.ask.push(half - start);
+        record.fail.push(performance.now() - half);
+        record.steps.push(steps.join());
+        record.answers.push(`${asked.status} ${await asked.text()} ${failed.status} ${await failed.text()}`);
+      }
+    }
+    expect(seen.known.steps).toEqual(Array(5).fill("addCode,tryCode"));
+    expect(seen.unknown.steps).toEqual(seen.known.steps);
+    expect(seen.unknown.answers).toEqual(seen.known.answers);
+    // One look at the table is 30 ms here.
+    expect(Math.abs(middle(seen.known.ask) - middle(seen.unknown.ask))).toBeLessThan(15);
+    expect(Math.abs(middle(seen.known.fail) - middle(seen.unknown.fail))).toBeLessThan(15);
+  });
+
+  it("different guesses sent at once share the five tries", async () => {
+    const who = browser();
+    await who.call(askRoute, person);
+    const guesses = Array.from({ length: 40 }, (_, i) => String((Number(code()) + 1 + i) % 1_000_000).padStart(6, "0"));
+    const answers = await Promise.all([...guesses, code()].map((guess) => who.call(confirmRoute, { ...person, code: guess })));
+    const errors = await Promise.all(answers.map(async (response) => (await errorOf(response))[1]));
+    expect(errors.filter((error) => error === "wrong_code")).toHaveLength(5);
+    expect(errors.filter((error) => error === "code_expired")).toHaveLength(36);
+    expect(store.users.size).toBe(0);
+  });
+});
+
+describe("when something is down, nobody gets in", () => {
+  it("the mailer: no cookie, no account, and the turn comes back only if the message surely did not go", async () => {
+    const { mailer } = (globalThis as unknown as { simonUsers: { services: Services } }).simonUsers.services;
+    const down = vi.spyOn(mailer, "sendCode").mockRejectedValue(Object.assign(new Error("ana.ruiz@gmail.com is not verified"), { $metadata: { httpStatusCode: 400 } }));
+    const who = browser();
+    for (let i = 0; i < 10; i++) expect(await errorOf(await who.call(askRoute, person))).toEqual([502, "mail_failed"]);
+    expect([who.jar.size, store.users.size]).toEqual([0, 0]);
+    down.mockRejectedValue(Object.assign(new Error("slow"), { name: "TimeoutError" }));
+    const statuses = [];
+    for (let i = 0; i < 5; i++) statuses.push((await who.call(askRoute, person)).status);
+    expect(statuses).toEqual([502, 502, 502, 429, 429]);
+  });
+
+  it("the table of people", async () => {
+    const add = vi.spyOn(store, "addCode").mockRejectedValue(new Error("down"));
+    expect(await errorOf(await browser().call(askRoute, person))).toEqual([502, "mail_failed"]);
+    expect(sent).toHaveLength(0);
+    add.mockRestore();
+    for (const step of ["tryCode", "useCode", "get", "put"] as const) {
+      const who = browser();
+      await who.call(askRoute, { ...person, email: `${step.toLowerCase()}@empresa.mx` });
+      const down = vi.spyOn(store, step).mockRejectedValue(new Error("down"));
+      expect(await errorOf(await who.call(confirmRoute, { ...person, email: `${step.toLowerCase()}@empresa.mx`, code: code() })), step).toEqual([503, "unavailable"]);
+      expect(who.jar.has("simon-session"), step).toBe(false);
+      down.mockRestore();
+    }
+    expect(store.users.size).toBe(0);
+  });
+
+  it("the counters", async () => {
+    const who = await register(browser());
+    vi.mocked(MemoryLimitStore.prototype.increment).mockRejectedValue(new Error("down"));
+    expect(await tryAll(who)).toEqual([503, 503]);
+    const before = sent.length;
+    expect((await browser().call(askRoute, person)).status).toBe(503);
+    expect((await who.call(confirmRoute, { ...person, code: code() })).status).toBe(503);
+    expect(sent).toHaveLength(before);
   });
 });
 

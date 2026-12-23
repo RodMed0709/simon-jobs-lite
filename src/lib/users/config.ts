@@ -13,8 +13,8 @@ export function responsible(env: Env = process.env) {
   return { name: read("PRIVACY_NAME"), address: read("PRIVACY_ADDRESS"), email: read("PRIVACY_EMAIL") };
 }
 
-/** In production, registration without a table, a sender or a complete privacy notice refuses everybody but the sample. */
+/** In production, registration without a table, a sender, its SES tenant or a complete privacy notice refuses everybody but the sample. */
 export function accountsReady(env: Env = process.env): boolean {
   if (env.NODE_ENV !== "production") return true;
-  return Boolean(env.USERS_TABLE && env.MAIL_FROM && Object.values(responsible(env)).every(Boolean));
+  return Boolean(env.USERS_TABLE && env.MAIL_FROM && env.MAIL_TENANT && Object.values(responsible(env)).every(Boolean));
 }

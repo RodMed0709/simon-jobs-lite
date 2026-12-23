@@ -3,7 +3,7 @@ import type { SESv2Client } from "@aws-sdk/client-sesv2";
 import { describe, expect, it, vi } from "vitest";
 import { accountsOn, accountsReady } from "./config";
 import { isReserved, isThrowaway, mailbox, parseEmail, suggestEmail } from "./email";
-import { codeMessage, SesMailer } from "./mailer";
+import { codeMessage, encodeSender, SesMailer } from "./mailer";
 import { askSchema } from "./schema";
 import { takesMail } from "./sign-up";
 import { DynamoUserStore } from "./store";
@@ -13,9 +13,9 @@ describe("the switch", () => {
   it.each(["on", "1", "true", "yes", "onn"])("%s is on", (ACCOUNTS) => expect(accountsOn({ ACCOUNTS })).toBe(true));
 
   it("needs every setting in production, the privacy notice included", () => {
-    const full = { NODE_ENV: "production", USERS_TABLE: "t", MAIL_FROM: "a@b.co", PRIVACY_NAME: "n", PRIVACY_ADDRESS: "d", PRIVACY_EMAIL: "e" };
+    const full = { NODE_ENV: "production", USERS_TABLE: "t", MAIL_FROM: "a@b.co", MAIL_TENANT: "x", PRIVACY_NAME: "n", PRIVACY_ADDRESS: "d", PRIVACY_EMAIL: "e" };
     expect(accountsReady(full)).toBe(true);
-    for (const name of Object.keys(full).slice(1)) expect(accountsReady({ ...full, [name]: " ".repeat(name === "USERS_TABLE" || name === "MAIL_FROM" ? 0 : 1) }), name).toBe(false);
+    for (const name of Object.keys(full).slice(1)) expect(accountsReady({ ...full, [name]: name.startsWith("PRIVACY") ? " " : "" }), name).toBe(false);
   });
 });
 
@@ -75,15 +75,33 @@ describe("addresses", () => {
 describe("the message", () => {
   it("goes to one address, in fields, with no link", async () => {
     const send = vi.fn();
-    await new SesMailer("Lite <no-reply@lite.co>", { send } as unknown as SESv2Client).sendCode("ana@b.co", "012345", "es");
+    await new SesMailer("Lite <no-reply@lite.co>", "lite-codes", { send } as unknown as SESv2Client).sendCode("ana@b.co", "012345", "es");
     const { input } = send.mock.calls[0][0];
-    expect(input).toMatchObject({ FromEmailAddress: "Lite <no-reply@lite.co>", Destination: { ToAddresses: ["ana@b.co"] } });
+    expect(input).toMatchObject({ FromEmailAddress: "Lite <no-reply@lite.co>", TenantName: "lite-codes", ConfigurationSetName: "lite-codes", Destination: { ToAddresses: ["ana@b.co"] } });
     expect(input.Content.Raw).toBeUndefined();
     for (const lang of ["es", "en"] as const) {
       const { subject, text } = codeMessage("012345", lang);
       expect(subject + text).toContain("012345");
       expect(subject + text).not.toMatch(/https?:|www\.|\.com|[—–]/);
     }
+  });
+});
+
+describe("the sender", () => {
+  const decode = (from: string) => from.replace(/ <.*/, "").split(" ").map((word) => Buffer.from(/^=\?UTF-8\?B\?(.+)\?=$/.exec(word)![1], "base64").toString()).join("");
+
+  it("writes a name with accents as headers need it", () => {
+    expect(encodeSender("Simón Jobs Lite <no-reply@lite.co>")).toBe("=?UTF-8?B?U2ltw7NuIEpvYnMgTGl0ZQ==?= <no-reply@lite.co>");
+    expect(encodeSender('"Simón" <a@b.co>')).toBe("=?UTF-8?B?U2ltw7Nu?= <a@b.co>");
+    const long = "Ñandú 李雷 ".repeat(12).trim();
+    const encoded = encodeSender(`${long} <a@b.co>`);
+    expect(decode(encoded)).toBe(long);
+    expect(encoded).toMatch(/^[\x20-\x7e]+$/);
+    for (const word of encoded.split(" ")) expect(word.length).toBeLessThanOrEqual(75);
+  });
+
+  it("leaves the rest alone", () => {
+    for (const from of ["a@b.co", "Lite <a@b.co>", '"Lite, Inc." <a@b.co>']) expect(encodeSender(from)).toBe(from);
   });
 });
 

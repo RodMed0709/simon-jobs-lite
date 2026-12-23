@@ -1,3 +1,4 @@
+import { mailConfirmed } from "../../../../lib/limits";
 import { parseEmail } from "../../../../lib/users/email";
 import { accountOf, answer, overLimit, readJson, refuse, withAccounts } from "../../../../lib/users/http";
 import { confirmSchema } from "../../../../lib/users/schema";
@@ -19,5 +20,6 @@ export const POST = (request: Request) =>
 
     const done = await confirmCode(services, readCookie(request, CODE_COOKIE), { ...input.data, email });
     if (!done.ok) return refuse(done.error);
+    await mailConfirmed(request);
     return answer({ account: accountOf(done.user) }, done.cookie, setCookie(CODE_COOKIE, "", 0));
   });

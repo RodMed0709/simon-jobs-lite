@@ -14,16 +14,16 @@ const shared = globalThis as typeof globalThis & { simonUsers?: { key: string; s
 /** Null when production lacks a setting: nobody gets in, instead of everybody. */
 export function services(): Services | null {
   if (!accountsReady()) return null;
-  const { USERS_TABLE: table, MAIL_FROM: from, USERS_REGION: region } = process.env;
+  const { USERS_TABLE: table, MAIL_FROM: from, MAIL_TENANT: tenant, USERS_REGION: region } = process.env;
   const production = process.env.NODE_ENV === "production";
-  const key = [table, from, region].join("|");
+  const key = [table, from, tenant, region].join("|");
   if (shared.simonUsers?.key !== key) {
     const options = { region: region || undefined, maxAttempts: 2 };
     shared.simonUsers = {
       key,
       services: {
         store: table ? new DynamoUserStore(table, new DynamoDBClient(options)) : new MemoryUserStore(),
-        mailer: from && production ? new SesMailer(from, new SESv2Client(options)) : new TerminalMailer(),
+        mailer: from && tenant && production ? new SesMailer(from, tenant, new SESv2Client(options)) : new TerminalMailer(),
       },
     };
   }

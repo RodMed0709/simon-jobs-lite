@@ -25,11 +25,35 @@ const messages: Partial<Record<Lang, (code: string) => { subject: string; text: 
 
 export const codeMessage = (code: string, lang: Lang) => (messages[lang] ?? messages.en)(code);
 
+/**
+ * "Simón <a@b.co>" with the name as RFC 2047 asks, because headers only carry ASCII and SES does not translate this one.
+ * Each piece holds at most 45 bytes and never half a letter.
+ */
+export function encodeSender(from: string): string {
+  const [, name, address] = /^\s*"?(.*?)"?\s*<([^<>]+)>\s*$/.exec(from) ?? [];
+  if (!name || /^[\x20-\x7e]*$/.test(name)) return from.trim();
+  const pieces = [""];
+  for (const letter of name) {
+    if (Buffer.byteLength(pieces.at(-1) + letter) > 45) pieces.push("");
+    pieces[pieces.length - 1] += letter;
+  }
+  return `${pieces.map((piece) => `=?UTF-8?B?${Buffer.from(piece).toString("base64")}?=`).join(" ")} <${address.trim()}>`;
+}
+
+/** True when SES answered that it did not take the message. After a timeout nobody knows, so that is false. */
+export const notSent = (error: unknown) => (error as { $metadata?: { httpStatusCode?: number } } | null)?.$metadata?.httpStatusCode !== undefined;
+
+/** `tenant` names both the SES tenant and its configuration set (see infra/app.yaml), which keep other senders of the account safe. */
 export class SesMailer implements Mailer {
+  private readonly from: string;
+
   constructor(
-    private readonly from: string,
+    from: string,
+    private readonly tenant: string,
     private readonly client: Pick<SESv2Client, "send">,
-  ) {}
+  ) {
+    this.from = encodeSender(from);
+  }
 
   async sendCode(to: string, code: string, lang: Lang) {
     const { subject, text } = codeMessage(code, lang);
@@ -37,6 +61,8 @@ export class SesMailer implements Mailer {
     await this.client.send(
       new SendEmailCommand({
         FromEmailAddress: this.from,
+        TenantName: this.tenant,
+        ConfigurationSetName: this.tenant,
         Destination: { ToAddresses: [to] },
         Content: { Simple: { Subject: { Data: subject, Charset: "UTF-8" }, Body: { Text: { Data: text, Charset: "UTF-8" } } } },
       }),

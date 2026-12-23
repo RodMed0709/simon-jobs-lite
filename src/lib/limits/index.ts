@@ -21,12 +21,19 @@ export type LimitResult =
   | { ok: false; error: Extract<ApiError, "limit_ip" | "limit_global" | "model_error">; status: 429 | 503 };
 
 export const IP_LIMITS: Record<LimitKind, number> = { chat: 400, import: 30, translate: 30, jobs: 100, mail: 20, confirm: 60 };
-export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 7000, import: 1500, translate: 1500, jobs: 3000, mail: 300, confirm: 3000 };
+export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 7000, import: 1500, translate: 1500, jobs: 3000, mail: 100, confirm: 3000 };
 /** With the sample and no account. An import is never the sample. */
 export const GUEST_IP_LIMITS: Record<AiKind, number> = { chat: 60, import: 0, translate: 6 };
 export const GUEST_GLOBAL_LIMITS: Record<AiKind, number> = { chat: 1500, import: 0, translate: 150 };
 /** Codes to one inbox, so nobody can fill somebody else's. */
 export const INBOX_LIMITS = { hour: 3, day: 6 };
+/**
+ * Codes sent in a day that nobody has typed back. Each one may be a message to an inbox that does not exist, and too
+ * many of those make Amazon SES pause the whole AWS account. Every code typed back makes room for two more, so a day
+ * with real people grows up to GLOBAL_LIMITS.mail, and one with made-up addresses stops here.
+ */
+export const UNCONFIRMED_LIMITS = { ip: 5, network: 8, day: 20 };
+const ROOM_PER_CONFIRMED = 2;
 
 /** Dollars of AI a day: for the whole site, and for one address so nobody can use up everyone's. */
 export const DAILY_BUDGET_USD = 15;
@@ -146,6 +153,22 @@ function settingsFor(kind: LimitKind, payer: Payer): Settings | string {
 /** One counter to raise, its ceiling and what to answer when it is reached. */
 type Counter = [key: string, max: number, error: "limit_ip" | "limit_global"];
 
+const giveBack = (store: LimitStore, counters: Counter[], amount: number, expiresAt: number) =>
+  Promise.all(counters.map(([key]) => store.increment(key, Number.MAX_SAFE_INTEGER, expiresAt, -amount)));
+
+/** Raises all of them or none. Returns the one that was full. */
+async function take(store: LimitStore, counters: Counter[], amount: number, expiresAt: number): Promise<Counter | null> {
+  for (const [i, counter] of counters.entries()) {
+    if (await store.increment(counter[0], counter[1], expiresAt, amount)) continue;
+    await giveBack(store, counters.slice(0, i), amount, expiresAt);
+    return counter;
+  }
+  return null;
+}
+
+const addressOf = (request: Request, production: boolean) =>
+  parseViewerAddress(request.headers.get(VIEWER_ADDRESS_HEADER)) ?? (production ? null : "127.0.0.1");
+
 /**
  * Counts one request of this kind, sets aside the most it can cost and says whether it may go on.
  * Because the money is taken before calling the model, the day never costs more than its budget.
@@ -166,7 +189,7 @@ export async function checkLimit(
   if (!secret) return refuse("LIMITS_SECRET");
   if (typeof settings === "string") return refuse(settings);
 
-  const ip = parseViewerAddress(request.headers.get(VIEWER_ADDRESS_HEADER)) ?? (production ? null : "127.0.0.1");
+  const ip = addressOf(request, production);
   if (!ip) return refuse("viewer_address");
 
   const { day, expiresAt, hash } = today(secret, options.now ?? new Date());
@@ -178,7 +201,8 @@ export async function checkLimit(
     const requests: Counter[] = [
       [`ip#${name}#${day}#${hash(ipBucket(ip))}`, settings.maxPerIp, "limit_ip"],
       ...(network ? [[`net#${name}#${day}#${hash(network)}`, settings.maxPerIp * NETWORK_FACTOR, "limit_ip"] satisfies Counter] : []),
-      [`global#${name}#${day}`, settings.max, "limit_global"],
+      // Asking for a code is not sending one: `takeMail` counts those.
+      ...(kind === "mail" ? [] : [[`global#${name}#${day}`, settings.max, "limit_global"] satisfies Counter]),
     ];
     for (const [key, max, error] of requests) {
       if (!(await store.increment(key, max, expiresAt))) return { ok: false, error, status: 429 };
@@ -193,11 +217,9 @@ export async function checkLimit(
       ...(typeof payer === "object" ? [[`user#${money}#${day}#${hash(payer.account)}`, settings.ipBudget, "limit_ip"] satisfies Counter] : []),
       [`global#${money}#${day}`, settings.budget, "limit_global"],
     ];
-    const giveBack = (some: Counter[], amount: number) =>
-      Promise.all(some.map(([key]) => store.increment(key, Number.MAX_SAFE_INTEGER, expiresAt, -amount)));
-    for (const [i, [key, max, error]] of purses.entries()) {
-      if (await store.increment(key, max, expiresAt, cost)) continue;
-      await giveBack(purses.slice(0, i), cost);
+    const full = await take(store, purses, cost, expiresAt);
+    if (full) {
+      const [, , error] = full;
       if (error === "limit_global") console.warn(JSON.stringify({ event: "daily_budget_reached", day, guest: payer === "guest" || undefined }));
       return { ok: false, error, status: 429 };
     }
@@ -206,7 +228,7 @@ export async function checkLimit(
       async settle(usage) {
         const rest = cost - costOf(usage);
         // If this fails the money stays set aside: the day gets shorter, never more expensive.
-        if (rest > 0) await giveBack(purses, rest).catch(() => {});
+        if (rest > 0) await giveBack(store, purses, rest, expiresAt).catch(() => {});
       },
     };
   } catch (error) {
@@ -214,24 +236,64 @@ export async function checkLimit(
   }
 }
 
-/** Counts one code sent to this inbox. False when it had enough for now; null when it cannot be counted. */
-export async function countInbox(inbox: string, options: { store?: LimitStore; now?: Date } = {}): Promise<boolean | null> {
+/** The counters of codes nobody has typed back: this address, its network and the day. */
+function unconfirmed(ip: string, { day, hash }: ReturnType<typeof today>): Counter[] {
+  const network = ipNetwork(ip);
+  return [
+    [`ip#unconfirmed#${day}#${hash(ipBucket(ip))}`, UNCONFIRMED_LIMITS.ip, "limit_ip"],
+    ...(network ? [[`net#unconfirmed#${day}#${hash(network)}`, UNCONFIRMED_LIMITS.network, "limit_ip"] satisfies Counter] : []),
+    [`global#unconfirmed#${day}`, UNCONFIRMED_LIMITS.day, "limit_global"],
+  ];
+}
+
+export type MailTurn = { ok: true; notSent: () => Promise<void> } | { ok: false; error: "limit_ip" | "limit_global" | "unavailable" };
+
+/**
+ * Asked right before sending a code, with the address already checked: may this one go out? If the mailer then
+ * refuses the message, `notSent` gives the turn back.
+ */
+export async function takeMail(request: Request, inbox: string, options: { store?: LimitStore; now?: Date } = {}): Promise<MailTurn> {
   const production = process.env.NODE_ENV === "production";
   const store = options.store ?? defaultStore(production);
   const secret = hashSecret(production);
-  if (!store || !secret) return null;
+  const ip = addressOf(request, production);
+  const max = limitFrom(GLOBAL_VARIABLES.mail, GLOBAL_LIMITS.mail);
+  const missing = !store ? "LIMITS_TABLE" : !secret ? "LIMITS_SECRET" : max === null ? GLOBAL_VARIABLES.mail : !ip ? "viewer_address" : null;
+  if (!store || !secret || max === null || !ip) {
+    refuse(missing!);
+    return { ok: false, error: "unavailable" };
+  }
   const now = options.now ?? new Date();
-  const { day, expiresAt, hash } = today(secret, now);
-  const hour = Math.floor(now.getTime() / 3_600_000);
+  const counting = today(secret, now);
+  const { day, expiresAt, hash } = counting;
+  const counters: Counter[] = [
+    [`inbox#${Math.floor(now.getTime() / 3_600_000)}#${hash(inbox)}`, INBOX_LIMITS.hour, "limit_ip"],
+    [`inbox#${day}#${hash(inbox)}`, INBOX_LIMITS.day, "limit_ip"],
+    ...unconfirmed(ip, counting),
+    [`global#mail#${day}`, max, "limit_global"],
+  ];
   try {
-    return (
-      (await store.increment(`inbox#${hour}#${hash(inbox)}`, INBOX_LIMITS.hour, expiresAt)) &&
-      (await store.increment(`inbox#${day}#${hash(inbox)}`, INBOX_LIMITS.day, expiresAt))
-    );
+    const full = await take(store, counters, 1, expiresAt);
+    if (!full) return { ok: true, notSent: async () => void (await giveBack(store, counters, 1, expiresAt).catch(() => {})) };
+    const [key, , error] = full;
+    // For whoever runs the site: nobody else can sign up today.
+    if (error === "limit_global") console.warn(JSON.stringify({ event: "codes_stopped", day, reason: key.includes("unconfirmed") ? "unconfirmed" : "daily_limit" }));
+    return { ok: false, error };
   } catch (error) {
     refuse(error instanceof Error ? error.name : "store");
-    return null;
+    return { ok: false, error: "unavailable" };
   }
+}
+
+/** A code was typed back: that inbox is real. If this fails there is only less room. */
+export async function mailConfirmed(request: Request, options: { store?: LimitStore; now?: Date } = {}): Promise<void> {
+  const production = process.env.NODE_ENV === "production";
+  const store = options.store ?? defaultStore(production);
+  const secret = hashSecret(production);
+  const ip = addressOf(request, production);
+  if (!store || !secret || !ip) return;
+  const counting = today(secret, options.now ?? new Date());
+  await giveBack(store, unconfirmed(ip, counting), ROOM_PER_CONFIRMED, counting.expiresAt).catch(() => {});
 }
 
 /** A keyed hash for something short-lived, such as a code. Null when production has no secret. */
