@@ -1,0 +1,136 @@
+/** Server side of the advice buttons: the tools that show a card, which one each button forces, and what a proposal may not take from outside. */
+
+import { tool, type UIMessage } from "ai";
+import { checkImprovements, checkMatch, checkPaths } from "../advice/check";
+import { askSchema, cardSchemas, cardTools, improveSchema, matchSchema, pathsSchema, type Ask, type CardTool } from "../advice/schema";
+import { borrowedWord, missingWord, type Outside } from "../advice/words";
+import type { Operation, Proposal } from "../cv/proposal";
+import type { Cv } from "../cv/schema";
+import { plain, strings } from "../text";
+
+const parts = (messages: UIMessage[]) => messages.flatMap((message) => message.parts);
+
+function askIn(part: UIMessage["parts"][number]): Ask | null {
+  if (part.type !== "data-ask") return null;
+  const parsed = askSchema.safeParse((part as { data?: unknown }).data);
+  return parsed.success ? parsed.data : null;
+}
+
+/** True for messages sent by a button: their words are ours, not the person's. */
+export const isAsk = (message: UIMessage) => message.parts.some((part) => part.type === "data-ask");
+
+/** What the last message asked for, if a button sent it. */
+export function currentAsk(messages: UIMessage[]): Ask | null {
+  const last = messages.at(-1);
+  return last?.role === "user" ? (last.parts.map(askIn).find((ask) => ask !== null) ?? null) : null;
+}
+
+/** The match card was just shown: the browser sent the talk back for the proposal that follows it. */
+export const isAfterMatch = (messages: UIMessage[]) => messages.at(-1)?.role === "assistant" && messages.at(-1)!.parts.at(-1)?.type === "tool-matchJob";
+
+const FORCED = { job: "matchJob", improve: "suggestImprovements", career: "showPaths" } as const;
+
+/** A small model may answer a button with a question. Forcing the tool makes the card certain. */
+export function toolFor(messages: UIMessage[]) {
+  const ask = currentAsk(messages);
+  const toolName: CardTool | "proposeChanges" | null = isAfterMatch(messages) ? "proposeChanges" : ask && ask.kind !== "fix" ? FORCED[ask.kind] : null;
+  return toolName ? { type: "tool" as const, toolName } : ("auto" as const);
+}
+
+/** These run here, unlike proposeChanges, because all they do is check the card before it is shown. */
+export function cardToolsFor(cv: Cv, said: string) {
+  return {
+    matchJob: tool({
+      description: "Show what a job ad asks for next to what the CV proves. Only for a text inside <job_ad>.",
+      inputSchema: matchSchema,
+      execute: async (card) => checkMatch(card, cv, said),
+    }),
+    suggestImprovements: tool({
+      description: "Show 3 to 5 recommendations for this CV, the most important first. Call it when the person asks what to improve in general.",
+      inputSchema: improveSchema,
+      execute: async (card) => checkImprovements(card, cv),
+    }),
+    showPaths: tool({
+      description: "Show 2 or 3 directions this person's working life could take. Call it when they ask about their career, what to study or which jobs they could aim for.",
+      inputSchema: pathsSchema,
+      execute: async (card) => checkPaths(card, cv),
+    }),
+  };
+}
+
+/** Haiku sometimes sends a list as text. Null when that was not the problem. */
+export function repairCard(toolName: string, input: string): string | null {
+  if (!cardTools.includes(toolName as CardTool)) return null;
+  try {
+    const value = JSON.parse(input) as Record<string, unknown>;
+    const mended = Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, typeof inner === "string" ? JSON.parse(inner) : inner]));
+    return cardSchemas[toolName as CardTool].safeParse(mended).success ? JSON.stringify(mended) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Texts of the talk that are nobody's facts: ads, and ideas of the pencil about what is missing. */
+function outsideTexts(messages: UIMessage[]): Outside[] {
+  return parts(messages).flatMap((part): Outside[] => {
+    const ask = askIn(part);
+    if (ask?.kind === "job") return [{ text: ask.ad }];
+    if (ask?.kind === "fix") return [{ text: ask.what, concreteOnly: true }];
+    const output = "output" in part ? part.output : null;
+    if (part.type === "tool-matchJob") {
+      const card = matchSchema.safeParse(output);
+      return card.success ? card.data.requirements.filter(({ status }) => status !== "have").map(({ what }) => ({ text: what })) : [];
+    }
+    if (part.type === "tool-showPaths") {
+      const card = pathsSchema.safeParse(output);
+      return card.success ? card.data.paths.map((path) => ({ text: strings([path.role, path.missing, path.learn]).join(". ") })) : [];
+    }
+    return [];
+  });
+}
+
+/** Texts a proposal would write that the CV does not have yet. */
+function newTexts(operation: Operation, cv: Cv): string[] {
+  const { sectionOrder: _order, ...content } = cv;
+  const old = new Set(strings(content));
+  return strings("item" in operation ? operation.item : "patch" in operation ? operation.patch : operation.op === "setSummary" ? operation.value : null).filter((text) => !old.has(text));
+}
+
+/** Changes a button never asks for: other titles or employers, and deleting. */
+function overreach(operation: Operation, cv: Cv, said: string): string | null {
+  if (operation.op === "removeItem") return "Do not delete anything: nobody asked for that. Put what matters first instead.";
+  if (operation.op === "updateSkillGroup" && operation.patch.items) {
+    const kept = new Set(cv.skills.flatMap(({ id, items }) => (id === operation.id ? operation.patch.items! : items)).map(plain));
+    const gone = cv.skills.find(({ id }) => id === operation.id)?.items.find((item) => !kept.has(plain(item)));
+    if (gone) return `The skill "${gone}" would be lost. Keep every skill and only change the order.`;
+  }
+  if (!("patch" in operation)) return null;
+  const before = operation.op === "setPerson" ? cv.person : operation.op === "updateExperience" ? cv.experience.find(({ id }) => id === operation.id) : null;
+  if (!before) return null;
+  for (const field of ["headline", "role", "company"] as const) {
+    const [old, next] = [before, operation.patch].map((value) => (value as Record<string, unknown>)[field]);
+    if (typeof next === "string" && next !== old && !plain(said).includes(plain(next))) return `Do not change "${old}" to "${next}": titles and employers stay as the person wrote them.`;
+  }
+  return null;
+}
+
+const knownTexts = (cv: Cv, said: string) => `${strings({ ...cv, sectionOrder: [] }).join("\n")}\n${said}`;
+
+/** A sentence for the person that names something of the ad as if it were theirs. */
+export const namesOutside = (text: string, cv: Cv, said: string, messages: UIMessage[]) => borrowedWord([text], knownTexts(cv, said), outsideTexts(messages)) !== null;
+
+/** What is wrong with a proposal when the talk has an ad or advice in it. */
+export function outsideGap({ operations }: Proposal, cv: Cv, said: string, messages: UIMessage[]): string | null {
+  const known = knownTexts(cv, said);
+  const outside = outsideTexts(messages);
+  const isOurs = isAfterMatch(messages) || currentAsk(messages) !== null;
+  for (const operation of operations) {
+    const word = borrowedWord(newTexts(operation, cv), known, outside);
+    if (word) return `"${word}" is not in the CV and the person never said it. Take it out of the CV and of the reason, and work only with what the CV has.`;
+    const figure = isOurs ? missingWord(newTexts(operation, cv).flatMap((text) => text.match(/\d+(?:[.,]\d+)*/g) ?? []), known) : null;
+    if (figure) return `Nobody gave the figure ${figure}. Do not count years of experience or anything else: leave the figure out.`;
+    const wrong = isOurs ? overreach(operation, cv, said) : null;
+    if (wrong) return wrong;
+  }
+  return null;
+}

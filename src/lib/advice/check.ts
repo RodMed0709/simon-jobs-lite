@@ -1,0 +1,80 @@
+/** What the pencil says about the CV on its cards is checked here, against the CV. No model involved. */
+
+import type { Cv } from "../cv/schema";
+import { plain, strings } from "../text";
+import type { Improvements, Match, Paths } from "./schema";
+import { concreteWords, missingWord } from "./words";
+
+const squash = (text: string) => ` ${(plain(text).match(/[\p{L}\p{N}+#%]+/gu) ?? []).join(" ")} `;
+
+/** The CV as separate entries, each one a list of its texts, without ids. */
+function entries(cv: Cv): string[][] {
+  const { summary, person, experience, education, certifications, skills, languages } = cv;
+  return [[summary], ...[person, ...experience, ...education, ...certifications, ...skills, ...languages].map((item) => strings({ ...item, id: undefined }))].map(
+    (texts) => texts.map(squash).filter((text) => text.trim()),
+  );
+}
+
+/** The text is in the CV: whole in one field, or field by field in one entry ("Cashier, La Goma"). */
+export function isQuoted(cv: Cv, quote: string): boolean {
+  const all = squash(quote);
+  if (!/[\p{L}\p{N}]{2}/u.test(all)) return false;
+  const parts = quote.split(/[,;|()\n]|\s[-–—]\s/).map(squash).filter((part) => part.trim());
+  return entries(cv).some((texts) => texts.some((text) => text.includes(all)) || parts.every((part) => texts.some((text) => text.includes(part))));
+}
+
+const YEARS = /(\d+)\s*(?:\+|o m[aá]s|or more)?\s*(?:a[nñ]os?|years?)/i;
+
+/** Years between the first and the last date of any job. Rough on purpose: it only stops claims far from the CV. */
+function yearsWorked(cv: Cv, now: Date): number {
+  const years = cv.experience.flatMap(({ start, end }) => [start, end].flatMap((date) => date.match(/(?:19|20)\d{2}/g) ?? []).map(Number));
+  if (years.length === 0) return 0;
+  const isCurrent = cv.experience.some(({ start, end }) => start && !/\d/.test(end));
+  return (isCurrent ? now.getFullYear() : Math.max(...years)) - Math.min(...years);
+}
+
+/** "have" needs a quote that exists and that covers the tools and figures of the requirement. Otherwise it is a question. */
+export function checkMatch(match: Match, cv: Cv, said: string, now = new Date()): Match {
+  const known = `${strings({ ...cv, sectionOrder: [] }).join("\n")}\n${said}`;
+  const requirements = match.requirements.map((item): Match["requirements"][number] => {
+    if (item.status !== "have") return { ...item, quote: "" };
+    const years = Number(item.what.match(YEARS)?.[1] ?? 0);
+    const rest = item.what.replace(YEARS, " ");
+    const proven = isQuoted(cv, item.quote) && years <= yearsWorked(cv, now) && !missingWord(concreteWords(rest), known);
+    return proven ? item : { ...item, status: "ask", quote: "" };
+  });
+  const order = { have: 0, ask: 1, missing: 2 };
+  return { requirements: requirements.sort((a, b) => order[a.status] - order[b.status]) };
+}
+
+const NEEDS_FACT = /\d|%|cifra|numero|cuant|fecha|resultad|figure|number|how many|date|metric|result/;
+
+/** Drops quotes that are not in the CV. A recommendation about figures or dates always needs the person. */
+export function checkImprovements(card: Improvements, cv: Cv): Improvements {
+  return {
+    items: card.items.map((item) => ({
+      ...item,
+      quote: isQuoted(cv, item.quote) ? item.quote : "",
+      needs: NEEDS_FACT.test(plain(item.title)) ? "fact" : item.needs,
+    })),
+  };
+}
+
+const ADDRESS_OR_PRICE = /https?:|www\.|\b[\w-]+\.(?:com|org|net|mx|edu|io)\b|[$€£]\s?\d|\d\s?(?:usd|mxn|d[oó]lares|pesos|dollars)\b/i;
+
+/** The model has no internet: addresses and prices go out, and so does anything it says the person has and is not in the CV. */
+export function checkPaths(card: Paths, cv: Cv): Paths {
+  const isClean = (text: string) => !ADDRESS_OR_PRICE.test(text);
+  return {
+    paths: card.paths.map((path) => ({
+      ...path,
+      why: isClean(path.why) ? path.why : "",
+      have: path.have.filter((item) => isClean(item.what) && isQuoted(cv, item.quote)),
+      missing: path.missing.filter(isClean),
+      learn: path.learn.filter((item) => isClean(item.topic)),
+    })),
+  };
+}
+
+/** The page builds the address, so it always opens a plain search. */
+export const searchUrl = (words: string) => `https://www.google.com/search?q=${encodeURIComponent(words)}`;

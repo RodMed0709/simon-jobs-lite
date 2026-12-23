@@ -1,0 +1,57 @@
+/**
+ * A proposal that a button asked for is written by the model on its own initiative, so what goes too far is taken out
+ * here and the rest is kept. Asking the model again costs more, and it often makes the same mistake.
+ */
+
+import { proposalSchema, type Operation, type Proposal } from "../cv/proposal";
+import type { Cv, Lang } from "../cv/schema";
+import { plain } from "../text";
+import type { ChatInput } from "./chat-request";
+import { currentAsk, isAfterMatch, namesOutside, outsideGap } from "./advice";
+import { proposalGap } from "./proposal-rules";
+
+const YEARS = /(?:(?:m[aá]s de|over|more than|about|unos|casi|almost|nearly)\s+)?\d+\+?\s*(?:a[nñ]os|years?)(?:\s+(?:de|of)\s+(?:experiencia|experience))?/gi;
+const EXPERIENCE: Record<Lang, string> = { es: "experiencia", en: "experience" };
+const REASON: Record<Lang, string> = {
+  es: "Puse primero lo que ya tienes y más cuenta aquí.",
+  en: "I put first what you already have that matters most here.",
+};
+
+export function repairAsked(input: string, { cv, messages, lang }: ChatInput, said: string): string | null {
+  if (!isAfterMatch(messages) && !currentAsk(messages)) return null;
+  let parsed;
+  try {
+    parsed = proposalSchema.safeParse(JSON.parse(input));
+  } catch {
+    return null;
+  }
+  if (!parsed.success) return null;
+
+  const gap = (operation: Operation, reason = "x") => {
+    const proposal: Proposal = { reason, operations: [operation] };
+    return proposalGap(proposal, cv, said) ?? outsideGap(proposal, cv, said, messages);
+  };
+  const mend = (operation: Operation): Operation => {
+    if (operation.op === "setSummary") {
+      const value = gap(operation) ? operation.value.replace(YEARS, EXPERIENCE[cv.lang]) : operation.value;
+      const sentences = value.match(/[^.!?]+[.!?]*\s*/g) ?? [];
+      return { ...operation, value: sentences.filter((sentence) => !gap({ ...operation, value: sentence })).join("").trim() };
+    }
+    if (operation.op === "updateSkillGroup" && operation.patch.items) {
+      const items = operation.patch.items.filter((item) => !gap({ op: "addSkillGroup", item: { label: "", items: [item] } }));
+      const before = cv.skills.find(({ id }) => id === operation.id)?.items ?? [];
+      const kept = new Set(items.map(plain));
+      return { ...operation, patch: { ...operation.patch, items: [...items, ...before.filter((item) => !kept.has(plain(item)))] } };
+    }
+    if (operation.op === "updateExperience") {
+      const { bullets } = operation.patch;
+      return bullets ? { ...operation, patch: { bullets } } : operation;
+    }
+    return operation;
+  };
+  const operations = parsed.data.operations.map(mend).filter((operation) => !(operation.op === "setSummary" && !operation.value) && !gap(operation));
+  if (operations.length === 0) return null;
+  // The reason was written for the whole proposal: it must not name what was taken out.
+  const isWhole = JSON.stringify(operations) === JSON.stringify(parsed.data.operations);
+  return JSON.stringify({ reason: isWhole && !namesOutside(parsed.data.reason, cv, said, messages) ? parsed.data.reason : REASON[lang], operations });
+}

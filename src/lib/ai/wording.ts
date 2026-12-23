@@ -1,11 +1,13 @@
 /** Keeps rewrites and translations at the level of responsibility the person told. No model involved. */
 
 import { plain } from "../text";
+import { addedFrequency, asksForChange, lostSenses } from "./sense";
 
 const word = (source: string) => new RegExp(`(?<!\\p{L})(?:${source})`, "u");
 
 const LEAD = "dirig|dirij|direct(?!ament|ly|a(?!\\p{L})|o(?!\\p{L})|[ao]s(?!\\p{L}))|lider|encabe[zc]|led(?!\\p{L})|lead(?:s|er|ing|ership)?(?!\\p{L})|headed|heading|spearhead";
-const MANAGE = "gestion|administr|manag(?!ement)";
+// A nurse who "administers medication" manages nobody.
+const MANAGE = "gestion|administr(?!\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:medic|medec|dos[ei]|vacun|vaccin|tratam|treatm|insulin|suero|oxig|oxyg|iv(?!\\p{L})))(?<!medication administr)|manag(?!ement)";
 const SUPERVISE = "supervis|oversaw|oversee";
 const COORDINATE = "coordin";
 const CHARGE = "jef[ae]|gerent|encargad|responsable (?:de|del)|a cargo|responsible for|in charge|head of|boss";
@@ -109,13 +111,48 @@ export function inventedTask(before: string[], after: string[], said: string): s
   return after.flatMap((bullet, index) => addedTask(parentsOf(before, to, index), bullet, said) ?? [])[0] ?? null;
 }
 
-/** Puts back the original wherever a rewrite claims more than it said. The other bullets stay rewritten. */
+/** What a rewrite drops from the bullets it replaces: "every day", "only", a figure. Null when the person asked for the change. */
+export function lostSense(before: string[], after: string[], said: string): { bullet: string; lost: string } | null {
+  if (asksForChange(said)) return null;
+  const to = heirs(before, after);
+  for (const [i, bullet] of before.entries()) {
+    const lost = to[i] === null ? [] : lostSenses(bullet, after[to[i]!]);
+    if (lost.length > 0) return { bullet, lost: lost[0] };
+  }
+  return null;
+}
+
+/** The same, for the card: every loss counts, because the person decides. */
+export function allLostSenses(before: string[], after: string[]): string[] {
+  const to = heirs(before, after);
+  return before.flatMap((bullet, i) => (to[i] === null ? [] : lostSenses(bullet, after[to[i]!]))).filter((lost) => !/^\d/.test(lost));
+}
+
+/** A new text that takes the credit for what the person said they only helped with: "helped train 3 people" as "Trained 3 people". */
+export function takesCredit(text: string, told: string): string | null {
+  const clausesTold = told.split(/[\n.;,]|\s(?:y|and|pero|but)\s/iu);
+  const helped = clausesTold.filter((clause) => HELPED.test(plain(clause)));
+  const own = clausesTold.filter((clause) => !HELPED.test(plain(clause)));
+  for (const part of text.split(/[\n.;]/)) {
+    if (!part.trim() || HELPED.test(plain(part))) continue;
+    const words = contentWords(part);
+    const shares = (clause: string) => [...contentWords(clause)].filter((w) => words.has(w)).length;
+    const source = helped.find((clause) => shares(clause) >= Math.max(2, contentWords(clause).size / 2));
+    // They may also have said that they do it themselves.
+    if (source && !own.some((clause) => shares(clause) >= shares(source))) return source.trim();
+  }
+  return null;
+}
+
+/** Puts back the original wherever a rewrite claims more than it said, or drops part of what it said. The other bullets stay rewritten. */
 export function restoreBullets(before: string[], after: string[], said: string): string[] {
   const to = heirs(before, after);
   return after.flatMap((bullet, index) => {
     const parents = parentsOf(before, to, index);
     const tooStrong = inflatedVerb(bullet, backing(before, parents, said));
-    return tooStrong || addedTask(parents, bullet, said) || parents.some((original) => dropsHelp(original, bullet, said)) ? parents : [bullet];
+    const softened = !asksForChange(said) && parents.some((original) => lostSenses(original, bullet).length > 0);
+    const oftener = parents.length > 0 && addedFrequency(bullet, [...parents, said].join("\n"));
+    return tooStrong || softened || oftener || addedTask(parents, bullet, said) || parents.some((original) => dropsHelp(original, bullet, said)) ? parents : [bullet];
   });
 }
 
@@ -125,7 +162,7 @@ export function inflatesTranslation(source: string, translated: string): boolean
   return inflatedVerb(translated, "") !== null && inflatedVerb(source, "") === null && !word("manej|responsab|charge|head").test(plain(source));
 }
 
-const ASKED_TO_CUT = /quit|borr|elimin|sac(?:a|ar)\b|cort|resum|junt|menos|un solo|remov|delet|drop|tak\w* out|short|merg|combin|trim|cut\b/;
+const ASKED_TO_CUT = /quit|borr|elimin|sac(?:a|ar)\b|cort|resum(?:i|el|a)|junt|menos|un solo|remov|delet|drop|tak\w* out|short|merg|combin|trim|cut\b/;
 
 /** A bullet that a rewrite leaves out, when the person's last words did not ask to take anything away. */
 export function lostBullet(before: string[], after: string[], said: string): string | null {

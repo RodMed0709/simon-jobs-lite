@@ -26,7 +26,7 @@ describe("the note next to the last message", () => {
     expect(sent).toContain("Agrego tu ascenso");
     expect(saidBy(messages)).not.toContain("app_note");
   });
-  it("is not sent after a decision", async () => {
+  it("is not sent after taking a change back", async () => {
     const sent = JSON.stringify(await chatModelMessages({ messages: [user("hola"), undone], cv: emptyCv("es"), lang: "es" }));
     expect(sent).not.toContain("app_note");
   });

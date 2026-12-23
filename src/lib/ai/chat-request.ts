@@ -2,6 +2,7 @@
 
 import type { UIMessage } from "ai";
 import { z } from "zod";
+import { askSchema, cardSchemas, type CardTool } from "../advice/schema";
 import { proposalSchema, type Proposal } from "../cv/proposal";
 import { cvSchema, langSchema, type Cv, type Lang } from "../cv/schema";
 import { RequestError } from "./http";
@@ -20,14 +21,21 @@ const proposalPart = z.object({
   output: z.unknown().optional(),
 });
 
+const askPart = z.object({ type: z.literal("data-ask"), data: askSchema });
+const cardPart = z.object({
+  type: z.enum(["tool-matchJob", "tool-suggestImprovements", "tool-showPaths"]),
+  toolCallId: proposalPart.shape.toolCallId,
+  output: z.unknown().optional(),
+});
+
 // z.object drops every field not named here, such as provider metadata sent by the client.
 const messageSchema = z.discriminatedUnion("role", [
-  z.object({ id: z.string().max(100), role: z.literal("user"), parts: z.array(textPart).min(1).max(10) }),
+  z.object({ id: z.string().max(100), role: z.literal("user"), parts: z.array(z.discriminatedUnion("type", [textPart, askPart])).min(1).max(10) }),
   z.object({
     id: z.string().max(100),
     role: z.literal("assistant"),
     parts: z
-      .array(z.discriminatedUnion("type", [textPart, z.object({ type: z.literal("step-start") }), proposalPart]))
+      .array(z.discriminatedUnion("type", [textPart, z.object({ type: z.literal("step-start") }), proposalPart, cardPart]))
       .max(60),
   }),
 ]);
@@ -57,10 +65,17 @@ function cleanProposal(part: z.infer<typeof proposalPart>) {
   };
 }
 
+/** A card as it was shown. The model reads what the code left on it, not what it first wrote. */
+function cleanCard(part: z.infer<typeof cardPart>): UIMessage["parts"] {
+  const card = cardSchemas[part.type.slice("tool-".length) as CardTool].safeParse(part.output);
+  return card.success ? [{ type: part.type, toolCallId: part.toolCallId, state: "output-available", input: card.data, output: card.data }] : [];
+}
+
 function cleanMessage(message: ChatMessage): UIMessage | null {
   const parts = message.parts.flatMap((part): UIMessage["parts"] => {
     if (part.type === "text") return part.text.trim() ? [part] : [];
-    if (part.type === "step-start") return [part];
+    if (part.type === "step-start" || part.type === "data-ask") return [part];
+    if (part.type !== "tool-proposeChanges") return cleanCard(part);
     const proposal = cleanProposal(part);
     return proposal ? [proposal] : [];
   });
@@ -78,11 +93,12 @@ export function parseChatRequest(body: unknown): ChatInput {
   if (!cv.success || !history.success) throw new RequestError("bad_request");
   if (JSON.stringify(cv.data).length > MAX_CV_CHARS) throw new RequestError("too_large");
 
-  // It is the model's turn only after the person wrote something or decided on a proposal.
+  // It is the model's turn only after the person wrote something or decided on a proposal, or when a match card waits for its proposal.
   const last = history.data.at(-1)!;
   if (last.role === "assistant") {
     const end = last.parts.at(-1);
-    if (end?.type !== "tool-proposeChanges" || end.state !== "output-available") throw new RequestError("bad_request");
+    const isDecided = end?.type === "tool-proposeChanges" && end.state === "output-available";
+    if (!isDecided && end?.type !== "tool-matchJob") throw new RequestError("bad_request");
   }
 
   const messages = history.data.map(cleanMessage).filter((message) => message !== null);
