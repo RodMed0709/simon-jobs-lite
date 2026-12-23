@@ -1,7 +1,7 @@
 import type { UIMessage } from "ai";
 import { describe, expect, it } from "vitest";
 import type { Operation } from "../cv/proposal";
-import { outsideGap, repairCard, toolFor } from "./advice";
+import { outsideGap, repairCard, toolFor, looseSentence, skillFromElsewhere } from "./advice";
 import { repairAsked } from "./advice-repair";
 import { contradicts, keepsToFacts } from "./after-decision";
 import { chatModelMessages, saidBy } from "./chat";
@@ -36,6 +36,14 @@ describe("a job ad is not the person talking", () => {
     expect(outsideGap(summary("Supervisora con 5 años a cargo de cajeros."), cv, "", talk)).toMatch(/5/);
     expect(outsideGap(summary("Supervisora de tienda. Capacité a 4 cajeros y uso Excel."), cv, "", talk)).toBeNull();
     expect(outsideGap(summary("Supervisora de tienda. Uso SAP."), cv, "SAP: sí, lo uso a diario", [...talk, user("SAP: sí, lo uso a diario")])).toBeNull();
+  });
+  it("writes no summary out of thin air, and keeps each skill in one group", () => {
+    const known = "Store supervisor with experience in checkout, inventory and customer service. Coordinate 8 cashiers. In charge of 14 people. Place the supplier orders. Train new staff";
+    expect(looseSentence("I have managed teams and led operational improvements in a retail environment.", known)).not.toBeNull();
+    expect(looseSentence("Store supervisor in charge of 14 people. I train new staff and place supplier orders.", known)).toBeNull();
+    const two = { ...cv, skills: [{ id: "a", label: "Store", items: ["Inventory"] }, { id: "b", label: "Computer", items: ["Excel"] }] };
+    expect(skillFromElsewhere(two, "b", ["Inventory", "Excel"])).toBe("Inventory");
+    expect(skillFromElsewhere(two, "b", ["Excel", "Word"])).toBeNull();
   });
   it("changes no title and deletes nothing", () => {
     const gap = (operation: unknown) => outsideGap({ reason: "x", operations: [operation as Operation] }, cv, "", [...job, matched]);

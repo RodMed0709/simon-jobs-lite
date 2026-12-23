@@ -107,6 +107,8 @@ const ERASES = new Set<Operation["op"]>(["removeItem", "removeEntry", "removeSec
 
 function overreach(operation: Operation, cv: Cv, said: string): string | null {
   if (ERASES.has(operation.op)) return "Do not delete anything: nobody asked for that. Put what matters first instead.";
+  const repeated = operation.op === "updateSkillGroup" && operation.patch.items ? skillFromElsewhere(cv, operation.id, operation.patch.items) : null;
+  if (repeated) return `"${repeated}" is already in another group. Leave each skill in its group and only change the order.`;
   if (operation.op === "updateSkillGroup" && operation.patch.items) {
     const kept = new Set(cv.skills.flatMap(({ id, items }) => (id === operation.id ? operation.patch.items! : items)).map(plain));
     const gone = cv.skills.find(({ id }) => id === operation.id)?.items.find((item) => !kept.has(plain(item)));
@@ -127,6 +129,27 @@ function overreach(operation: Operation, cv: Cv, said: string): string | null {
     if (typeof next === "string" && next !== old && !plain(said).includes(plain(next))) return `Do not change "${old}" to "${next}": titles and employers stay as the person wrote them.`;
   }
   return null;
+}
+
+/** Words that carry no claim: they join the ones that do. */
+const FILLER = /^(?:exper|currently|actual|where|donde|about|sobre|desde|since|tambien|have|with|para|that|this|como|from|tengo|estoy|years|anos)/;
+const contentWords = (text: string) => (plain(text).match(/[\p{L}\p{N}]{4,}/gu) ?? []).filter((word) => !FILLER.test(word)).map((word) => word.slice(0, 5));
+
+/** The first sentence that talks mostly about things nobody said: "led operational improvements in a retail environment". */
+export function looseSentence(text: string, known: string): string | null {
+  const have = new Set(contentWords(known));
+  const isLoose = (sentence: string) => {
+    const words = contentWords(sentence);
+    return words.length > 2 && words.filter((word) => have.has(word)).length * 2 < words.length;
+  };
+  return text.split(/(?<=[.!?])\s+/).find(isLoose) ?? null;
+}
+
+/** A skill that already sits in another group of the CV. */
+export function skillFromElsewhere(cv: Cv, group: string, items: string[]): string | null {
+  const own = new Set((cv.skills.find(({ id }) => id === group)?.items ?? []).map(plain));
+  const others = new Set(cv.skills.filter(({ id }) => id !== group).flatMap((other) => other.items.map(plain)));
+  return items.find((item) => !own.has(plain(item)) && others.has(plain(item))) ?? null;
 }
 
 const knownTexts = (cv: Cv, said: string) => `${strings({ ...cv, sectionOrder: [] }).join("\n")}\n${said}`;
@@ -150,6 +173,8 @@ export function outsideGap({ reason, operations }: Proposal, cv: Cv, said: strin
     if (word) return `"${word}" is not in the CV and the person never said it. Take it out of the CV and of the reason, and work only with what the CV has.`;
     const figure = isOurs ? missingWord(newTexts(operation, cv).flatMap((text) => text.match(/\d+(?:[.,]\d+)*/g) ?? []), known) : null;
     if (figure) return `Nobody gave the figure ${figure}. Do not count years of experience or anything else: leave the figure out.`;
+    const loose = isOurs && operation.op === "setSummary" ? looseSentence(operation.value, known) : null;
+    if (loose) return `"${loose}" says things nobody told you. Write the summary only with the jobs, tasks and skills of the CV.`;
     const wrong = isOurs ? overreach(operation, cv, said) : null;
     if (wrong) return wrong;
   }

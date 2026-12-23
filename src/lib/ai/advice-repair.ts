@@ -7,7 +7,7 @@ import { proposalSchema, type Operation, type Proposal } from "../cv/proposal";
 import type { Lang } from "../cv/schema";
 import { plain } from "../text";
 import type { ChatInput } from "./chat-request";
-import { currentAsk, isAfterMatch, namesOutside, outsideGap, OWN_REASON } from "./advice";
+import { currentAsk, isAfterMatch, namesOutside, outsideGap, OWN_REASON, skillFromElsewhere } from "./advice";
 import { proposalGap } from "./proposal-rules";
 
 const YEARS = /(?:(?:m[aá]s de|over|more than|about|unos|casi|almost|nearly)\s+)?\d+\+?\s*(?:a[nñ]os|years?)(?:\s+(?:de|of)\s+(?:experiencia|experience))?/gi;
@@ -34,7 +34,7 @@ export function repairAsked(input: string, { cv, messages, lang }: ChatInput, sa
       return { ...operation, value: sentences.filter((sentence) => !gap({ ...operation, value: sentence })).join("").trim() };
     }
     if (operation.op === "updateSkillGroup" && operation.patch.items) {
-      const items = operation.patch.items.filter((item) => !gap({ op: "addSkillGroup", item: { label: "", items: [item] } }));
+      const items = operation.patch.items.filter((item) => !skillFromElsewhere(cv, operation.id, [item]) && !gap({ op: "addSkillGroup", item: { label: "", items: [item] } }));
       const before = cv.skills.find(({ id }) => id === operation.id)?.items ?? [];
       const kept = new Set(items.map(plain));
       return { ...operation, patch: { ...operation.patch, items: [...items, ...before.filter((item) => !kept.has(plain(item)))] } };
