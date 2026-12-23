@@ -88,3 +88,7 @@
 .how-decide p { margin: 0; }
 .home-foot { padding: 20px clamp(16px, 6vw, 96px); border-top: 1px solid var(--rule); font-size: 15px; }
 .home-foot a { display: inline-block; padding: 8px 0; color: var(--ink-soft); }
+
+@media (min-width: 961px) {
+  .hero { align-items: center; }
+}

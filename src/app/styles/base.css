@@ -37,7 +37,7 @@ h1, h2, h3 { font-family: var(--display); text-wrap: balance; }
 
 /* Brand and language */
 .wordmark { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font: 700 19px/1 var(--display); white-space: nowrap; }
-.wordmark em { font-style: normal; padding: 1px 6px; background: var(--marker); }
+.wordmark em { font-style: normal; color: var(--ink); padding: 1px 6px; background: var(--marker); }
 .lang { display: flex; padding: 2px; border: 1.5px solid var(--rule); border-radius: var(--radius); background: var(--surface); }
 .lang button { min-width: 44px; min-height: 40px; padding: 0 12px; background: none; border: 0; border-radius: var(--radius-small); font-weight: 700; font-size: 15px; }
 .lang button[aria-pressed="true"] { background: var(--marker); }

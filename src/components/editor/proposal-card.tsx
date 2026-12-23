@@ -91,7 +91,7 @@ function Beware({ cv, sources, operations, t }: { cv: Cv; sources: Sources; oper
   return (
     <div className="beware">
       <p><strong>{t.proposal.beware}</strong></p>
-      <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
+      <ul>{[...new Set(lines)].map((line) => <li key={line}>{line}</li>)}</ul>
     </div>
   );
 }

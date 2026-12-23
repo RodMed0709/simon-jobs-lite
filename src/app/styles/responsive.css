@@ -116,6 +116,15 @@
   [data-keyboard] .editor-top, [data-keyboard] .quick { display: none; }
 }
 
+/* Phones: the button to upload shows without scrolling */
+@media (max-width: 640px) {
+  .hero { gap: 16px; padding-top: 24px; }
+  .desk { padding-top: 84px; }
+  .drop-mascot { scale: 0.62; transform-origin: 0 100%; }
+  .drop-lines { display: none; }
+  .drop { min-height: 0; padding-top: 28px; }
+}
+
 @media (hover: none) {
   .block-tools { opacity: 1; }
 }

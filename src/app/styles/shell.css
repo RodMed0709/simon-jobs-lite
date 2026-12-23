@@ -1,5 +1,13 @@
 /* The editor around the CV: header, toolbar, notices, progress and style picker. */
 
+/* The desk is warm, like the pencil, so the white CV stands out; the header keeps the dark green of the buttons */
+.editor { --page: #fff0c2; --surface: #fffaf0; --rule: #ead9a8; --green-soft: #e4f3df; }
+.editor-top { --focus: #ffffff; background: var(--main); color: var(--on-main); }
+.editor-top .wordmark, .editor-top .sample-note a, .editor-top .erase { color: var(--on-main); }
+.editor-top .erase:hover { color: var(--marker); }
+.editor-top .lang { color: var(--ink); }
+.editor-top .lang button { color: var(--ink); }
+.editor-top .downloads > .btn { background: var(--wood); color: var(--ink); border-color: var(--wood); }
 .editor { position: relative; overflow: hidden; height: var(--viewport, 100dvh); display: flex; flex-direction: column; background: var(--surface); }
 .editor-top { display: flex; align-items: center; gap: 6px 18px; padding: 6px 20px; border-bottom: 1px solid var(--rule); }
 .editor-top .wordmark { margin-right: auto; }
@@ -61,3 +69,9 @@
 .accents { display: grid; grid-template-columns: repeat(2, auto); gap: 8px; margin-left: 8px; }
 .accents button { display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--surface); border-radius: var(--radius-round); box-shadow: 0 0 0 1px var(--edge); color: var(--paper); padding: 0; }
 .accents [aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+
+/* Laptops: the CV starts higher when the tools fit in one row */
+@media (min-width: 961px) and (max-width: 1360px) {
+  .tools .styles { --mini: 54px; --mini-scale: 0.066; }
+  .choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
