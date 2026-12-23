@@ -72,6 +72,10 @@
 
 .demo { padding: clamp(44px, 6vw, 80px) clamp(16px, 6vw, 96px) 0; max-width: 1200px; margin: 0 auto; }
 .demo h2 { margin: 0 0 24px; font-size: clamp(28px, 3vw, 40px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+.demo-clips { margin: 36px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 32px 24px; }
+.demo-clips h3 { margin: 18px 0 4px; font-size: 21px; font-weight: 700; line-height: 1.2; }
+.demo-clips p { margin: 0; color: var(--ink-soft); }
+.demo-note { margin: 22px 0 0; color: var(--ink-soft); font-size: 15px; }
 .demo video { display: block; width: 100%; height: auto; border: 3px solid var(--main); border-radius: var(--radius-bubble); box-shadow: 0 6px 0 var(--main); background: var(--hero); }
 .how { width: 100%; padding: clamp(44px, 6vw, 80px) clamp(16px, 6vw, 96px) 0; max-width: 1200px; margin: 0 auto; }
 .how h2 { margin: 0 0 28px; font-size: clamp(28px, 3vw, 40px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }

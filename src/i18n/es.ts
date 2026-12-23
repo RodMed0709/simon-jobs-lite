@@ -8,6 +8,12 @@ export const es = {
   cancel: "Cancelar",
   retry: "Intentar de nuevo",
 
+  clips: [
+    { name: "jobs", title: "Encuentra vacantes que van contigo", text: "Abre una y adapta tu CV a ella, sin pegar nada." },
+    { name: "edit", title: "Arrástralo o pídeselo al lápiz", text: "Mueve cualquier parte o pide una versión más corta. Solo se marcan las palabras nuevas." },
+    { name: "looks", title: "Estilos, foto e idioma", text: "Cambia el estilo o el idioma con un clic. Tu foto se queda en el navegador." },
+  ],
+  clipsNote: "La persona, la foto y las vacantes de las grabaciones son inventadas.",
   home: {
     headline: ["Pon tu CV al día", "platicando."],
     lead: "Cada vacante pide un CV distinto, y el tuyo seguro está atrasado. Cuenta qué cambió o pega la vacante, y aprueba cada cambio. Gratis y sin cuenta.",
@@ -24,8 +30,8 @@ export const es = {
     resume: "Seguir editando mi CV",
     resumeOf: (name: string) => `Seguir editando el CV de ${name}`,
     unreadable: "Había un CV guardado en este navegador, pero está dañado y no se puede abrir.",
-    demo: "Míralo en medio minuto",
-    demoLabel: "Grabación de la página en inglés: el lápiz propone cambios y la persona los acepta",
+    demo: "Míralo en menos de un minuto",
+    demoLabel: "Grabación de la página en inglés: la persona acepta un cambio, encuentra una vacante, arrastra una sección y prueba otros estilos",
     how: "Cómo funciona",
     youSay: "Tú lo cuentas",
     youSayText: "Me ascendieron a tech lead en marzo.",

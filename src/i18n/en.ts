@@ -10,6 +10,12 @@ export const en: Dictionary = {
   cancel: "Cancel",
   retry: "Try again",
 
+  clips: [
+    { name: "jobs", title: "Find jobs that fit", text: "Open one and match your resume to it, without pasting anything." },
+    { name: "edit", title: "Drag it or ask the pencil", text: "Move any part, or ask for a shorter version. Only the new words are marked." },
+    { name: "looks", title: "Templates, photo and Spanish", text: "Change the look or the language with one click. Your photo stays in the browser." },
+  ],
+  clipsNote: "The person, the photo and the jobs in the recordings are made up.",
   home: {
     headline: ["Update your resume", "by chatting."],
     lead: "Every job wants a different resume, and yours is probably out of date. Say what changed or paste a job post, and approve every edit. Free, no account.",
@@ -26,8 +32,8 @@ export const en: Dictionary = {
     resume: "Keep editing my resume",
     resumeOf: (name) => `Keep editing ${name}'s resume`,
     unreadable: "There was a resume saved in this browser, but it is damaged and can't be opened.",
-    demo: "See it in half a minute",
-    demoLabel: "Recording of the page: the pencil proposes changes and the person accepts them",
+    demo: "See it in under a minute",
+    demoLabel: "Recording of the page: the person accepts a change, finds a job that fits, drags a section and tries other templates",
     how: "How it works",
     youSay: "You tell it",
     youSayText: "I got promoted to tech lead in March.",
