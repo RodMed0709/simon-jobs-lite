@@ -5,9 +5,10 @@
 
 import { proposalSchema, type Operation, type Proposal } from "../cv/proposal";
 import type { Lang } from "../cv/schema";
-import { plain } from "../text";
+import { plain, sentences } from "../text";
 import type { ChatInput } from "./chat-request";
-import { currentAsk, isAfterMatch, namesOutside, outsideGap, OWN_REASON, skillFromElsewhere } from "./advice";
+import { claimGap, currentAsk, isAfterMatch, namesOutside, outsideGap, OWN_REASON, skillFromElsewhere } from "./advice";
+import { bulletsBefore, keepNames, keepSummaryNames } from "./names";
 import { proposalGap } from "./proposal-rules";
 import { lostBullet } from "./wording";
 
@@ -28,11 +29,12 @@ export function repairAsked(input: string, { cv, messages, lang }: ChatInput, sa
     const proposal: Proposal = { reason, operations: [operation] };
     return proposalGap(proposal, cv, said) ?? outsideGap(proposal, cv, said, messages);
   };
+  const claims = (operation: Operation) => proposalGap({ reason: "x", operations: [operation] }, cv, said) ?? claimGap({ reason: "x", operations: [operation] }, cv, said, messages);
   const mend = (operation: Operation): Operation => {
     if (operation.op === "setSummary") {
-      const value = gap(operation) ? operation.value.replace(YEARS, EXPERIENCE[cv.lang]) : operation.value;
-      const sentences = value.match(/[^.!?]+[.!?]*\s*/g) ?? [];
-      return { ...operation, value: sentences.filter((sentence) => !gap({ ...operation, value: sentence })).join("").trim() };
+      const value = claims(operation) ? operation.value.replace(YEARS, EXPERIENCE[cv.lang]) : operation.value;
+      const honest = sentences(value).filter((sentence) => !claims({ ...operation, value: sentence })).join(" ");
+      return { ...operation, value: honest && keepSummaryNames(cv.summary, honest) };
     }
     if (operation.op === "updateSkillGroup" && operation.patch.items) {
       const items = operation.patch.items.filter((item) => !skillFromElsewhere(cv, operation.id, [item]) && !gap({ op: "addSkillGroup", item: { label: "", items: [item] } }));
@@ -40,13 +42,13 @@ export function repairAsked(input: string, { cv, messages, lang }: ChatInput, sa
       const kept = new Set(items.map(plain));
       return { ...operation, patch: { ...operation.patch, items: [...items, ...before.filter((item) => !kept.has(plain(item)))] } };
     }
-    if (operation.op === "updateExperience") {
+    if (operation.op === "updateExperience" || operation.op === "updateEntry") {
       if (!operation.patch.bullets) return operation;
-      const bullets = [...operation.patch.bullets];
-      const before = cv.experience.find(({ id }) => id === operation.id)?.bullets ?? [];
+      const before = bulletsBefore(operation, cv);
+      const bullets = keepNames(before, operation.patch.bullets);
       // What it left out goes back at the end.
       for (let lost = lostBullet(before, bullets, ""); lost; lost = lostBullet(before, bullets, "")) bullets.push(lost);
-      return { ...operation, patch: { bullets } };
+      return { ...operation, patch: { bullets } } as Operation;
     }
     return operation;
   };
