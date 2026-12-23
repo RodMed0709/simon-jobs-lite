@@ -15,8 +15,8 @@ export const IP_LIMITS: Record<LimitKind, number> = { chat: 400, import: 30, tra
 export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 7000, import: 1500, translate: 1500 };
 
 /** Dollars of AI a day: for the whole site, and for one address so nobody can use up everyone's. */
-export const DAILY_BUDGET_USD = 50;
-export const IP_BUDGET_USD = 5;
+export const DAILY_BUDGET_USD = 15;
+export const IP_BUDGET_USD = 3;
 
 const GLOBAL_VARIABLES: Record<LimitKind, string> = {
   chat: "LIMIT_GLOBAL_CHAT",
