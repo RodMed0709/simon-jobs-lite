@@ -1,0 +1,69 @@
+/* The page's side of the editor: sections, page and tools. One above the other, with the tools at the right from 1100px and the sections at the left from 1240px. */
+
+.work { min-width: 0; min-height: 0; display: grid; grid-template: "tools" auto "outline" auto "notices" auto "mat" minmax(0, 1fr) / minmax(0, 1fr); background: var(--page); }
+.work .tools { grid-area: tools; margin: 0; padding-inline: 12px; }
+.work .outline { grid-area: outline; }
+.work .notices { grid-area: notices; padding: 0 12px; }
+.work .mat { grid-area: mat; }
+
+.outline { min-width: 0; border-bottom: 1px solid var(--rule); }
+.outline ul { display: flex; margin: 0; padding: 0 8px; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.outline li { flex: none; }
+.outline button { max-width: 220px; min-height: 44px; padding: 0 10px; overflow: hidden; border: 0; background: none; color: var(--ink-soft); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.outline button:hover { background: var(--green-soft); color: var(--ink); }
+.outline button:focus-visible { outline-offset: -3px; }
+.outline [aria-current] { color: var(--ink); font-weight: 700; box-shadow: inset 0 -4px var(--marker); }
+
+/* What the CV lacks and how to edit it, in as few lines as they fit */
+.mat-top { max-width: 816px; margin: 8px auto 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; color: var(--ink-soft); font-size: 14.5px; }
+.mat-top .mat-help { margin: 0; font-size: inherit; }
+.mat-top .progress { flex: 1 1 100%; max-width: none; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: inherit; }
+.mat-top .progress-bar { flex: none; width: 104px; }
+.mat-top .progress p { flex: 1; margin: 0; align-items: center; }
+
+@media (min-width: 1100px) {
+  .desk-grid { grid-template-columns: clamp(340px, 25vw, 400px) minmax(0, 1fr); }
+  .work { --tools: 116px; grid-template: "outline tools" auto "notices tools" auto "mat tools" minmax(0, 1fr) / minmax(0, 1fr) var(--tools); }
+  .work .mat { padding: 0 12px 48px; scrollbar-width: thin; }
+
+  .work .tools { position: static; min-height: 0; padding: 6px 4px 16px; overflow: hidden auto; border: 0; border-left: 1px solid var(--rule); scrollbar-width: thin; }
+  .work .tools-row { flex-flow: column; justify-content: flex-start; gap: 8px; }
+  .work .choice { flex-direction: column; }
+  .work .choice > span { margin: 0; font-size: 14px; line-height: 1.2; text-align: center; }
+  .work .choice button { min-height: 36px; }
+  .work .styles { --mini: 78px; --mini-scale: 0.0956; flex-flow: column; gap: 6px; }
+  .work .accents { margin: 4px 0 0; }
+}
+@media (min-width: 1240px) {
+  .work { --outline: 100px; grid-template: "outline notices tools" auto "outline mat tools" minmax(0, 1fr) / var(--outline) minmax(0, 1fr) var(--tools); }
+  .outline { min-height: 0; border: 0; border-right: 1px solid var(--rule); }
+  .outline ul { flex-direction: column; max-height: 100%; padding: 8px 0; overflow: hidden auto; scrollbar-width: thin; }
+  .outline button { width: 100%; max-width: none; min-height: 40px; padding: 6px 4px 6px 11px; font-size: 14px; line-height: 1.2; text-align: left; white-space: normal; overflow-wrap: break-word; }
+  .outline [aria-current] { box-shadow: inset 5px 0 var(--marker); }
+}
+@media (min-width: 1400px) {
+  .work { --outline: 124px; --tools: 128px; }
+  .outline button { padding-left: 14px; font-size: 15px; }
+}
+@media (min-width: 1600px) {
+  .work { --outline: 170px; --tools: 160px; }
+  .work .mat { padding-inline: 24px; }
+}
+
+@media (max-width: 960px) {
+  .desk-grid[data-tab="chat"] .work { display: none; }
+  .work .tools { position: static; padding: 0 8px; border: 0; }
+  .work .tools-row { flex-wrap: nowrap; }
+  /* Typing on a phone: only the page */
+  [data-keyboard] .work .tools, [data-keyboard] .work .outline { display: none; }
+}
+@media (max-width: 640px) {
+  .mat-top .progress-bar { flex: 1 1 100%; }
+  .mat-top .progress-bar i { height: 6px; }
+  .mat-top .progress p { gap: 0 7px; font-size: 14px; }
+}
+/* Phones lying down: tools and sections share a row */
+@media (max-width: 960px) and (max-height: 500px) {
+  .work { grid-template: "tools outline" auto "notices notices" auto "mat mat" minmax(0, 1fr) / auto minmax(0, 1fr); }
+  .work .tools { border-bottom: 1px solid var(--rule); }
+}

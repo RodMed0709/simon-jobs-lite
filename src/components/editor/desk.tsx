@@ -9,12 +9,14 @@ import { findUnsupported } from "@/lib/verify";
 import { Pencil } from "../brand/pencil";
 import { useDoc, useUi } from "../hooks";
 import { Chat, type ChatHandle } from "./chat";
+import { Outline } from "./outline";
 import { Progress } from "./progress";
 import { Receipt } from "./receipt";
 import { Sheet } from "./sheet";
 import { TabBar, type Tab } from "./tab-bar";
 import { Toolbar, type Panel } from "./toolbar";
 import type { About } from "./use-cv-chat";
+import { placeOf } from "./use-section-on-screen";
 import { useUndoKeys } from "./use-undo-keys";
 
 /** An open CV: the chat on one side, the page on the other, and what each has to know about the other. */
@@ -71,17 +73,19 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
     return null;
   }, [about, cheering, proposed, state.changed, talkingAbout]);
 
-  function reveal(selector: string) {
+  function reveal(selector: string, place: "start" | "center" = "center") {
     requestAnimationFrame(() => {
       const target = pane.current?.querySelector(selector);
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       // Something taller than the pane is read from its start.
       const tall = target && pane.current && target.clientHeight > pane.current.clientHeight;
-      target?.scrollIntoView({ block: tall ? "start" : "center", behavior: calm ? "auto" : "smooth" });
+      target?.scrollIntoView({ block: tall ? "start" : place, behavior: calm ? "auto" : "smooth" });
     });
   }
 
-  function revealBlocks(blocks: string[]) {
+  /** Brings the first of the blocks into view. `text` is what changed or was quoted in them, to be pointed out. */
+  function revealBlocks(blocks: string[], text?: string) {
+    void text; // Ready for flashText.
     if (blocks[0]) reveal(blocks.map((block) => `[data-block="${CSS.escape(block)}"]`).join(","));
   }
 
@@ -112,7 +116,7 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
             revealBlocks(blocks);
           }}
         />
-        <div className="mat" ref={pane} id="cv" tabIndex={-1}>
+        <div className="work">
           <Toolbar
             doc={doc}
             state={state}
@@ -131,27 +135,32 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
             }}
             slot={slot}
           />
-          <Progress cv={doc.cv} t={t} toCheck={flags.length} onCheck={showFlags} />
-          <p className="mat-help">{t.sheet.help}</p>
-          <div inert={translating} className={translating ? "is-waiting" : ""}>
-            <Sheet
-              cv={doc.cv}
-              style={doc.style}
-              accent={doc.accent}
-              t={t}
-              flags={flags}
-              proposed={proposed}
-              changed={state.changed}
-              helper={helper}
-              onAsk={(block, name) => {
-                setAbout({ block, name });
-                setTab("chat");
-              }}
-              onPolish={(block, name) => {
-                setTab("chat");
-                chat.current?.polish({ block, name });
-              }}
-            />
+          <Outline cv={doc.cv} t={t} pane={pane} onGo={(ref) => reveal(placeOf(ref), "start")} />
+          <div className="mat" ref={pane} id="cv" tabIndex={-1}>
+            <div className="mat-top">
+              <Progress cv={doc.cv} t={t} toCheck={flags.length} onCheck={showFlags} />
+              <p className="mat-help">{t.sheet.help}</p>
+            </div>
+            <div inert={translating} className={translating ? "is-waiting" : ""}>
+              <Sheet
+                cv={doc.cv}
+                style={doc.style}
+                accent={doc.accent}
+                t={t}
+                flags={flags}
+                proposed={proposed}
+                changed={state.changed}
+                helper={helper}
+                onAsk={(block, name) => {
+                  setAbout({ block, name });
+                  setTab("chat");
+                }}
+                onPolish={(block, name) => {
+                  setTab("chat");
+                  chat.current?.polish({ block, name });
+                }}
+              />
+            </div>
           </div>
         </div>
       </main>

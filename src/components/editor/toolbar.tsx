@@ -30,6 +30,7 @@ type Props = {
 };
 export type Panel = "style" | "download" | null;
 
+/** Undo, language and look of the CV, and the notices about its files. The layout places the two apart. */
 export function Toolbar({ doc, state, t, flags, translating, setTranslating, showFlags, onDownloaded, onReceipt, panel, setPanel, slot }: Props) {
   const { notice, dismissNotice, preparing, translate, download } = useCvFiles(doc, t, setTranslating, onDownloaded);
   const [asking, setAsking] = useState<"pdf" | "docx" | null>(null);
@@ -41,52 +42,54 @@ export function Toolbar({ doc, state, t, flags, translating, setTranslating, sho
   };
 
   return (
-    <div
-      className="tools"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") setPanel(null);
-      }}
-    >
-      {panel ? <button type="button" className={`veil veil-${panel}`} aria-label={t.close} onClick={() => setPanel(null)} /> : null}
-      <div className="tools-row">
-        <div className="tool-pair">
-          <button type="button" className="tool" disabled={state.past.length === 0 || translating} onClick={store.undo} aria-label={t.sheet.undo} title={t.sheet.undo}>
-            <Icon name="undo" size={20} />
-          </button>
-          <button type="button" className="tool" disabled={state.future.length === 0 || translating} onClick={store.redo} aria-label={t.sheet.redo} title={t.sheet.redo}>
-            <Icon name="redo" size={20} />
-          </button>
+    <>
+      <div
+        className="tools"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setPanel(null);
+        }}
+      >
+        {panel ? <button type="button" className={`veil veil-${panel}`} aria-label={t.close} onClick={() => setPanel(null)} /> : null}
+        <div className="tools-row">
+          <div className="tool-pair">
+            <button type="button" className="tool" disabled={state.past.length === 0 || translating} onClick={store.undo} aria-label={t.sheet.undo} title={t.sheet.undo}>
+              <Icon name="undo" size={20} />
+            </button>
+            <button type="button" className="tool" disabled={state.future.length === 0 || translating} onClick={store.redo} aria-label={t.sheet.redo} title={t.sheet.redo}>
+              <Icon name="redo" size={20} />
+            </button>
+          </div>
+
+          <Choice
+            label={t.sheet.cvLang}
+            value={doc.cv.lang}
+            options={[["es", t.sheet.es], ["en", t.sheet.en]]}
+            onChange={(lang) => void translate(lang)}
+            disabled={translating}
+          />
+
+          <StylePicker doc={doc} t={t} open={panel === "style"} />
         </div>
 
-        <StylePicker doc={doc} t={t} open={panel === "style"} />
+        {slot
+          ? createPortal(
+              <DownloadMenu
+                t={t}
+                open={panel === "download"}
+                disabled={preparing || translating}
+                onToggle={() => setPanel(panel === "download" ? null : "download")}
+                onPick={ask}
+                onReceipt={onReceipt && (() => {
+                  setPanel(null);
+                  onReceipt();
+                })}
+              />,
+              slot,
+            )
+          : null}
 
-        <Choice
-          label={t.sheet.cvLang}
-          value={doc.cv.lang}
-          options={[["es", t.sheet.es], ["en", t.sheet.en]]}
-          onChange={(lang) => void translate(lang)}
-          disabled={translating}
-        />
       </div>
-
-      {slot
-        ? createPortal(
-            <DownloadMenu
-              t={t}
-              open={panel === "download"}
-              disabled={preparing || translating}
-              onToggle={() => setPanel(panel === "download" ? null : "download")}
-              onPick={ask}
-              onReceipt={onReceipt && (() => {
-                setPanel(null);
-                onReceipt();
-              })}
-            />,
-            slot,
-          )
-        : null}
-
-      <div role="status">
+      <div className="notices" role="status">
         {translating ? <p className="notice">{t.sheet.translating}</p> : preparing ? <p className="notice">{t.sheet.preparing}</p> : null}
         {notice && !translating && !preparing ? (
           <p className={`notice ${notice.bad ? "notice-bad" : ""}`}>
@@ -128,7 +131,7 @@ export function Toolbar({ doc, state, t, flags, translating, setTranslating, sho
           </ul>
         </Dialog>
       ) : null}
-    </div>
+    </>
   );
 }
 

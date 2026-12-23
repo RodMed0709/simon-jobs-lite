@@ -36,7 +36,7 @@
   .block-tools .move-menu button, .moves .move-menu button { min-height: 44px; }
   .bullets .move-menu { right: 0; left: auto; }
   .desk-grid { grid-template-columns: minmax(0, 1fr); }
-  .desk-grid[data-tab="chat"] .mat, .desk-grid[data-tab="cv"] .chat { display: none; }
+  .desk-grid[data-tab="cv"] .chat { display: none; }
   .log { padding: 14px 14px 16px; }
   .quick { flex-wrap: nowrap; overflow-x: auto; padding: 8px 14px 4px; scrollbar-width: none; }
   .quick button { flex: none; }
@@ -73,7 +73,6 @@
   .lang-short { display: inline; }
   .lang button { padding: 0 6px; min-height: 44px; }
   .choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .tools { position: static; margin: 0 -10px; padding: 6px 10px 10px; }
   .tools-row { gap: 0 10px; }
   .styles.is-open { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; }
   .downloads > .btn { width: 44px; padding: 0; }
