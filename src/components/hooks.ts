@@ -3,7 +3,8 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 import { dictionaries } from "@/i18n";
 import type { Lang } from "@/lib/cv/schema";
-import { loadingState, store, uiLang } from "@/lib/state/store";
+import { loadingState, store } from "@/lib/state/store";
+import { uiLang } from "@/lib/state/ui-lang";
 
 export function useDoc() {
   return useSyncExternalStore(store.subscribe, store.get, () => loadingState);

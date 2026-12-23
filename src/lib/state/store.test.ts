@@ -3,7 +3,8 @@ import { emptyCv, type Cv } from "../cv/schema";
 import { applyOperations } from "../cv/operations";
 import { findUnsupported } from "../verify";
 import { sampleDoc } from "./sample";
-import { createStore, DOC_KEY, newDoc, openScratch, parseDoc } from "./store";
+import { DOC_KEY, newDoc, parseDoc } from "./doc";
+import { createStore, openScratch } from "./store";
 
 function memory(options: { max?: number; blocked?: boolean } = {}) {
   const data = new Map<string, string>();

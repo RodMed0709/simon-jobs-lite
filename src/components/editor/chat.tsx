@@ -22,7 +22,9 @@ import {
   type ProposalPart,
 } from "@/lib/state/chat";
 import { touchedBlocks } from "@/lib/state/preview";
-import { store, uiLang, type Doc } from "@/lib/state/store";
+import type { Doc } from "@/lib/state/doc";
+import { store } from "@/lib/state/store";
+import { uiLang } from "@/lib/state/ui-lang";
 import { Axolotl } from "../brand/axolotl";
 import { Icon } from "../icons";
 import { ProposalCard } from "./proposal-card";

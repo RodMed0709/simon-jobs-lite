@@ -1,26 +1,11 @@
-import { z } from "zod";
-import { LANG_COOKIE } from "../../i18n/pick";
-import type { Flag, Sources } from "../cv/contracts";
-import { cvAccents, cvStyles, type CvAccent, type CvStyle } from "../export/styles";
-import { cvSchema, emptyCv, langSchema, type Cv, type Lang, type SectionKey } from "../cv/schema";
-import { dropBroken, type ChatMessage } from "./chat";
-import { omittedLines } from "./omitted";
-import { changedBlocks, getAt, removeFact, removeIndex, setAt, typedText, type ListSection } from "./paths";
+/** The open CV: every change to it goes through here, is checked, can be undone and is saved in the browser. */
 
-export type Origin = "file" | "scratch" | "sample";
-
-export type Doc = {
-  /** New for every CV opened, so the chat starts over with it. */
-  id: string;
-  origin: Origin;
-  cv: Cv;
-  sources: Sources;
-  style: CvStyle;
-  accent: CvAccent;
-  messages: ChatMessage[];
-  /** Lines of the file that are not in the CV, until the person has seen them. */
-  omitted: string[];
-};
+import type { Flag } from "../cv/contracts";
+import { cvSchema, emptyCv, type Cv, type Lang, type SectionKey } from "../cv/schema";
+import type { CvAccent, CvStyle } from "../export/styles";
+import type { ChatMessage } from "./chat";
+import { blankItem, DOC_KEY, newDoc, newId, parseDoc, type Doc } from "./doc";
+import { changedBlocks, getAt, removeFact, removeIndex, setAt, swap, typedText, type ListSection } from "./paths";
 
 export type State = {
   /** "loading" only while rendering on the server and hydrating. */
@@ -39,74 +24,7 @@ export type State = {
   unreadable: boolean;
 };
 
-export const DOC_KEY = "simon-lite:doc";
-export const LANG_KEY = "simon-lite:lang";
 const HISTORY = 100;
-/** The green of the family. */
-const DEFAULT_ACCENT: CvAccent = "#2b5a3a";
-
-const messageShape = z.looseObject({
-  id: z.string(),
-  role: z.enum(["user", "assistant"]),
-  parts: z.array(z.looseObject({ type: z.string() })),
-});
-
-const docShape = z.object({
-  id: z.string().min(1),
-  origin: z.enum(["file", "scratch", "sample"]).catch("file"),
-  cv: cvSchema,
-  sources: z
-    .object({ file: z.string(), said: z.array(z.string()), confirmed: z.array(z.string()) })
-    .catch({ file: "", said: [], confirmed: [] }),
-  style: z.enum(cvStyles).catch("classic"),
-  accent: z.enum(cvAccents).catch(cvAccents[0]),
-  messages: z.array(messageShape).catch([]),
-  omitted: z.array(z.string()).catch([]),
-});
-
-export function parseDoc(raw: string): Doc | null {
-  try {
-    const parsed = docShape.safeParse(JSON.parse(raw));
-    if (!parsed.success) return null;
-    return { ...parsed.data, messages: dropBroken(parsed.data.messages as unknown as ChatMessage[]) };
-  } catch {
-    return null;
-  }
-}
-
-export function newId(): string {
-  // randomUUID needs a secure context; phones on a local address do not have one.
-  return globalThis.crypto?.randomUUID?.() ?? `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-export function newDoc(init: { origin: Origin; cv: Cv; file?: string } & Partial<Pick<Doc, "messages" | "style" | "sources">>): Doc {
-  return {
-    id: newId(),
-    origin: init.origin,
-    cv: init.cv,
-    sources: init.sources ?? { file: init.file ?? "", said: [], confirmed: [] },
-    style: init.style ?? "modern",
-    accent: DEFAULT_ACCENT,
-    messages: init.messages ?? [],
-    omitted: init.file ? omittedLines(init.file, init.cv) : [],
-  };
-}
-
-const blankItem: { [K in ListSection]: () => Omit<Cv[K][number], "id"> } = {
-  experience: () => ({ role: "", company: "", location: "", start: "", end: "", bullets: [] }),
-  education: () => ({ degree: "", school: "", start: "", end: "", details: "" }),
-  certifications: () => ({ name: "", issuer: "", date: "" }),
-  skills: () => ({ label: "", items: [] }),
-  languages: () => ({ name: "", level: "" }),
-};
-
-function swap<T>(list: T[], from: number, step: 1 | -1): T[] {
-  const to = from + step;
-  if (from < 0 || to < 0 || to >= list.length) return list;
-  const next = [...list];
-  [next[from], next[to]] = [next[to], next[from]];
-  return next;
-}
 
 const loading: State = {
   status: "loading",
@@ -358,37 +276,3 @@ if (typeof window !== "undefined") {
 export function openScratch(target: Store, lang: Lang) {
   target.open(newDoc({ origin: "scratch", cv: emptyCv(lang) }));
 }
-
-// Interface language: the saved choice, or the browser's.
-const langListeners = new Set<() => void>();
-let chosen: Lang | null = null;
-
-export const uiLang = {
-  get(): Lang {
-    if (chosen) return chosen;
-    let saved: unknown = null;
-    try {
-      saved = window.localStorage.getItem(LANG_KEY);
-    } catch {}
-    const parsed = langSchema.safeParse(saved);
-    // The server already picked one from the browser's preferences; both have to agree.
-    chosen = parsed.success ? parsed.data : document.documentElement.lang.startsWith("es") ? "es" : "en";
-    return chosen;
-  },
-  set(lang: Lang) {
-    chosen = lang;
-    try {
-      window.localStorage.setItem(LANG_KEY, lang);
-    } catch {}
-    // So the server can send the page in this language next time. It only holds "es" or "en".
-    document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
-    langListeners.forEach((listener) => listener());
-  },
-  subscribe(listener: () => void) {
-    langListeners.add(listener);
-    return () => {
-      langListeners.delete(listener);
-    };
-  },
-};
-

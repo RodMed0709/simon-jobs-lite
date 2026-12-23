@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import type { Lang } from "@/lib/cv/schema";
-import { uiLang } from "@/lib/state/store";
+import { uiLang } from "@/lib/state/ui-lang";
 import { Axolotl } from "./brand/axolotl";
 import { ServerLang, useUi } from "./hooks";
 
