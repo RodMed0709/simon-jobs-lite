@@ -17,7 +17,7 @@ export const fr: Dictionary = {
   ],
   clipsNote: "La personne, la photo et les offres des enregistrements sont inventées.",
   home: {
-    headline: ["Mets ton CV à jour", "en discutant."],
+    headline: ["Mets ton CV à jour", "en discutant."],
     lead: "Chaque offre demande un CV différent, et le tien n'est sans doute plus à jour. Dis ce qui a changé ou colle une offre, et valide chaque modification. Gratuit, sans compte.",
     drop: "Dépose ton CV ici",
     dropHint: "PDF ou Word (.docx), jusqu'à 5 Mo",
@@ -162,7 +162,7 @@ export const fr: Dictionary = {
   advice: {
     label: "Conseils sur ton CV",
     career: "Quelle suite pour ma carrière ?",
-    improve: "Que devrais-je améliorer ?",
+    improve: "Quoi améliorer ?",
     job: "Adapter à une offre",
     jobTitle: "Adapter mon CV à une offre d'emploi",
     jobSure: "Est-ce une offre d'emploi ?",

@@ -33,3 +33,7 @@ export const isLang = (code: unknown): code is Lang => langSchema.safeParse(code
 
 /** Spanish and English came first, and some checks know them better than the rest. */
 export const isFirstPair = (lang: Lang | null) => lang === "es" || lang === "en";
+
+/** Where a narrow column may break the long section names of German: "Berufs-erfahrung", never "Berufserfahr-ung". */
+export const breakable = (name: string) =>
+  name.replace(/(\p{L}{4,})(erfahrung|kenntnisse|fähigkeiten|veröffentlichung|abschlüsse|bildung|tätigkeit)/gu, "$1\u00ad$2");
