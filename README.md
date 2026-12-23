@@ -43,6 +43,8 @@ flowchart LR
 
 Files are read and created in the browser. The server keeps no resumes.
 
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the folder map, one message followed file by file, and how to add a style, a language or an operation.
+
 ## Run it locally
 
 You need Node.js 22 or later.

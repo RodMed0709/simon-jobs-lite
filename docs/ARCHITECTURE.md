@@ -1,0 +1,92 @@
+# Architecture
+
+One idea explains the code: **the model proposes, plain code checks, the person decides.** The model has no way to write to the resume.
+
+The code says `cv` where the page says "resume".
+
+## Folder map
+
+| Folder | What is there |
+|---|---|
+| `src/app` | Two pages (`/`, `/editor`) and three routes (`/api/chat`, `/api/import`, `/api/translate`) |
+| `src/app/styles` | CSS by area. `tokens.css` has the design variables; `responsive.css` loads last because it overrides the rest |
+| `src/components/home` | The front page: upload a file, start from scratch, see the example |
+| `src/components/editor` | The editor. `desk.tsx` joins the chat (`chat.tsx`) and the page (`sheet.tsx`) |
+| `src/lib/cv` | The resume (`schema.ts`), the operations a proposal can have (`proposal.ts`) and how they are applied (`operations.ts`) |
+| `src/lib/ai` | Server only: what the model receives and what is refused from its answers |
+| `src/lib/verify` | Compares facts in the resume with their sources. No AI |
+| `src/lib/state` | Browser only: the saved document, the store with undo, and what the chat and proposal cards show |
+| `src/lib/import`, `src/lib/export` | Reading PDF and DOCX, and creating them, in the browser |
+| `src/lib/limits` | Daily counters per address and for the whole site |
+| `src/i18n` | Every text of the interface, in Spanish and English |
+
+Tests sit next to the code they test.
+
+## Follow a message: "I got promoted"
+
+**In the browser**
+
+1. `components/editor/chat.tsx` shows the button. `use-cv-chat.ts` sends the message.
+2. A typed message is also saved as a source with `store.say`. A quick button is not: those words are ours, so they back no facts.
+3. `outgoing` in `lib/state/chat.ts` trims the talk. The request carries the talk, the current resume and the interface language.
+
+**On the server**
+
+4. `app/api/chat/route.ts` checks the origin and the body size (`lib/ai/http.ts`).
+5. `lib/ai/chat-request.ts` validates every message and drops unknown fields.
+6. `lib/limits` counts the request, or refuses it.
+7. `lib/ai/chat.ts` builds the input. The resume goes in as data, inside a tag it cannot close. The only tool is `proposeChanges`.
+8. The model asks for what is missing (new title, start date), or calls the tool with operations: close the old job, add the new one.
+9. `lib/ai/proposal-rules.ts` reads the proposal. If something is wrong, `proposal-repair.ts` mends what it can without the model. Otherwise the model gets the reason and one more try.
+
+**Back in the browser**
+
+10. `components/editor/proposal-card.tsx` shows before and after (`lib/state/preview.ts`), and warns about facts without a source and lines that would be lost (`lib/state/review.ts`).
+11. **Accept** calls `decide` in `use-cv-chat.ts`, then `store.accept`, which runs `applyOperations` from `lib/cv/operations.ts`. All the operations apply, or none.
+12. `lib/state/store.ts` validates the result, saves it in `localStorage` and keeps the previous version for undo.
+13. `desk.tsx` runs `findUnsupported` from `lib/verify` again. A fact without a source stays marked until someone confirms or removes it.
+
+## Where each guarantee lives
+
+| Guarantee | Code | Tests |
+|---|---|---|
+| The model cannot edit the resume | `lib/ai/chat.ts`: the tool has no `execute` | |
+| No placeholders, and no percentages or years nobody gave | `lib/ai/proposal-rules.ts` | `proposal-rules.test.ts` |
+| "Helped" does not become "led" | `lib/ai/wording.ts` | `inflation.test.ts` |
+| A translation keeps figures, names and claims | `lib/ai/translate.ts` | `translate.test.ts` |
+| An import keeps only contact details that are in the file | `lib/ai/import.ts` | `import.test.ts` |
+| Every fact is compared with its sources | `lib/verify` | `verify.test.ts`, `second-set.test.ts` |
+| The person sees what a change would delete | `lib/state/review.ts` | `review.test.ts` |
+| Lines of the file that did not fit are listed | `lib/state/omitted.ts` | `omitted.test.ts` |
+| A proposal applies whole or not at all | `lib/cv/operations.ts` | `operations.test.ts` |
+
+A source is the text of the uploaded file, what the person typed, or a value they confirmed (`Sources` in `lib/cv/contracts.ts`).
+
+The prompt (`lib/ai/prompts.ts`) asks for the same things, but nothing depends on the model obeying it.
+
+## How to add things
+
+TypeScript finds most of the places by itself: start with the first step and follow `npm run typecheck`. The steps marked with * are the ones it does not find.
+
+### A resume style
+
+1. Add its name to `CvStyle` and `cvStyles` in `lib/export/styles.ts`. If it has no colour, say so in `usesAccent`.
+2. Give it a theme for the PDF in `lib/export/pdf-theme.ts` and for Word in `lib/export/docx.ts`.
+3. Add its name in both languages in `src/i18n` (`sheet.styles`). *
+4. Add `.sheet-<name>` in `src/app/styles/sheet.css`. The small previews use the same CSS. *
+
+### A language
+
+1. Add its code to `langSchema` in `lib/cv/schema.ts`.
+2. Write its dictionary in `src/i18n` and register it in `index.ts`. Teach `pick.ts` to choose it. *
+3. Fill in the tables by language: `ai/prompts.ts`, `ai/translate.ts`, `export/model.ts`, `state/sample.ts` and `verify/text.ts`, all under `lib`.
+4. Add its months, numbers and job words to `lib/verify` (`dates.ts`, `numbers.ts`, `lexicon.ts`), and its verbs to `lib/ai/wording.ts`, with tests. Without them the checks miss facts in that language. *
+5. Add it to the two switches: `components/chrome.tsx` (interface) and `components/editor/toolbar.tsx` (resume). *
+
+### An operation
+
+1. Add it to `operationSchema` in `lib/cv/proposal.ts`. The model sees it through the tool's schema.
+2. Apply it in `lib/cv/operations.ts`.
+3. Show it in `describe` and `touchedBlocks` in `lib/state/preview.ts`.
+4. Say when it changes nothing in `lib/ai/proposal-rules.ts`, and add any rule of its own there. *
+5. Say when to use it in `lib/ai/prompts.ts`. *
