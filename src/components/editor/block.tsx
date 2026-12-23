@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import type { ListSection } from "@/lib/state/paths";
 import { store } from "@/lib/state/store";
-import { Axolotl, type Pose } from "../brand/axolotl";
+import { Pencil, type Pose } from "../brand/pencil";
 import { Icon } from "../icons";
 
-/** A label on the edge of a block, with the axolotl standing on it when it is his turn there. */
+/** A label on the edge of a block, with the pencil standing on it when it is his turn there. */
 export function Marker({ pose, text, isNew }: { pose: Pose | null; text?: string; isNew?: boolean }) {
   return (
     <span className={`marker ${isNew ? "marker-new" : ""}`}>
-      {pose ? <Axolotl size={46} pose={pose} /> : null}
+      {pose ? <Pencil size={46} pose={pose} /> : null}
       {text ? <span className="tag">{text}</span> : null}
     </span>
   );
@@ -36,7 +36,7 @@ export function Block({ id, t, proposed, changed, name, pose, onAsk, moves, chil
       {children}
       <div className="block-tools">
         <button type="button" className="ask" aria-label={t.sheet.ask(called)} title={t.sheet.ask(called)} onClick={() => onAsk(id, called)}>
-          <Axolotl size={26} />
+          <Pencil size={26} />
         </button>
         {moves}
         {itemId ? (

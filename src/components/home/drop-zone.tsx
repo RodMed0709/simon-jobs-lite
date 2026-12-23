@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import type { Dictionary } from "@/i18n";
 import { isLimit } from "@/lib/state/chat";
-import { Axolotl } from "../brand/axolotl";
+import { Pencil } from "../brand/pencil";
 import type { useImport } from "./use-import";
 
 type Props = {
@@ -17,7 +17,7 @@ export function DropZone({ t, upload: { stage, busy, problem, cancel }, over, on
   const picker = useRef<HTMLInputElement>(null);
   return (
     <div className={`paper drop ${over ? "is-over" : ""}`} aria-busy={busy}>
-      <Axolotl className="drop-mascot" size={148} pose={busy ? "write" : over ? "think" : "wave"} />
+      <Pencil className="drop-mascot" size={190} pose={busy ? "write" : over ? "think" : "wave"} />
       <div className="drop-lines" aria-hidden="true">
         <i /><i /><i /><i />
       </div>

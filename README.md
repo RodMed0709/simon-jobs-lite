@@ -1,6 +1,6 @@
 # Simón Jobs Lite
 
-Update your resume (CV) by chatting. Tell the axolotl what changed at work, read its proposal next to the text you already had, and accept or reject it. Then download a PDF or a Word file. No account.
+Update your resume (CV) by chatting. Tell the pencil what changed at work, read its proposal next to the text you already had, and accept or reject it. Then download a PDF or a Word file. No account.
 
 **Try it:** https://preview-hgfg--simon-jobs-lite.amplify.app ("See an example" opens a made-up resume without calling the AI)
 
@@ -153,4 +153,4 @@ The idea comes from a feature of [Simón Jobs](https://simonjobs.com.mx), a prod
 
 ## License
 
-[Apache 2.0](LICENSE), axolotl included. The fonts in `public/fonts` keep their own licenses. The names "Simón Jobs" and "Simón Jobs Lite" are not licensed, so give your version another name. See [TRADEMARKS.md](TRADEMARKS.md).
+[Apache 2.0](LICENSE), pencil included. The fonts in `public/fonts` keep their own licenses. The names "Simón Jobs" and "Simón Jobs Lite" are not licensed, so give your version another name. See [TRADEMARKS.md](TRADEMARKS.md).

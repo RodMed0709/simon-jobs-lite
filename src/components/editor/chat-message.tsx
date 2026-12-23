@@ -2,7 +2,7 @@ import type { Dictionary } from "@/i18n";
 import { isEmptyAnswer, isPending, isProposal, visibleParts, type ChatMessage } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
 import { touchedBlocks } from "@/lib/state/preview";
-import { Axolotl } from "../brand/axolotl";
+import { Pencil } from "../brand/pencil";
 import { Prose } from "./prose";
 import { ProposalCard } from "./proposal-card";
 import type { useCvChat } from "./use-cv-chat";
@@ -19,7 +19,7 @@ type Props = {
   onSee: (blocks: string[]) => void;
 };
 
-/** A note from the person, or an answer of the axolotl with its proposals. */
+/** A note from the person, or an answer of the pencil with its proposals. */
 export function Message({ message, isLast, doc, t, chat, disabled, cheering, onOpenSheet, onSee }: Props) {
   const { busy } = chat;
   const parts = visibleParts(message, busy && isLast);
@@ -31,7 +31,7 @@ export function Message({ message, isLast, doc, t, chat, disabled, cheering, onO
     </div>
   ) : (
     <div className="says">
-      <Axolotl size={44} pose={!isLast ? "idle" : busy ? "write" : cheering ? "cheer" : message.parts.some(isPending) ? "point" : "idle"} />
+      <Pencil size={44} pose={!isLast ? "idle" : busy ? "write" : cheering ? "cheer" : message.parts.some(isPending) ? "point" : "idle"} />
       <div className="says-body">
         {isLast && !busy && !chat.failure && isEmptyAnswer({ ...message, parts }) ? <p>{t.proposal.broken}</p> : null}
         {chat.status === "streaming" && isLast && !parts.some((part) => part.type === "text" || isProposal(part)) ? <span className="scribble" aria-hidden="true" /> : null}

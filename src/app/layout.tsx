@@ -17,7 +17,7 @@ async function visitLang() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = dictionaries[await visitLang()];
-  return { title: t.title, description: t.home.lead, icons: { icon: { url: "/brand/axolotl.svg", type: "image/svg+xml" } } };
+  return { title: t.title, description: t.home.lead, icons: { icon: { url: "/brand/pencil.svg", type: "image/svg+xml" } } };
 }
 
 // Same value as --surface: the browser bar cannot read CSS variables.

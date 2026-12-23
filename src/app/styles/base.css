@@ -10,7 +10,7 @@ h1, h2, h3 { font-family: var(--display); text-wrap: balance; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip { position: absolute; left: 12px; top: -80px; z-index: 10; background: var(--main); color: var(--ink); padding: 10px 16px; }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 10; background: var(--main); color: var(--on-main); padding: 10px 16px; }
 .skip:focus { top: 12px; }
 
 /* Buttons */
@@ -34,10 +34,10 @@ h1, h2, h3 { font-family: var(--display); text-wrap: balance; }
 
 /* Brand and language */
 .wordmark { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font: 700 19px/1 var(--display); white-space: nowrap; }
-.wordmark em { font-style: normal; padding: 1px 6px; background: var(--lime); }
+.wordmark em { font-style: normal; padding: 1px 6px; background: var(--marker); }
 .lang { display: flex; padding: 2px; border: 1.5px solid var(--rule); border-radius: var(--radius); background: var(--surface); }
 .lang button { min-width: 44px; min-height: 40px; padding: 0 12px; background: none; border: 0; border-radius: var(--radius-small); font-weight: 700; font-size: 15px; }
-.lang button[aria-pressed="true"] { background: var(--lime); }
+.lang button[aria-pressed="true"] { background: var(--marker); }
 .lang-short { display: none; }
 
 /* A pen line being drawn while there is something to wait for */
@@ -57,5 +57,5 @@ h1, h2, h3 { font-family: var(--display); text-wrap: balance; }
 }
 .paper::before {
   content: ""; position: absolute; top: 0; right: 0; width: var(--fold); height: var(--fold);
-  background: var(--lime); clip-path: polygon(0 0, 100% 100%, 12% 100%, 0 88%); border-bottom-left-radius: 8px;
+  background: var(--marker); clip-path: polygon(0 0, 100% 100%, 12% 100%, 0 88%); border-bottom-left-radius: 8px;
 }

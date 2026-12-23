@@ -10,7 +10,7 @@
 .desk-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); }
 .bar, .steps, .veil { display: none; }
 .polish { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; margin: 6px 8px 0 0; padding: 2px 11px; border: 1.5px solid var(--green); border-radius: var(--radius); background: var(--surface); color: var(--green); font: 700 14.5px/1.2 var(--body); }
-.polish:hover { background: var(--lime); color: var(--ink); }
+.polish:hover { background: var(--marker); color: var(--ink); }
 .nothing { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; font-size: 20px; text-align: center; }
 
 .mat .paper { background: var(--paper); }
@@ -25,7 +25,7 @@
 .choice, .downloads { display: flex; align-items: center; font-size: 15.5px; }
 .choice > span { margin-right: 6px; color: var(--ink-soft); }
 .choice button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--ink-soft); }
-.choice button[aria-pressed="true"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--lime); text-decoration-thickness: 4px; text-underline-offset: 6px; }
+.choice button[aria-pressed="true"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--marker); text-decoration-thickness: 4px; text-underline-offset: 6px; }
 .choice button:hover:not(:disabled) { color: var(--ink); background: var(--green-soft); }
 .downloads { position: relative; }
 .downloads > .btn { gap: 7px; }
@@ -33,9 +33,9 @@
 .download-menu .btn { min-width: 96px; }
 .toast-place { position: absolute; z-index: 6; left: 0; right: 0; bottom: 22px; display: grid; justify-items: center; pointer-events: none; }
 .toast { display: flex; align-items: center; gap: 10px; margin: 0; padding: 4px 18px; background: var(--ink); color: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-lift); pointer-events: auto; animation: arrive var(--normal) ease-out; }
-.toast .link { min-height: 44px; color: var(--main); }
-.toast :focus-visible { outline-color: var(--main); }
-.notice { max-width: 860px; margin: 8px auto 0; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; background: var(--lime); color: var(--ink); font-size: 16px; }
+.toast .link { min-height: 44px; color: var(--marker); }
+.toast :focus-visible { outline-color: var(--marker); }
+.notice { max-width: 860px; margin: 8px auto 0; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; background: var(--marker); color: var(--ink); font-size: 16px; }
 .notice-bad { background: var(--peach); }
 .notice .tool:hover { color: inherit; }
 .mat-help { max-width: 816px; margin: 6px auto 12px; color: var(--ink-soft); font-size: 15.5px; }

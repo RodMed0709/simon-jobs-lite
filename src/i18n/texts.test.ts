@@ -8,6 +8,6 @@ function texts(node: unknown): string[] {
   return node && typeof node === "object" ? Object.values(node).flatMap(texts) : [];
 }
 
-test("English says resume and calls the axolotl it", () => {
+test("English says resume and calls the pencil it", () => {
   expect(texts(en).filter((text) => /\bCVs?\b|\b(?:he|him|his|himself)\b/i.test(text))).toEqual([]);
 });

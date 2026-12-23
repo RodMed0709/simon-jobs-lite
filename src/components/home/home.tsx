@@ -67,7 +67,7 @@ export function Home() {
               {t.home.headline[0]} <mark>{t.home.headline[1]}</mark>
             </h1>
             <p className="lead">{t.home.lead}</p>
-            {doc ? (
+            {doc && doc.origin !== "sample" ? (
               <Link className="btn btn-line hero-resume" href="/editor">
                 {name ? t.home.resumeOf(name) : t.home.resume}
               </Link>

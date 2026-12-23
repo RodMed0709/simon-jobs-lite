@@ -1,10 +1,11 @@
 /*
- * Paper and lime: warm grey page, off-white panels, thin lines and almost square corners. Lime is the main
- * button and, lighter, the highlighter (what changed); peach is what somebody has to check. Only the CV is white.
+ * Mint and pencil yellow: a mint page, off-white panels, thin lines and almost square corners. Dark green is the
+ * main button; yellow is the marker (what changed); peach is what somebody has to check. Only the CV is white.
  */
 :root {
   /* Surfaces */
-  --page: #ecebe4;
+  --page: #d5efe0;
+  --hero: #bfebd2;
   --surface: #f8f7f2;
   --paper: #ffffff;
   --paper-line: #ecebe4;
@@ -13,15 +14,15 @@
   --ink: #1b211d;
   --ink-soft: #565b54;
   /* Action and accents */
-  --main: #c6f24e;
-  --main-dark: #b5e334;
-  --on-main: #15231c;
+  --main: #0d4a35;
+  --main-dark: #08372a;
+  --on-main: #ffffff;
   --focus: #15231c;
   --green: #13603f;
-  --green-soft: #e9efd9;
+  --green-soft: #e0f3e8;
   --green-veil: rgb(19 96 63 / 0.08);
-  --lime: #d9f58c;
-  --lime-veil: rgb(217 245 140 / 0.7);
+  --marker: #ffe07a;
+  --marker-veil: rgb(255 224 122 / 0.6);
   --peach: #f3b49f;
   --peach-soft: #fbe9e2;
   --yellow-soft: #fff3c4;
@@ -30,7 +31,7 @@
   --on-danger: #ffffff;
   --removed: #6a3022;
   /* Lines and shadows */
-  --rule: #d3d1c6;
+  --rule: #c3dccd;
   --edge: #83867b;
   --edge-soft: #a9aa9f;
   --backdrop: rgb(27 33 29 / 0.5);

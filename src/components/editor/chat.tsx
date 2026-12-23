@@ -4,7 +4,7 @@ import { useImperativeHandle, type Ref } from "react";
 import type { Dictionary } from "@/i18n";
 import { isLimit, isPending, isProposal, leftOpen, messageText, SAMPLE_CALL } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
-import { Axolotl } from "../brand/axolotl";
+import { Pencil } from "../brand/pencil";
 import { Icon } from "../icons";
 import { Message } from "./chat-message";
 import { Composer } from "./composer";
@@ -28,7 +28,7 @@ type Props = {
   /** The block the next message is about. */
   about: About | null;
   onAbout: (about: About | null) => void;
-  /** A message about a block was sent; null once the axolotl finished answering. */
+  /** A message about a block was sent; null once the pencil finished answering. */
   onTalkingAbout: (block: string | null) => void;
   cheering: boolean;
   /** With the blocks that changed. */
@@ -45,7 +45,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
 
   useImperativeHandle(ref, () => ({
     polish(target) {
-      // The axolotl is still answering: leave it ready to send.
+      // The pencil is still answering: leave it ready to send.
       if (busy || locked) onAbout(target);
       else send(t.chat.improveText, true, target);
     },
@@ -78,7 +78,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
       >
         {hello ? (
           <div className="says">
-            <Axolotl size={44} pose="wave" />
+            <Pencil size={44} pose="wave" />
             <div className="says-body"><p>{hello}</p></div>
           </div>
         ) : null}
@@ -113,21 +113,21 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
 
         {status === "submitted" ? (
           <div className="says">
-            <Axolotl size={44} pose="think" />
+            <Pencil size={44} pose="think" />
             <div className="says-body"><span className="scribble" aria-hidden="true" /></div>
           </div>
         ) : null}
 
         {sampleDone && !busy && !failure ? (
           <div className="says">
-            <Axolotl size={44} pose="wave" />
+            <Pencil size={44} pose="wave" />
             <div className="says-body"><p>{t.chat.sampleDone}</p></div>
           </div>
         ) : null}
 
         {failure ? (
           <div className="problem" role="alert">
-            <Axolotl size={44} pose="oops" />
+            <Pencil size={44} pose="oops" />
             <p>{t.apiErrors[failure]}</p>
             {isLimit(failure) ? <p>{t.limitHelp}</p> : null}
             {isLimit(failure) || failure === "too_large" ? null : (

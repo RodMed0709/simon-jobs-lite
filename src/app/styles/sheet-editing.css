@@ -17,7 +17,7 @@
 .has-marks textarea { color: transparent; caret-color: var(--ink); }
 
 /* What is happening on the page */
-.is-changed { background: linear-gradient(var(--lime-veil), var(--lime-veil)) left / 100% 100% no-repeat; animation: highlight calc(var(--slow) * 3) ease-out, settle var(--slow) ease-out; }
+.is-changed { background: linear-gradient(var(--marker-veil), var(--marker-veil)) left / 100% 100% no-repeat; animation: highlight calc(var(--slow) * 3) ease-out, settle var(--slow) ease-out; }
 @keyframes highlight { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
 @keyframes settle { from { translate: 0 -14px; opacity: 0.3; } to { translate: 0; opacity: 1; } }
 .block.is-proposed { box-shadow: -5px 0 0 var(--main); }
@@ -28,8 +28,8 @@
 .section-head > .marker { bottom: 1px; right: 152px; }
 @keyframes rise { from { translate: 0 100%; } }
 @keyframes arrive { from { translate: 0 -18px; opacity: 0; } }
-.tag { padding: 1px 8px; background: var(--main); color: var(--ink); font: 700 13px/1.5 var(--body); white-space: nowrap; }
-.marker-new .tag { background: var(--lime); }
+.tag { padding: 1px 8px; background: var(--main); color: var(--on-main); font: 700 13px/1.5 var(--body); white-space: nowrap; }
+.marker-new .tag { background: var(--marker); color: var(--ink); }
 
 .add { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 2px 6px; border: 0; background: none; color: var(--green); font: 700 15px/1.2 var(--body); }
 .add:hover { background: var(--green-soft); text-decoration: underline; }
@@ -39,11 +39,11 @@
 .block-tools button { display: grid; place-items: center; width: 28px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--ink-soft); }
 .moves { display: contents; }
 .moves button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--ink-soft); }
-.moves button:hover:not(:disabled) { background: var(--lime); color: var(--ink); }
+.moves button:hover:not(:disabled) { background: var(--marker); color: var(--ink); }
 .moves button:disabled { opacity: 0.3; }
 .bullets .moves { position: absolute; top: 0; right: 100%; display: flex; opacity: 0; transition: opacity var(--fast); }
 .bullets li:hover > .moves, .bullets li:focus-within > .moves { opacity: 1; }
-.ask:hover { background: var(--lime); }
+.ask:hover { background: var(--marker); }
 .remove:hover { background: var(--peach-soft); color: var(--danger); }
 .sheet > .block > .block-tools { left: auto; right: -40px; top: 6px; }
 .sheet-color > .block > .block-tools { right: calc(-1 * var(--side) + 28px); top: 0; }

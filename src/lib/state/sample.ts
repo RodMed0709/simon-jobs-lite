@@ -4,14 +4,14 @@ import type { Cv, Lang } from "../cv/schema";
 import { SAMPLE_CALL, type ChatMessage } from "./chat";
 import { newDoc, type Doc } from "./doc";
 
-// Marisol, her employers and her school are made up.
+// Ana Ejemplo (Anna Sample in English), her employers and her school are made up.
 const cvs: Record<Lang, Cv> = {
   es: {
     lang: "es",
     person: {
-      name: "Marisol Anaya Quintero",
+      name: "Ana Ejemplo",
       headline: "Supervisora de tienda",
-      email: "marisol.anaya@example.com",
+      email: "ana.ejemplo@example.com",
       phone: "",
       location: "Puebla, México",
       links: [],
@@ -58,9 +58,9 @@ const cvs: Record<Lang, Cv> = {
   en: {
     lang: "en",
     person: {
-      name: "Marisol Anaya Quintero",
+      name: "Anna Sample",
       headline: "Store Supervisor",
-      email: "marisol.anaya@example.com",
+      email: "anna.sample@example.com",
       phone: "",
       location: "Puebla, Mexico",
       links: [],
@@ -106,7 +106,7 @@ const cvs: Record<Lang, Cv> = {
   },
 };
 
-/** The figure left out of Marisol's file, so the page has something to ask about. */
+/** The figure left out of the sample's file, so the page has something to ask about. */
 const UNSUPPORTED = "30%";
 
 function fileText(cv: Cv): string {
@@ -125,7 +125,7 @@ function fileText(cv: Cv): string {
 const talk = {
   es: {
     said: "Me ascendieron a subgerenta en marzo de 2026. Ahora tengo a mi cargo a 14 personas y hago los pedidos a proveedores.",
-    reply: "Felicidades, Marisol. Lo puse como un puesto aparte para que se note el ascenso.",
+    reply: "Felicidades, Ana. Lo puse como un puesto aparte para que se note el ascenso.",
     reason: "Agrego tu puesto de subgerenta y cierro el anterior en marzo de 2026.",
     role: "Subgerenta",
     month: "Marzo 2026",
@@ -134,7 +134,7 @@ const talk = {
   },
   en: {
     said: "I got promoted to assistant manager in March 2026. I'm now in charge of 14 people and I place the supplier orders.",
-    reply: "Congratulations, Marisol. I made it a separate job so the promotion stands out.",
+    reply: "Congratulations, Anna. I made it a separate job so the promotion stands out.",
     reason: "I add your assistant manager job and close the previous one in March 2026.",
     role: "Assistant Manager",
     month: "March 2026",

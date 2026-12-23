@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import type { Lang } from "@/lib/cv/schema";
 import { uiLang } from "@/lib/state/ui-lang";
-import { Axolotl } from "./brand/axolotl";
+import { Pencil } from "./brand/pencil";
 import { ServerLang, useUi } from "./hooks";
 
 export function LangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
@@ -14,7 +14,7 @@ export function LangProvider({ lang, children }: { lang: Lang; children: ReactNo
 export function Wordmark() {
   return (
     <Link href="/" className="wordmark">
-      <Axolotl size={36} />
+      <Pencil size={46} pose="wave" />
       <span>
         Simón Jobs <em>Lite</em>
       </span>

@@ -5,7 +5,7 @@ import type { Doc } from "@/lib/state/doc";
 import { touchedBlocks } from "@/lib/state/preview";
 import { store } from "@/lib/state/store";
 import { findUnsupported } from "@/lib/verify";
-import { Axolotl } from "../brand/axolotl";
+import { Pencil } from "../brand/pencil";
 import { useDoc, useUi } from "../hooks";
 import { Chat, type ChatHandle } from "./chat";
 import { Progress } from "./progress";
@@ -57,7 +57,7 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
     return () => clearTimeout(timer);
   }, [downloaded]);
 
-  // One axolotl on the page, wherever the talk is.
+  // One pencil on the page, wherever the talk is.
   const helper = useMemo(() => {
     if (cheering && state.changed[0]) return { block: state.changed[0], pose: "cheer" as const };
     if (talkingAbout) return { block: talkingAbout, pose: "think" as const };
@@ -158,7 +158,7 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
           </p>
         ) : downloaded ? (
           <p className="toast" key={downloaded}>
-            <Axolotl size={40} pose="cheer" />
+            <Pencil size={40} pose="cheer" />
             {t.sheet.downloaded}
           </p>
         ) : null}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { store } from "@/lib/state/store";
-import { Axolotl } from "../brand/axolotl";
+import { Pencil } from "../brand/pencil";
 import { LangSwitch, Wordmark } from "../chrome";
 import { Dialog } from "../dialog";
 import { useDoc, useUi } from "../hooks";
@@ -47,7 +47,7 @@ export function Editor() {
         <Desk key={`${doc.id}-${synced}`} doc={doc} slot={slot} />
       ) : (
         <main id="cv" className="nothing">
-          <Axolotl size={120} pose={status === "loading" ? "write" : "think"} />
+          <Pencil size={120} pose={status === "loading" ? "write" : "think"} />
           <p role="status">{status === "loading" ? t.editor.opening : t.editor.none}</p>
           {status === "empty" ? <Link className="btn btn-main btn-big" href="/">{t.editor.goHome}</Link> : null}
         </main>

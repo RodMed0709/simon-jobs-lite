@@ -10,7 +10,7 @@
   .erase { min-width: 40px; justify-content: center; }
   .bar { display: grid; grid-template-columns: repeat(3, 1fr); z-index: 9; background: var(--surface); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
   .bar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; padding: 4px 2px; border: 0; background: none; color: var(--ink-soft); font-size: 14.5px; line-height: 1.1; }
-  .bar button[aria-pressed="true"], .bar button[aria-expanded="true"] { color: var(--ink); font-weight: 700; background: var(--lime); }
+  .bar button[aria-pressed="true"], .bar button[aria-expanded="true"] { color: var(--ink); font-weight: 700; background: var(--marker); }
   .bar b { position: absolute; top: 2px; left: calc(50% + 10px); min-width: 20px; padding: 0 5px; background: var(--peach); color: var(--ink); font-size: 14px; line-height: 20px; }
   .tag { font-size: 14px; }
   .veil { display: block; position: fixed; inset: 0; z-index: 7; border: 0; background: var(--backdrop); }
@@ -93,7 +93,7 @@
   .field textarea, .field-copy { padding-block: 10px; }
   .field { min-height: 44px; }
   .bullets li::before { top: 10px; }
-  /* Titles wrap here: leave the axolotl a place of his own above the block */
+  /* Titles wrap here: leave the pencil a place of his own above the block */
   .section-body > .block:has(> .marker .mascot) { margin-top: 48px; }
 }
 /* Phones lying down: the tabs go to the side and the talk gets the height */

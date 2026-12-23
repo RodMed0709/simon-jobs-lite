@@ -7,7 +7,7 @@ import { sectionKeys, type Cv } from "@/lib/cv/schema";
 import type { ListSection } from "@/lib/state/paths";
 import type { CvStyle } from "@/lib/export/styles";
 import { store } from "@/lib/state/store";
-import type { Pose } from "../brand/axolotl";
+import type { Pose } from "../brand/pencil";
 import { Icon } from "../icons";
 import { Block, Marker } from "./block";
 import { Editable, focusField } from "./editable";
@@ -25,7 +25,7 @@ type Props = {
   /** Blocks an open proposal would touch. */
   proposed: string[];
   changed: string[];
-  /** Where the axolotl stands on the page and what he is doing there. */
+  /** Where the pencil stands on the page and what he is doing there. */
   helper: { block: string; pose: Pose } | null;
   onAsk: (block: string, name: string) => void;
   onPolish: (block: string, name: string) => void;
