@@ -14,7 +14,7 @@ export const experienceSchema = z.object({
   /** Dates stay as the person wrote them: "2021", "Mar 2021", "Actual". */
   start: text(40),
   end: text(40),
-  bullets: z.array(text(600)).max(12),
+  bullets: z.array(text(600)).max(20),
 });
 
 export const educationSchema = z.object({

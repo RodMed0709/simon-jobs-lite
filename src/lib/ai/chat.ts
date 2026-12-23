@@ -3,6 +3,7 @@ import { z } from "zod";
 import { proposalSchema, type Operation, type Proposal } from "../cv/proposal";
 import { cvSchema, langSchema, type Cv, type Lang } from "../cv/schema";
 import { dataJson, RequestError } from "./http";
+import { inflatedBullet, inflatedVerb, lostHelp, restoreBullets } from "./wording";
 
 export const MAX_MESSAGES = 40;
 export const MAX_CHAT_OUTPUT_TOKENS = 2000;
@@ -19,56 +20,24 @@ function strings(value: unknown): string[] {
 
 const RELATIVE_DATE = /\b(año|años|mes|meses|semanas?|ayer|hoy|ahora|years?|months?|weeks?|yesterday|today|now)\b/i;
 
-/**
- * Verbs that claim authority, as stems without accents. A rewrite may not bring one in on its own:
- * "helped with inventory" must not come back as "managed inventory".
- */
-const AUTHORITY = [
-  ["supervis"],
-  ["gestion"],
-  ["coordin"],
-  ["dirig", "dirij", "direct"],
-  ["lider", "encabez", "led", "lead"],
-  ["administr"],
-  ["manag"],
-  ["oversaw", "oversee"],
-  ["spearhead"],
-];
+/** The end of a tool call that the model wrote inside the text. */
+const LEAKED_MARKUP = /"\s*[}\]]|<\/?[a-z_:]+[^>]*>/i;
 
-const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const YES = /^\s*(?:s[ií]|claro|exacto|correcto|as[ií] es|yes|yeah|yep|right|correct|exactly)(?!\p{L})/iu;
 
-/** The first word in `text` that claims an authority `known` never mentions. */
-export function inflatedVerb(text: string, known: string): string | null {
-  const base = plain(known);
-  for (const word of plain(text).match(/\p{L}+/gu) ?? []) {
-    const family = AUTHORITY.find((stems) => stems.some((stem) => (stem.length <= 4 ? word === stem : word.startsWith(stem))));
-    if (family && !family.some((stem) => new RegExp(`(?<!\\p{L})${stem}${stem.length <= 4 ? "(?!\\p{L})" : ""}`, "u").test(base))) return word;
-  }
-  return null;
+/** What the person said. A short "yes" also counts as saying what they were asked. */
+export function saidBy(messages: UIMessage[]): string {
+  const text = (message?: UIMessage) => (message?.parts ?? []).map((part) => (part.type === "text" ? part.text : "")).join("\n");
+  return messages
+    .flatMap((message, i) => {
+      if (message.role !== "user") return [];
+      const own = text(message);
+      return own.length < 40 && YES.test(own) ? [text(messages[i - 1]), own] : [own];
+    })
+    .join("\n");
 }
 
-const HELPED = /(?<!\p{L})(ayud|apoy|colabor|particip|contribu|help|assist|support)/u;
-
-const contentWords = (text: string) => new Set((plain(text).match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 3 || /\d/.test(w)).map((w) => w.slice(0, 5)));
-
-/**
- * The original bullet whose "helped to" is gone: "Ayudé a capacitar" must not come back as "Capacité",
- * unless the person used that verb in the chat. Each bullet is compared with the one it became.
- */
-export function lostHelp(before: string[], after: string[], said: string): string | null {
-  const words = plain(said);
-  for (const [index, original] of before.entries()) {
-    if (!HELPED.test(plain(original))) continue;
-    const old = contentWords(original);
-    const shared = after.map((bullet) => [...contentWords(bullet)].filter((word) => old.has(word)).length);
-    const best = Math.max(0, ...shared);
-    const heir = best > 0 ? after[shared.indexOf(best)] : after.length === before.length ? after[index] : undefined;
-    if (!heir || HELPED.test(plain(heir))) continue;
-    const verb = plain(heir).match(/\p{L}+/u)?.[0] ?? "";
-    if (!(verb.length > 3 && words.includes(verb.slice(0, 5)))) return original;
-  }
-  return null;
-}
+const month = (date: string) => date.toLowerCase().match(/\p{L}{3}/u)?.[0] ?? "";
 
 const LISTS = {
   updateExperience: "experience",
@@ -112,6 +81,7 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
   const known = `${JSON.stringify(cv)}\n${said}`;
   const isKnown = (digits: string) => new RegExp(`(?<!\\d)${digits}(?!\\d)`).test(known);
 
+  if (LEAKED_MARKUP.test(proposal.reason)) return "The reason has code in it. Write one plain sentence.";
   for (const operation of proposal.operations) {
     if (changesNothing(operation, cv)) {
       return `"${operation.op}" changes nothing, or its id is not in the CV. Propose only real changes.`;
@@ -131,18 +101,31 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
       }
     }
     const content = "item" in operation ? operation.item : "patch" in operation ? operation.patch : null;
-    const prose = operation.op === "setSummary" ? [operation.value] : content && "bullets" in content ? (content.bullets ?? []) : [];
-    for (const text of prose) {
-      const verb = inflatedVerb(text, known);
-      if (verb) return `"${verb}" claims more responsibility than the person told you. Keep the original verb, or ask what they really did.`;
-    }
+    const before = operation.op === "updateExperience" ? (cv.experience.find(({ id }) => id === operation.id)?.bullets ?? []) : [];
+    const verb =
+      operation.op === "setSummary"
+        ? inflatedVerb(operation.value, known)
+        : operation.op === "addExperience"
+          ? inflatedBullet([operation.item.role], operation.item.bullets, said)
+          : operation.op === "updateExperience"
+            ? inflatedBullet(before, operation.patch.bullets ?? [], said)
+            : null;
+    if (verb) return `"${verb}" claims more responsibility than the person told you. Keep the original verb, or ask what they really did.`;
     if (content && "bullets" in content && content.bullets?.some((bullet) => !bullet.trim())) {
       return "The proposal has an empty bullet. Ask the person for what is missing.";
     }
     if (operation.op === "updateExperience" && operation.patch.bullets) {
-      const before = cv.experience.find(({ id }) => id === operation.id)?.bullets ?? [];
       const lost = lostHelp(before, operation.patch.bullets, said);
       if (lost) return `The bullet "${lost}" says the person only helped. Keep that in the same bullet. Send the corrected proposal with no text before it: the person does not see this check.`;
+    }
+    if (operation.op === "updateExperience" && operation.patch.end) {
+      const { id, patch } = operation;
+      const company = cv.experience.find((job) => job.id === id)?.company;
+      const promotion = proposal.operations.find((other) => other.op === "addExperience" && other.item.company === company);
+      const start = promotion?.op === "addExperience" ? promotion.item.start : "";
+      if (start && patch.end !== start && !said.toLowerCase().includes(month(patch.end!))) {
+        return `The earlier job must end on "${start}", when the new title starts.`;
+      }
     }
     if (operation.op === "addExperience") {
       const { role, start, bullets } = operation.item;
@@ -155,10 +138,7 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
 }
 
 export function chatTools({ cv, messages }: Pick<ChatInput, "cv" | "messages">) {
-  const said = messages
-    .filter((message) => message.role === "user")
-    .flatMap((message) => message.parts.map((part) => (part.type === "text" ? part.text : "")))
-    .join("\n");
+  const said = saidBy(messages);
   return {
     proposeChanges: tool({
       description:
@@ -264,13 +244,36 @@ export async function chatModelMessages({ messages, cv }: ChatInput, now = new D
   ];
 }
 
-/** The model sometimes sends the list of operations as a JSON string instead of a list. */
-export function repairProposal(input: string): string | null {
+/**
+ * Mends what can be mended without asking the model again: a list sent as text, code that leaked into the
+ * reason, a rewrite that took credit, and an earlier job closed on another date than the promotion.
+ * Null when there is nothing to mend.
+ */
+export function repairProposal(input: string, cv: Cv, said: string): string | null {
+  let value;
   try {
-    const value = JSON.parse(input);
-    if (typeof value?.operations !== "string") return null;
-    return JSON.stringify({ ...value, operations: JSON.parse(value.operations) });
+    value = JSON.parse(input);
+    if (typeof value?.operations === "string") value = { ...value, operations: JSON.parse(value.operations) };
   } catch {
     return null;
   }
+  if (typeof value?.reason === "string") value = { ...value, reason: value.reason.split(LEAKED_MARKUP)[0].trim() };
+  const parsed = proposalSchema.safeParse(value);
+  if (parsed.success) {
+    const promotion = parsed.data.operations.find((operation) => operation.op === "addExperience");
+    const operations = parsed.data.operations.flatMap((operation): Operation[] => {
+      if (operation.op !== "updateExperience") return [operation];
+      const job = cv.experience.find(({ id }) => id === operation.id);
+      if (!job) return [operation];
+      const patch = { ...operation.patch };
+      if (patch.bullets) patch.bullets = restoreBullets(job.bullets, patch.bullets, said);
+      const start = promotion?.item.company === job.company ? promotion.item.start : "";
+      if (start && patch.end && patch.end !== start && !said.toLowerCase().includes(month(patch.end))) patch.end = start;
+      const mended = { ...operation, patch };
+      return changesNothing(mended, cv) ? [] : [mended];
+    });
+    if (operations.length > 0) value = { ...parsed.data, operations };
+  }
+  const repaired = JSON.stringify(value);
+  return repaired === JSON.stringify(JSON.parse(input)) ? null : repaired;
 }

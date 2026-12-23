@@ -4,6 +4,7 @@ import type { Flag, Sources } from "../cv/contracts";
 import { cvAccents, cvStyles, type CvAccent, type CvStyle } from "../export/styles";
 import { cvSchema, emptyCv, langSchema, type Cv, type Lang, type SectionKey } from "../cv/schema";
 import { dropBroken, type ChatMessage } from "./chat";
+import { omittedLines } from "./omitted";
 import { changedBlocks, getAt, removeFact, removeIndex, setAt, typedText, type ListSection } from "./paths";
 
 export type Origin = "file" | "scratch" | "sample";
@@ -17,6 +18,8 @@ export type Doc = {
   style: CvStyle;
   accent: CvAccent;
   messages: ChatMessage[];
+  /** Lines of the file that are not in the CV, until the person has seen them. */
+  omitted: string[];
 };
 
 export type State = {
@@ -56,6 +59,7 @@ const docShape = z.object({
   style: z.enum(cvStyles).catch("classic"),
   accent: z.enum(cvAccents).catch(cvAccents[0]),
   messages: z.array(messageShape).catch([]),
+  omitted: z.array(z.string()).catch([]),
 });
 
 export function parseDoc(raw: string): Doc | null {
@@ -82,6 +86,7 @@ export function newDoc(init: { origin: Origin; cv: Cv; file?: string } & Partial
     style: init.style ?? "modern",
     accent: DEFAULT_ACCENT,
     messages: init.messages ?? [],
+    omitted: init.file ? omittedLines(init.file, init.cv) : [],
   };
 }
 
@@ -319,6 +324,18 @@ export function createStore(storage: () => Storage | null) {
     dismissRemoved() {
       if (get().removed) update({ removed: null });
     },
+    dismissOmitted: (line?: string) => {
+      const { doc } = get();
+      if (doc) patchDoc({ omitted: line === undefined ? [] : doc.omitted.filter((other) => other !== line) });
+    },
+    /** Another tab saved: take its version, so this one does not write an old CV over it. */
+    sync(raw: string | null) {
+      const doc = raw === null ? null : parseDoc(raw);
+      if (raw !== null && !doc) return;
+      state = { ...loading, status: doc ? "ready" : "empty", doc };
+      loaded = true;
+      listeners.forEach((listener) => listener());
+    },
     dismissUnreadable: () => update({ unreadable: false }),
   };
 }
@@ -327,6 +344,13 @@ export type Store = ReturnType<typeof createStore>;
 export const loadingState = loading;
 
 export const store = createStore(() => (typeof window === "undefined" ? null : window.localStorage));
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    // `key` is null when the other tab cleared everything.
+    if (event.key === DOC_KEY || event.key === null) store.sync(event.newValue);
+  });
+}
 
 export function openScratch(target: Store, lang: Lang) {
   target.open(newDoc({ origin: "scratch", cv: emptyCv(lang) }));

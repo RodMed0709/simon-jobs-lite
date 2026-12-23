@@ -1,36 +1,143 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Simón Jobs Lite
 
-## Getting Started
+Update your resume (CV) by chatting. Tell the axolotl what changed at work, read its proposal next to the text you already had, and accept or reject it. Then download a PDF or a Word file. No account.
 
-First, run the development server:
+**Try it:** https://preview-hgfg--simon-jobs-lite.amplify.app ("See an example" opens a made-up resume without calling the AI)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+<!-- GIF: a rewrite shown as before/after, a flagged fact, Accept, and the page changing. Save it as docs/demo.gif and uncomment:
+![A proposal with a fact nobody provided, flagged before accepting](docs/demo.gif)
+-->
+
+It is for people whose resume is out of date and who find it hard to write about their own work. The page and the resume work in Spanish and English.
+
+## Why it doesn't make things up
+
+Language models like to improve a resume by adding to it. Here the model cannot edit anything, and plain code checks what it proposes.
+
+1. **The model only proposes.** Its one tool, `proposeChanges`, returns a list of typed operations ([`proposal.ts`](src/lib/cv/proposal.ts)). It has no function that writes to the resume.
+2. **The server refuses bad proposals** ([`chat.ts`](src/lib/ai/chat.ts)): placeholders, percentages and years nobody gave, and verbs that claim more than the person did. "Helped train 3 people" may not come back as "Trained 3 people". When only one line goes too far, the code puts the original line back and keeps the rest. Otherwise the model gets the reason and one chance to correct it. Translations go through the same check ([`wording.ts`](src/lib/ai/wording.ts)).
+3. **The browser compares every fact with its source** ([`verify/`](src/lib/verify)). Figures, dates, employers, titles and contact details must appear in the uploaded file, in what the person wrote, or among the values they confirmed. The card lists what has no source, and also what the change would delete ([`review.ts`](src/lib/state/review.ts)).
+4. **Nothing goes missing in silence.** Lines of the uploaded file that did not fit in the resume are listed so the person can add them ([`omitted.ts`](src/lib/state/omitted.ts)).
+5. **The person decides.** Accepting applies every operation or none ([`operations.ts`](src/lib/cv/operations.ts)), and there is undo. A fact without a source stays marked on the page until someone confirms or removes it, and the app warns again before the download.
+
+Steps 2 to 4 use no AI, so they give the same answer every time and can be tested.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  subgraph B[Browser]
+    F[PDF or DOCX] -->|text only| UI[Editor and chat]
+    UI <--> LS[(localStorage: resume and chat)]
+    UI --> V[Verifier]
+    UI --> X[PDF and DOCX export]
+  end
+  subgraph A[AWS Amplify Gen 3]
+    API[Next.js routes: chat, import, translate]
+  end
+  UI -->|resume text and messages| API
+  API -->|proposal| UI
+  API --> D[(DynamoDB: daily counters)]
+  API --> M[Amazon Bedrock: Claude Haiku 4.5]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Files are read and created in the browser. The server keeps no resumes.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Run it locally
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+You need Node.js 22 or later.
 
-## Learn More
+```bash
+git clone <repository-url> simon-jobs-lite
+cd simon-jobs-lite
+npm ci
+cp .env.example .env.local
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open http://localhost:3000. Without AWS credentials you can open the example, write a resume by hand and download it.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Chat, file import and translation call Amazon Bedrock and cost money. They use the standard AWS credential chain, so sign in with the AWS CLI (and set `AWS_PROFILE` if you use one) before `npm run dev`. That identity needs `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream` for the model in `AI_MODEL_ID`. Usage is counted in memory while you develop, so you don't need a DynamoDB table.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Environment variables
 
-## Deploy on Vercel
+| Name | What it is for |
+|---|---|
+| `BEDROCK_REGION` | Region for Bedrock. Required for AI. |
+| `AI_MODEL_ID` | Model or inference profile. Used when `BEDROCK_MODEL_ID` is empty. |
+| `BEDROCK_MODEL_ID` | Set by Amplify when its Bedrock integration pins a model. |
+| `LIMITS_TABLE` | DynamoDB table for the counters. Required in production. |
+| `LIMITS_SECRET` | Secret of 32 characters or more, used to hash IP addresses. Required in production. |
+| `LIMITS_REGION` | Region of that table, if it is not the default one. |
+| `LIMIT_IP_CHAT`, `LIMIT_IP_IMPORT`, `LIMIT_IP_TRANSLATE` | Daily requests per address. Optional. |
+| `LIMIT_GLOBAL_CHAT`, `LIMIT_GLOBAL_IMPORT`, `LIMIT_GLOBAL_TRANSLATE` | Daily requests for the whole site. Optional. |
+| `ALLOWED_ORIGINS` | Other origins that may call the API, separated by commas. Optional. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+In production, the app refuses AI requests if the table or the secret is missing. An open page with no limits could run up a large bill.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy to AWS Amplify Gen 3
+
+[`amplify.jsonc`](amplify.jsonc) has the build settings. You need AWS CLI v2 with the `amplifygen3` commands.
+
+1. Change `name` in `amplify.jsonc` to your own app name.
+2. Create a DynamoDB table with a string partition key called `pk`, no sort key, and TTL on `expiresAt`.
+3. Create the app. DynamoDB has no built-in Amplify integration, so the environment needs `full` role permissions:
+
+   ```bash
+   aws amplifygen3 create --role-permissions-mode full
+   ```
+
+4. In `full` mode the server can use everything its role allows, and the default role is broad. Replace it with one limited to Amplify's logs and cache, `dynamodb:UpdateItem` on your table and the two Bedrock actions on your model:
+
+   ```bash
+   aws amplifygen3 env edit --env preview --role-arn <role-arn>
+   ```
+
+5. Set the variables. Repeat for `BEDROCK_REGION` and `AI_MODEL_ID`:
+
+   ```bash
+   aws amplifygen3 var set LIMITS_TABLE <table-name> -e preview
+   openssl rand -hex 32 | aws amplifygen3 var set LIMITS_SECRET --secret -e preview
+   ```
+
+6. Deploy:
+
+   ```bash
+   aws amplifygen3 deploy
+   ```
+
+That publishes to `preview`. For production, repeat steps 4 and 5 with `production` and run `aws amplifygen3 deploy -e production`.
+
+## Tests
+
+```bash
+npm test
+npm run lint
+npm run typecheck
+npm run build
+```
+
+The tests never call Bedrock. The verifier has [its own tests](src/lib/verify/verify.test.ts) and [a second set of made-up resumes](src/lib/verify/second-set.test.ts), written afterwards, with both invented facts and honest rewrites. The rules about inflated verbs are in [`inflation.test.ts`](src/lib/ai/inflation.test.ts).
+
+## Privacy
+
+- The resume and the chat are saved in this browser's `localStorage`. "Erase everything" removes them.
+- The uploaded file never leaves the device. Its text goes to the server and to Amazon Bedrock to be sorted into sections. Chat sends the resume and the conversation, and translation sends the resume.
+- The app's own logs hold token counts and error names, not resume text.
+- The counters use a keyed hash of the IP address that changes every day.
+
+## Known limits
+
+- It can't read scans, photos or old `.doc` files. It takes PDFs with text and `.docx`, up to 5 MB.
+- The Word file is not identical to the PDF. Each has its own layout code.
+- The verifier looks for values, not context. A real figure moved to the wrong job passes, and so does a number the person mentioned only to deny it.
+- The check on inflated verbs works from a word list in Spanish and English. It will miss verbs that are not on it.
+- The resume lives in one browser. Clear its data and the resume is gone, so download a copy.
+
+## Where it comes from
+
+The idea comes from a feature of [Simón Jobs](https://simonjobs.com.mx), a product by the same author in invitation-only beta. This app was written separately and from scratch for the AWS "Amplify your Ideas" competition, using Claude Code and the `aws-amplify` skill.
+
+## License
+
+[Apache 2.0](LICENSE), axolotl included. The fonts in `public/fonts` keep their own licenses. The names "Simón Jobs" and "Simón Jobs Lite" are not licensed, so give your version another name. See [TRADEMARKS.md](TRADEMARKS.md).

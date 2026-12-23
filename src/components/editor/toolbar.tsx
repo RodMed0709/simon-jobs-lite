@@ -42,11 +42,11 @@ export function Toolbar({ doc, state, t, flags, translating, setTranslating, sho
     if (blank) return store.setCvLang(to);
     setTranslating(true);
     try {
-      const translated = await translateCv({ cv, to });
+      const { cv: translated, kept } = await translateCv({ cv, to });
       // Erased or replaced while the answer was on its way.
       if (store.get().doc?.id !== doc.id) return;
       store.replaceCv(translated);
-      setNotice({ text: t.sheet.translated, bad: false });
+      setNotice({ text: kept > 0 ? `${t.sheet.translated} ${t.sheet.kept(kept)}` : t.sheet.translated, bad: false });
     } catch (error) {
       const failure = failureOf(error);
       setNotice({ text: `${t.apiErrors[failure]}${isLimit(failure) ? ` ${t.limitHelp}` : ""}`, bad: true });

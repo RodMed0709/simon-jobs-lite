@@ -3,6 +3,7 @@ import { z } from "zod";
 import { cvSchema, langSchema, type Cv, type Lang } from "../cv/schema";
 import { dataJson, MODEL_TIMEOUT_MS, RequestError } from "./http";
 import { translateInstructions } from "./prompts";
+import { inflatesTranslation } from "./wording";
 
 const MAX_CV_CHARS = 60_000;
 const CHUNK_CHARS = 6000;
@@ -108,7 +109,7 @@ export function keepsFacts(source: string, translated: string, max: number, name
   );
 }
 
-function chunk(items: { k: number; t: string }[]) {
+function chunk(items: { k: number; t: string; n?: string }[]) {
   const chunks: (typeof items)[] = [];
   let size = Infinity;
   for (const item of items) {
@@ -144,9 +145,10 @@ export async function translateCv(
 
   const fields = translatableFields(cv);
   const pending = new Set(fields.keys());
+  const notes = new Map<number, string>();
 
   const translatePending = async () => {
-    const items = [...pending].map((k) => ({ k, t: fields[k].text }));
+    const items = [...pending].map((k) => ({ k, t: fields[k].text, n: notes.get(k) }));
     await Promise.all(
       chunk(items).map(async (part) => {
         const result = await generateText({
@@ -163,7 +165,14 @@ export async function translateCv(
         const sent = new Set(part.map((item) => item.k));
         for (const { k, t } of result.output.items) {
           if (!sent.has(k) || !pending.has(k)) continue;
-          if (!keepsFacts(fields[k].text, t, fields[k].max, names)) continue;
+          if (!keepsFacts(fields[k].text, t, fields[k].max, names)) {
+            notes.set(k, "A number, name or address changed. Copy them exactly.");
+            continue;
+          }
+          if (inflatesTranslation(fields[k].text, t)) {
+            notes.set(k, `"${t.slice(0, 80)}" claims more responsibility than the original. Use a plainer verb.`);
+            continue;
+          }
           fields[k].set(t.trim());
           pending.delete(k);
         }
@@ -172,8 +181,8 @@ export async function translateCv(
   };
 
   await translatePending();
-  // One more try for the few that changed a fact. If it fails, those keep the original text.
-  if (pending.size > 0) await translatePending().catch(() => {});
+  // Two more tries for the few that changed a fact. If they fail, those keep the original text.
+  for (let i = 0; i < 2 && pending.size > 0; i++) await translatePending().catch(() => {});
 
   for (const item of [...cv.experience, ...cv.education]) {
     item.start = translateDate(item.start, to).slice(0, 40);

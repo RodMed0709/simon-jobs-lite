@@ -2,7 +2,7 @@ import type { ImportRequest, ImportResponse, TranslateRequest, TranslateResponse
 import { cvSchema, type Cv } from "../cv/schema";
 
 /** Errors carry the ApiError code in the message; `failureOf` reads it. */
-async function post(url: string, body: ImportRequest | TranslateRequest, signal?: AbortSignal): Promise<Cv> {
+async function post(url: string, body: ImportRequest | TranslateRequest, signal?: AbortSignal): Promise<{ cv: Cv; kept: number }> {
   const response = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -10,11 +10,11 @@ async function post(url: string, body: ImportRequest | TranslateRequest, signal?
     signal,
   });
   if (!response.ok) throw new Error(await response.text());
-  const { cv } = (await response.json()) as ImportResponse | TranslateResponse;
+  const { cv, kept = 0 } = (await response.json()) as ImportResponse & Partial<TranslateResponse>;
   const parsed = cvSchema.safeParse(cv);
   if (!parsed.success) throw new Error("model_error");
-  return parsed.data;
+  return { cv: parsed.data, kept };
 }
 
-export const importCv = (body: ImportRequest, signal?: AbortSignal) => post("/api/import", body, signal);
+export const importCv = (body: ImportRequest, signal?: AbortSignal) => post("/api/import", body, signal).then(({ cv }) => cv);
 export const translateCv = (body: TranslateRequest, signal?: AbortSignal) => post("/api/translate", body, signal);

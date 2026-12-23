@@ -179,6 +179,32 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
           </div>
         ) : null}
 
+        {doc.omitted.length > 0 ? (
+          <div className="omitted">
+            <p>{t.chat.omitted}</p>
+            <ul>
+              {doc.omitted.map((line) => (
+                <li key={line}>
+                  <span>{line}</span>
+                  <button
+                    type="button"
+                    className="link"
+                    disabled={busy || locked}
+                    aria-label={t.chat.omittedAddLabel(line)}
+                    onClick={() => {
+                      store.dismissOmitted(line);
+                      send(t.chat.omittedText(line), true, null);
+                    }}
+                  >
+                    {t.chat.omittedAdd}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="btn btn-small btn-plain" onClick={() => store.dismissOmitted()}>{t.chat.omittedDone}</button>
+          </div>
+        ) : null}
+
         {messages.map((message) => {
           const parts = visibleParts(message, busy && message === last);
           return message.role === "user" ? (

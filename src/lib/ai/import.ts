@@ -53,7 +53,7 @@ function split(value: string, max: number): string[] {
 }
 
 /** Joins the shortest neighbours when there are more bullets than a job can hold. */
-export function fitBullets(bullets: string[], maxCount = 12, maxLength = 600): string[] {
+export function fitBullets(bullets: string[], maxCount = 20, maxLength = 600): string[] {
   const result = filled(bullets).flatMap((bullet) => split(bullet, maxLength));
   while (result.length > maxCount) {
     let best = 0;

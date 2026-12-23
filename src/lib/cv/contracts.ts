@@ -27,5 +27,6 @@ export type ImportRequest = { text: string; lang: Lang };
 export type ImportResponse = { cv: Cv };
 /** POST /api/translate */
 export type TranslateRequest = { cv: Cv; to: Lang };
-export type TranslateResponse = { cv: Cv };
+/** `kept`: how many texts stayed in the original language because no translation was faithful. */
+export type TranslateResponse = { cv: Cv; kept: number };
 /** POST /api/chat takes { messages: UIMessage[], cv: Cv, lang: Lang } and answers a UI message stream. */

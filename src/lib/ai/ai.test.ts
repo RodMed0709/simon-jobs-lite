@@ -1,5 +1,6 @@
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
+import { emptyCv } from "../cv/schema";
 import { chatModelMessages, parseChatRequest, proposalGap, repairProposal } from "./chat";
 import { sampleCv } from "./fixtures";
 import { isAllowedOrigin, readJson } from "./http";
@@ -97,9 +98,9 @@ describe("proposal checks", () => {
   });
 
   it("repairs operations sent as a string", () => {
-    expect(JSON.parse(repairProposal('{"reason":"a","operations":"[{\\"op\\":\\"x\\"}]"}')!).operations).toEqual([{ op: "x" }]);
-    expect(repairProposal('{"operations":[]}')).toBeNull();
-    expect(repairProposal("{")).toBeNull();
+    expect(JSON.parse(repairProposal('{"reason":"a","operations":"[{\\"op\\":\\"x\\"}]"}', emptyCv("es"), "")!).operations).toEqual([{ op: "x" }]);
+    expect(repairProposal('{"operations":[]}', emptyCv("es"), "")).toBeNull();
+    expect(repairProposal("{", emptyCv("es"), "")).toBeNull();
   });
 });
 
@@ -128,9 +129,9 @@ describe("import", () => {
   it("fits long and numerous bullets without losing words", () => {
     const long = "palabra ".repeat(150).trim();
     expect(fitBullets([long]).join(" ")).toBe(long);
-    const many = Array.from({ length: 15 }, (_, i) => `Tarea ${i}`);
+    const many = Array.from({ length: 25 }, (_, i) => `Tarea ${i}`);
     const fitted = fitBullets(many);
-    expect(fitted).toHaveLength(12);
+    expect(fitted).toHaveLength(20);
     expect(many.every((task) => fitted.join(" ").includes(task))).toBe(true);
   });
 

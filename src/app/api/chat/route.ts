@@ -1,5 +1,5 @@
 import { createUIMessageStreamResponse, isStepCount, streamText, toUIMessageStream } from "ai";
-import { chatModelMessages, chatTools, MAX_CHAT_OUTPUT_TOKENS, parseChatRequest, repairProposal } from "../../../lib/ai/chat";
+import { chatModelMessages, chatTools, MAX_CHAT_OUTPUT_TOKENS, parseChatRequest, repairProposal, saidBy } from "../../../lib/ai/chat";
 import {
   errorResponse,
   isAllowedOrigin,
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       // A valid proposal ends the turn. The second step only happens after one that proposalGap refused.
       stopWhen: isStepCount(2),
       repairToolCall: async ({ toolCall }) => {
-        const repaired = repairProposal(toolCall.input);
+        const repaired = repairProposal(toolCall.input, input.cv, saidBy(input.messages));
         return repaired ? { ...toolCall, input: repaired } : null;
       },
       temperature: 0.4,
