@@ -17,7 +17,7 @@ It is for people whose resume is out of date and who find it hard to write about
 1. Open https://simonjobslite.com and choose **Try it with a sample resume**. No file and no account.
 2. The first card shows a version the page stopped, because it said "cut cloud costs by 25%" and nobody gave that figure. The sample's talk is written by us; the check that finds the figure is the real one. Accept the good proposal below it.
 3. Write "put skills before experience" or "add a Volunteering section". From here on the AI answers.
-4. Choose **Match a job post** and paste any ad. What you don't have is never written as if you did.
+4. Choose **Find jobs for me**, open one and match your resume to it. Or choose **Match a job post** and paste any ad. What you don't have is never written as if you did.
 5. Open **Download resume**, then **See what changed**: each change next to the words of yours it came from.
 
 ## Online with one command: AWS Amplify Gen 3
@@ -82,6 +82,7 @@ Three buttons sit above the chat once the resume has something in it.
 
 - **What's next for my career?** Two or three directions based on what the person has done, what they are missing and what to learn. The AI has no internet and the card says so. Links are plain searches built by the code.
 - **What should I improve?** Three to five recommendations for that resume, each with a button that starts it.
+- **Find jobs for me.** A list of current remote jobs from [Himalayas](https://himalayas.app) and [Jobicy](https://jobicy.com), ordered in the browser by what the resume shares with each one. No AI takes part, and every job says why it is there. Sources, terms and what it does not cover: [docs/JOBS.md](docs/JOBS.md).
 - **Match a job post.** The card shows what the post asks for, with the line of the resume that proves each point, and a proposal follows. The post travels as data written by somebody else: it backs no fact. Code checks that every quoted line exists, and tools, certificates or figures of the post stay out of the resume unless the person says they have them ([`src/lib/advice`](src/lib/advice)).
 
 ## How it fits together
@@ -192,6 +193,8 @@ The tests never call Bedrock. [`evals`](evals/README.md) does: it has 60 real re
 
 - The resume and the chat are saved in this browser's `localStorage`. "Erase my resume" removes them.
 - The uploaded file never leaves the device. Its text goes to the server and to Amazon Bedrock to be sorted into sections. Chat sends the resume and the conversation, and translation sends the resume.
+- The photo never leaves the browser, not even for the AI.
+- A job search sends up to three job titles and a country to our server, which asks Himalayas and Jobicy. The person sees and edits those words first.
 - The app's own logs hold token counts and error names, not resume text.
 - The counters use a keyed hash of the IP address that changes every day.
 
