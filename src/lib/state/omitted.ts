@@ -2,7 +2,14 @@ import type { Cv } from "../cv/schema";
 import { plain, strings } from "../text";
 
 const MAX_SHOWN = 12;
-const HEADING = /^(?:(?:work|professional) experience|professional summary|(?:academic )?education|(?:technical )?skills|experiencia (?:laboral|profesional)|perfil profesional|formacion academica|datos personales)\W*$/;
+/** Words of the titles of a CV. A line made only of these is a heading, and the page has its own. */
+const HEADING_WORDS = new Set(
+  `academic academica academico accepted achievements appointments certificaciones certificados certifications competencias competences competencies
+   complementaria complementarios core curriculum vitae cursos courses datos education employment estudios experience experiencia experiences formacion
+   formation habilidades history idiomas information informacion laboral languages langues licenses personal personales perfil profesional profesionales
+   professional professionnelle profile profil published relevant resume skills summary technical tecnicas trayectoria work
+   where have worked what good from with`.split(/\s+/),
+);
 const tokens = (text: string) =>
   (plain(text).match(/[\p{L}\p{N}]+/gu) ?? []).filter((word) => word.length > 3 || /\d/.test(word));
 
@@ -12,7 +19,7 @@ export function omittedLines(file: string, cv: Cv): string[] {
   const lines = file.split(/\n+/).map((line) => line.replace(/\s+/g, " ").trim()).filter((line) => {
     const words = tokens(line);
     // One or two loose words are a heading or a page number.
-    if (words.length < 2 || HEADING.test(plain(line)) || /^(?:p[aá]gina|page)\s+\d+/i.test(line)) return false;
+    if (words.length < 2 || words.every((word) => HEADING_WORDS.has(word)) || /^(?:p[aá]gina|page)\s+\d+/i.test(line)) return false;
     return words.filter((word) => known.has(word)).length < words.length / 2;
   });
   return [...new Set(lines)].slice(0, MAX_SHOWN).map((line) => line.slice(0, 200));

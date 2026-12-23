@@ -55,6 +55,12 @@ describe("import", () => {
     expect(cv.custom[0].entries.map(({ start, end }) => [start, end])).toEqual([["Apr 2026", ""], ["", "2024"]]);
   });
 
+  it("puts a sidebar after the main column and finds sections the model listed by their heading", () => {
+    const text = "Laura Prueba\nCaja, Excel\nIdiomas\nInglés B1\nPerfil\nTrabajo en tiendas\nCajera, Tienda\n- Cobro en caja";
+    const cv = toCv({ ...extraction, summary: "Trabajo en tiendas", experience: [{ ...extraction.experience[0], bullets: ["Cobro en caja"] }], skills: [{ label: "", items: ["Caja", "Excel"] }], languages: [{ name: "Inglés", level: "B1" }], order: ["Lo que sé", "Idiomas", "summary", "experience"] }, text, "es");
+    expect(cv.sectionOrder.slice(0, 4)).toEqual(["summary", "experience", "skills", "languages"]);
+  });
+
   it("accepts an answer that came in several objects", async () => {
     const model = answering(extraction);
     const generate = model.doGenerate;

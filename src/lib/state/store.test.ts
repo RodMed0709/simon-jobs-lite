@@ -23,7 +23,7 @@ function memory(options: { max?: number; blocked?: boolean } = {}) {
 }
 
 function cvWithJob(): Cv {
-  const job = { id: "j1", role: "Cajera", company: "Tienda Uno", location: "", start: "2020", end: "2022", bullets: ["Subí ventas 40% en caja.", "Abrí la tienda."] };
+  const job = { id: "j1", role: "Desarrolladora web junior", company: "Tienda Uno", location: "", start: "2020", end: "2022", bullets: ["Subí ventas 40% en caja.", "Abrí la tienda."] };
   return { ...emptyCv("es"), experience: [job] };
 }
 
@@ -52,7 +52,7 @@ describe("saving and loading", () => {
 
   it("keeps the CV when only the talk is damaged", () => {
     const raw = JSON.stringify({ ...newDoc({ origin: "file", cv: cvWithJob() }), messages: [{ nope: 1 }] });
-    expect(parseDoc(raw)).toMatchObject({ messages: [], cv: { experience: [{ role: "Cajera" }] } });
+    expect(parseDoc(raw)).toMatchObject({ messages: [], cv: { experience: [{ role: "Desarrolladora web junior" }] } });
   });
 
   it("saves the CV without the talk when the storage is almost full", () => {

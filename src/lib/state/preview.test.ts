@@ -12,8 +12,8 @@ const job = "experience.sample-job-1";
 
 suite("paths", () => {
   it("finds items by id and lines by position", () => {
-    expect(getAt(cv, `${job}.company`)).toBe("Súper El Colibrí");
-    expect(getAt(cv, `${job}.bullets.0`)).toBe("Coordino a 8 cajeros en dos turnos.");
+    expect(getAt(cv, `${job}.company`)).toBe("Papalote Labs");
+    expect(getAt(cv, `${job}.bullets.0`)).toBe("Mantengo 8 servicios en TypeScript y Node.js.");
     expect(getAt(cv, "experience.gone.role")).toBeUndefined();
     expect(setAt(cv, "experience.gone.role", "x")).toBe(cv);
   });
@@ -24,8 +24,8 @@ suite("paths", () => {
   });
 
   it("empties a short field and drops a list entry", () => {
-    expect(getAt(removeFact(cv, `${job}.company`, "Súper El Colibrí"), `${job}.company`)).toBe("");
-    expect(getAt(removeFact(cv, "skills.sample-skill-2.items.0", "Hojas de cálculo"), "skills.sample-skill-2.items")).toEqual(["Procesador de textos"]);
+    expect(getAt(removeFact(cv, `${job}.company`, "Papalote Labs"), `${job}.company`)).toBe("");
+    expect(getAt(removeFact(cv, "skills.sample-skill-2.items.0", "Docker"), "skills.sample-skill-2.items")).toEqual(["Git"]);
   });
 
   it("tells prose from facts", () => {
@@ -48,7 +48,7 @@ suite("before and after", () => {
     const { bullets } = cv.experience[0];
     const [group] = describe(cv, [{ op: "updateExperience", id: "sample-job-1", patch: { bullets: [bullets[0], "Otra cosa", bullets[2]] } }], String);
     expect(group.changes).toHaveLength(1);
-    expect(group.item).toBe("Supervisora de cajas, Súper El Colibrí");
+    expect(group.item).toBe("Ingeniera de software, Papalote Labs");
   });
 
   it("names the blocks each operation touches", () => {

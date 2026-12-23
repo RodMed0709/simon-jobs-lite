@@ -21,7 +21,7 @@ describe("what the page stopped", () => {
     const doc = parseDoc(JSON.stringify(sampleDoc(lang)))!;
     const message = doc.messages[1];
     const id = "sample-promotion";
-    expect(whyStopped(message, id, doc.cv, doc.sources)).toMatchObject({ kind: "unsupported", value: "25%", line: expect.stringContaining("14") });
+    expect(whyStopped(message, id, doc.cv, doc.sources)).toMatchObject({ kind: "unsupported", value: "25%", line: expect.stringContaining("25%") });
   });
   it("tells a verb that claims more", () => {
     const { cv, sources: all } = sampleDoc("en");
@@ -43,7 +43,7 @@ describe("the receipt", () => {
     const { messages } = sampleDoc("en");
     expect(receipt(messages, [])).toEqual([]);
     const accepted = settle(messages, "sample-promotion", "accepted");
-    expect(receipt(accepted, [])).toEqual([{ change: expect.stringContaining("assistant manager"), from: expect.stringContaining("I got promoted") }]);
+    expect(receipt(accepted, [])).toEqual([{ change: expect.stringContaining("tech lead"), from: expect.stringContaining("I got promoted") }]);
     expect(receipt(accepted, ["sample-promotion"])).toEqual([]);
   });
 });

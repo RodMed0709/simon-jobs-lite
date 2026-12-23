@@ -90,10 +90,10 @@ function findGutter(segments: Segment[]): number | null {
   return best?.x ?? null;
 }
 
-/** Dates set to one side share their baseline with the text they belong to: that is a row, not a column. */
+/** Dates set to one side share their baseline with the text they belong to: that is a row, not a column. In a sidebar the lines only come close by chance. */
 function isRowLabel(left: Segment[], right: Segment[]): boolean {
   const [small, big] = left.length < right.length ? [left, right] : [right, left];
-  const aligned = small.filter((s) => big.some((o) => Math.abs(o.y - s.y) < s.size * 0.4)).length;
+  const aligned = small.filter((s) => big.some((o) => Math.abs(o.y - s.y) < s.size * 0.2)).length;
   const meanLength = small.reduce((sum, s) => sum + s.text.trim().length, 0) / small.length;
   return aligned / small.length > 0.7 && meanLength < 32;
 }

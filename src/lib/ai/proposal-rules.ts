@@ -10,6 +10,16 @@ import { inflatedBullet, lostBullet, inflatedVerb, inventedTask, lostHelp, lostS
 
 const PLACEHOLDER = /\[[^\]]*\]|_{2,}|\bX{1,3}\s?%/;
 
+const COUNTS = ["", "un|uno|one", "dos|two", "tres|three", "cuatro|four", "cinco|five", "seis|six", "siete|seven", "ocho|eight", "nueve|nine", "diez|ten"];
+const YEARS = new RegExp(`(?<![\\p{L}\\d])(\\d+|${COUNTS.slice(2).join("|")})\\s*\\+?\\s*(?:años|years)`, "iu");
+
+/** "4 years" was said as such. A 4 somewhere else in the CV proves nothing. */
+function saysYears(count: string, known: string): boolean {
+  const value = /\d/.test(count) ? Number(count) : COUNTS.findIndex((words) => words.split("|").includes(count.toLowerCase()));
+  const forms = [String(value), COUNTS[value]].filter(Boolean).join("|");
+  return new RegExp(`(?<![\\p{L}\\d])(?:${forms})\\s*\\+?\\s*(?:años|years|yrs)`, "iu").test(known);
+}
+
 const RELATIVE_DATE = /\b(año|años|mes|meses|semanas?|ayer|hoy|ahora|years?|months?|weeks?|yesterday|today|now)\b/i;
 
 /** The end of a tool call that the model wrote inside the text. */
@@ -107,8 +117,8 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
         }
       }
     }
-    const years = operation.op === "setSummary" ? operation.value.match(/(\d+)\s*\+?\s*(?:años|years)/i) : null;
-    if (years && !isKnown(years[1])) return `Nobody said "${years[0]}". Do not count years of experience: leave the figure out.`;
+    const years = operation.op === "setSummary" ? operation.value.match(YEARS) : null;
+    if (years && !saysYears(years[1], known)) return `Nobody said "${years[0]}". Do not count years of experience: leave the figure out.`;
     const content = "item" in operation ? operation.item : "patch" in operation ? operation.patch : null;
     const before = operation.op === "updateExperience" ? (cv.experience.find(({ id }) => id === operation.id)?.bullets ?? []) : [];
     const verb =

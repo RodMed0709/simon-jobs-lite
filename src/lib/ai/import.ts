@@ -77,7 +77,8 @@ export function fitBullets(bullets: string[], maxCount = 20, maxLength = 600): s
 }
 
 /** Turns the model's answer into a CV: fits the limits, assigns ids and drops contact data not in the text. */
-export function toCv(data: Extraction, text: string, lang: Lang): Cv {
+export function toCv(extracted: Extraction, text: string, lang: Lang): Cv {
+  const data = { ...extracted, skills: extracted.skills.filter(({ items }) => filled(items).length > 0) };
   const compact = (value: string) => value.toLowerCase().replace(/\s+/g, "");
   const source = compact(text);
   const inSource = (value: string) => (source.includes(compact(value)) ? value : "");
@@ -88,7 +89,8 @@ export function toCv(data: Extraction, text: string, lang: Lang): Cv {
     const section = custom.find(({ title }) => plain(title) === plain(name.trim()));
     return section ? [refOf(section)] : [];
   };
-  const listed = [...new Set([...data.order.flatMap(named), ...custom.map(refOf)])];
+  // Under an unusual heading the model lists the heading and not the key, so what has content is added.
+  const listed = [...new Set([...data.order.flatMap(named), ...sectionKeys.filter((key) => data[key].length > 0), ...custom.map(refOf)])];
   const seen = asInText(listed, data, custom, source);
   // Sections the text does not have stay available: the summary on top, the others at the end.
   const missing = sectionKeys.filter((key) => !seen.includes(key));
@@ -153,18 +155,31 @@ const calm = (title: string) => (title.length > 4 && title === title.toUpperCase
 
 /** The model tends to answer with the usual order, so each section goes where its first entry is in the text. */
 function asInText(order: SectionRef[], data: Extraction, custom: CustomSection[], source: string): SectionRef[] {
+  const bare = (text: string) => plain(text).replace(/[^\p{L}\p{N}]/gu, "");
+  const all = bare(source);
   const place = (ref: SectionRef) => {
+    // A single skill or language can show up in any job, so the list is looked for whole.
+    if (ref === "skills" || ref === "languages") {
+      const list = ref === "skills" ? data.skills[0]?.items.slice(0, 3) : data.languages.slice(0, 1).flatMap(({ name, level }) => [name, level]);
+      return list?.length ? all.indexOf(bare(list.join(""))) : -1;
+    }
+    // Schools show up in jobs too; the degree does not.
+    if (ref === "education" && data.education[0]?.degree) return all.indexOf(bare(data.education[0].degree));
     const first = isFixed(ref) ? data[ref] : custom.find((section) => refOf(section) === ref)?.entries;
     const texts = typeof first === "string" ? [first] : strings({ ...(first?.[0] as object | undefined), id: undefined });
     const longest = texts.reduce((best, text) => (text.length > best.length ? text : best), "");
-    return longest ? source.indexOf(longest.toLowerCase().replace(/\s+/g, "").slice(0, 60)) : -1;
+    return longest ? all.indexOf(bare(longest).slice(0, 60)) : -1;
   };
   const places = new Map(order.map((ref) => [ref, place(ref)]));
   // An empty section has no place of its own. With any other doubt, the model's order stays.
   const isEmpty = (ref: SectionRef) => isFixed(ref) && data[ref].length === 0;
   const full = order.filter((ref) => !isEmpty(ref));
   if (full.some((ref) => places.get(ref)! < 0)) return order;
-  const sorted = full.toSorted((a, b) => places.get(a)! - places.get(b)!);
+  const inOrder = full.toSorted((a, b) => places.get(a)! - places.get(b)!);
+  // Skills or languages before the summary are a sidebar, which is read first but goes along the main column.
+  const main = inOrder.indexOf("summary");
+  const isSidebar = inOrder.slice(0, Math.max(main, 0)).some((ref) => ref === "skills" || ref === "languages");
+  const sorted = isSidebar ? [...inOrder.slice(main), ...inOrder.slice(0, main)] : inOrder;
   return order.map((ref) => (isEmpty(ref) ? ref : sorted.shift()!));
 }
 
