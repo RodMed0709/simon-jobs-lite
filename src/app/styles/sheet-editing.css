@@ -17,7 +17,7 @@
 .has-marks textarea { color: transparent; caret-color: var(--ink); }
 
 /* What is happening on the page */
-.is-changed { background: linear-gradient(var(--marker-veil), var(--marker-veil)) left / 100% 100% no-repeat; animation: highlight calc(var(--slow) * 3) ease-out, settle var(--slow) ease-out; }
+.is-changed { background: linear-gradient(var(--changed), var(--changed)) left / 100% 100% no-repeat; animation: highlight calc(var(--slow) * 3) ease-out, settle var(--slow) ease-out; }
 @keyframes highlight { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
 @keyframes settle { from { translate: 0 -14px; opacity: 0.3; } to { translate: 0; opacity: 1; } }
 .block.is-proposed { box-shadow: -5px 0 0 var(--main); }
