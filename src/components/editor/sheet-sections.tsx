@@ -3,8 +3,9 @@ import type { Dictionary } from "@/i18n";
 import type { Flag } from "@/lib/cv/contracts";
 import type { Cv, CustomSection, SectionKey } from "@/lib/cv/schema";
 import { Icon } from "../icons";
-import { Bullets } from "./bullets";
+import { AddLine, Bullets } from "./bullets";
 import { Editable } from "./editable";
+import type { Active } from "./use-active";
 import type { Held } from "./use-drag";
 
 /** The pieces that sheet.tsx lends to every section, already tied to the open CV. */
@@ -13,7 +14,8 @@ export type SheetKit = {
   /** Facts without a source at a path or under it. */
   at: (path: string) => Flag[];
   field: (path: string, value: string, key: string, max: number, className?: string) => ReactNode;
-  block: (key: string, children: ReactNode, name?: string) => ReactNode;
+  /** `actions` go in the margin, with its tools. */
+  block: (key: string, children: ReactNode, name?: string, actions?: ReactNode) => ReactNode;
   /** Questions about short fields go under the lines they belong to. */
   notes: (...paths: string[]) => ReactNode;
   /** What the interface calls a section. */
@@ -23,6 +25,8 @@ export type SheetKit = {
   /** Starts dragging something. */
   onGrab: (event: PointerEvent, thing: Held) => void;
   held: Held | null;
+  active: Active;
+  leaveLine: () => void;
 };
 
 const splitList = (text: string) =>
@@ -59,7 +63,10 @@ export const sectionContent: Record<SectionKey, (cv: Cv, kit: SheetKit) => React
             {field(`${base}.location`, item.location, "location", 120)}
           </div>
           {notes(`${base}.role`, `${base}.start`, `${base}.end`, `${base}.company`, `${base}.location`)}
-          <Bullets cv={cv} base={base} id={item.id} bullets={item.bullets} kit={kit}>
+          <Bullets cv={cv} base={base} id={item.id} bullets={item.bullets} kit={kit} />
+        </>,
+        item.role || item.company,
+        <>
           <button
             type="button"
             className="polish"
@@ -69,9 +76,8 @@ export const sectionContent: Record<SectionKey, (cv: Cv, kit: SheetKit) => React
             <Icon name="spark" size={16} />
             {t.sheet.polish}
           </button>
-          </Bullets>
+          <AddLine base={base} bullets={item.bullets} kit={kit} />
         </>,
-        item.role || item.company,
       );
     }),
 
@@ -171,6 +177,7 @@ export function customContent(cv: Cv, section: CustomSection, kit: SheetKit): Re
         <Bullets cv={cv} base={base} id={item.id} bullets={item.bullets} kit={kit} />
       </>,
       item.title || item.subtitle,
+      <AddLine base={base} bullets={item.bullets} kit={kit} />,
     );
   });
 }

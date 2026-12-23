@@ -325,6 +325,9 @@ export const es = {
     bring: "Secciones ocultas:",
   },
 
+  margin: {
+    tools: (name: string) => `Herramientas de ${name}`,
+  },
   hold: {
     hint: "Mantén presionado para borrar",
     describe: "Mantén presionado hasta que se llene para borrar. Si solo presionas una vez, primero te pregunta.",

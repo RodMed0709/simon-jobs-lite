@@ -26,12 +26,11 @@
   .steps button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--green); }
   .steps button:disabled { opacity: 0.3; }
   .is-sorting .steps { display: none; }
-  .btn-small, .add, .add-small, .polish, .link, .choice button, .quick button, .style, .accents button { min-height: 44px; }
+  .btn-small, .link, .choice button, .quick button, .style, .accents button { min-height: 44px; }
   .accents button { width: 44px; }
-  .tool, .erase, .block-tools button { min-width: 44px; min-height: 44px; }
+  .tool, .erase { min-width: 44px; min-height: 44px; }
   .grip { width: 44px; height: 44px; }
   .section-head .h2 { flex: 1 1 40%; min-width: 0; }
-  .quiet { opacity: 1; }
   .block-tools .move-menu button, .moves .move-menu button { min-height: 44px; }
   .bullets .move-menu { right: 0; left: auto; }
   .desk-grid { grid-template-columns: minmax(0, 1fr); }
@@ -93,7 +92,6 @@
   .section-head:has(> .marker) .grip { top: auto; bottom: 0; translate: none; }
   .section-body > .block:has(> .marker) { margin-top: 24px; }
   .is-sorting .section { padding-left: 14px; }
-  .block-tools, .sheet > .block > .block-tools { position: static; display: flex; align-items: center; opacity: 1; }
   .field textarea, .field-copy { padding-block: 10px; }
   .field { min-width: 44px; min-height: 44px; }
   .bullets li::before { top: 10px; }
@@ -127,10 +125,6 @@
   .drop-mascot { scale: 0.62; transform-origin: 0 100%; }
   .drop-lines { display: none; }
   .drop { min-height: 0; padding-top: 28px; }
-}
-
-@media (hover: none) {
-  .block-tools, .quiet { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

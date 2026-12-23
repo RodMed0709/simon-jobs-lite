@@ -49,7 +49,7 @@ export function HoldButton({ t, label, className, onErase, ms = HOLD_MS, ask, ch
         style={{ "--hold": `${ms}ms` } as CSSProperties}
         aria-label={label}
         aria-describedby={hint}
-        title={t.hold.hint}
+        title={`${label}. ${t.hold.hint}`}
         onPointerDown={(event) => {
           if (event.button === 0) hold.current?.press();
         }}

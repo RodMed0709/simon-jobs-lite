@@ -326,6 +326,9 @@ export const en: Dictionary = {
     bring: "Hidden sections:",
   },
 
+  margin: {
+    tools: (name) => `Tools for ${name}`,
+  },
   hold: {
     hint: "Hold to erase",
     describe: "Hold until it fills up to erase. A single press asks first.",
