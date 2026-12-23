@@ -2,11 +2,9 @@
 
 Update your resume (CV) by chatting. Tell the pencil what changed at work, read its proposal next to the text you already had, and accept or reject it. Then download a PDF or a Word file. No account.
 
-**Try it:** https://preview-hgfg--simon-jobs-lite.amplify.app ("Try it with a sample resume" opens a made-up resume without calling the AI)
+**Try it:** https://simonjobslite.com ("Try it with a sample resume" opens a made-up resume without calling the AI)
 
-<!-- GIF: a rewrite shown as before/after, a flagged fact, Accept, and the page changing. Save it as docs/demo.gif and uncomment:
-![A proposal with a fact nobody provided, flagged before accepting](docs/demo.gif)
--->
+![The pencil proposes a change, the person accepts it, and a figure nobody provided stays marked](docs/demo.gif)
 
 It is for people whose resume is out of date and who find it hard to write about their own work. The page and the resume work in Spanish and English.
 
