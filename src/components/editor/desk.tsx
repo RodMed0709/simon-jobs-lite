@@ -141,7 +141,6 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
           <div className="mat" ref={pane} id="cv" tabIndex={-1}>
             <div className="mat-top">
               <Progress cv={doc.cv} t={t} toCheck={flags.length} onCheck={showFlags} />
-              <p className="mat-help">{t.sheet.help}</p>
             </div>
             <div inert={translating} className={translating ? "is-waiting" : ""}>
               <Sheet

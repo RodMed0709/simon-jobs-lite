@@ -281,7 +281,6 @@ export const en: Dictionary = {
 
   sheet: {
     label: "Your resume",
-    help: "Click any text to change it, drag the dots to move things, and use “Ask the pencil” to get help with a part.",
     removed: "Deleted",
     downloaded: "Done, your file was downloaded.",
     itemUp: (name) => `Move ${name} up`,

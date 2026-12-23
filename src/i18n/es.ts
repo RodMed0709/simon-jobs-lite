@@ -280,7 +280,6 @@ export const es = {
 
   sheet: {
     label: "Tu CV",
-    help: "Toca cualquier texto para cambiarlo, arrastra los puntitos para mover las cosas y usa “Pregúntale al lápiz” para que te ayude con una parte.",
     removed: "Eliminado",
     downloaded: "Listo, tu archivo se descargó.",
     itemUp: (name: string) => `Subir ${name}`,

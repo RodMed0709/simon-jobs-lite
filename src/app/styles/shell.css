@@ -49,7 +49,6 @@
 .notice { max-width: 860px; margin: 8px auto 0; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; background: var(--marker); color: var(--ink); font-size: 16px; }
 .notice-bad { background: var(--peach); }
 .notice .tool:hover { color: inherit; }
-.mat-help { max-width: 816px; margin: 6px auto 12px; color: var(--ink-soft); font-size: 15.5px; }
 .is-waiting { opacity: 0.55; }
 
 /* What the CV has and what it lacks */
