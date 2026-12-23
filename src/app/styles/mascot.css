@@ -3,6 +3,9 @@
 .mascot-eyes { transform-box: fill-box; transform-origin: center; animation: blink calc(var(--slow) * 15.5) infinite; }
 .mascot-wave .mascot-arm { animation: wave calc(var(--slow) * 1.5) ease-in-out 6 alternate; }
 .mascot-body { transform-origin: 100px 190px; }
+.drop-mascot .mascot-body { animation: float calc(var(--slow) * 6) ease-in-out infinite alternate; }
+.drop-mascot.mascot-write .mascot-body { animation: write calc(var(--slow) * 2) ease-in-out infinite alternate; }
+@keyframes float { from { transform: translateY(3px) rotate(-3deg); } to { transform: translateY(-8px) rotate(4deg); } }
 .mascot-arm { transform-origin: 132px 104px; }
 /* The pencil writes with its own tip */
 .mascot-write .mascot-body { animation: write calc(var(--slow) * 2) ease-in-out infinite alternate; }

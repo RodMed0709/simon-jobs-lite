@@ -17,11 +17,14 @@ h1, h2, h3 { font-family: var(--display); text-wrap: balance; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px;
   border: 2px solid transparent; border-radius: var(--radius); font-weight: 700; line-height: 1.2; text-align: center;
-  text-decoration: none; transition: background-color var(--fast), color var(--fast);
+  text-decoration: none; transition: background-color var(--fast), color var(--fast), transform var(--fast), box-shadow var(--fast);
 }
 .btn:disabled { opacity: 0.55; }
 .btn-main, .btn-accept { background: var(--main); color: var(--on-main); }
-.btn-main:hover:not(:disabled), .btn-accept:hover:not(:disabled) { background: var(--main-dark); }
+.btn-main:hover:not(:disabled), .btn-accept:hover:not(:disabled) { background: var(--green); }
+/* Solid buttons sink when pressed */
+.btn-main, .btn-accept { box-shadow: 0 4px 0 var(--main-dark); }
+.btn-main:active:not(:disabled), .btn-accept:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--main-dark); }
 .btn-plain { background: var(--paper); color: var(--ink); border-color: var(--rule); }
 .btn-plain:hover:not(:disabled) { background: var(--green-soft); border-color: var(--green); }
 .btn-danger { background: var(--danger); color: var(--on-danger); }

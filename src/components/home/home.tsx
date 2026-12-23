@@ -8,6 +8,7 @@ import { openScratch, store } from "@/lib/state/store";
 import { LangSwitch, Wordmark } from "../chrome";
 import { Dialog } from "../dialog";
 import { useDoc, useUi } from "../hooks";
+import { Icon } from "../icons";
 import { DropZone } from "./drop-zone";
 import { HowItWorks } from "./how-it-works";
 import { useImport } from "./use-import";
@@ -78,14 +79,22 @@ export function Home() {
           <div className="desk">
             <DropZone t={t} upload={upload} over={over} onFile={(file) => guard(() => void upload.load(file))} />
             <div className="other-ways">
-              <button type="button" className="btn btn-line" disabled={upload.busy} onClick={() => guard(() => leaveWith(() => openScratch(store, lang)))}>
-                {t.home.scratch}
+              <button type="button" className="way" disabled={upload.busy} onClick={() => guard(() => leaveWith(() => openScratch(store, lang)))}>
+                <Icon name="page" size={26} />
+                <strong>{t.home.scratch}</strong>
+                <span>{t.home.scratchHint}</span>
               </button>
-              <button type="button" className="btn btn-line" disabled={upload.busy} onClick={() => guard(() => leaveWith(() => store.open(sampleDoc(lang))))}>
-                {t.home.sample}
+              <button type="button" className="way way-sample" disabled={upload.busy} onClick={() => guard(() => leaveWith(() => store.open(sampleDoc(lang))))}>
+                <Icon name="spark" size={26} />
+                <strong>{t.home.sample}</strong>
+                <span>{t.home.sampleHint}</span>
               </button>
             </div>
-            <p className="privacy">{t.home.privacy}</p>
+            <ul className="privacy">
+              {(["lock", "spark", "person"] as const).map((icon, i) => (
+                <li key={icon}><Icon name={icon} size={22} /> {t.home.privacy[i]}</li>
+              ))}
+            </ul>
           </div>
         </section>
 
