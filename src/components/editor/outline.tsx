@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type { Dictionary } from "@/i18n";
 import type { Cv } from "@/lib/cv/schema";
+import { breakable } from "@/lib/lang";
 import { defaultHeadings, isFixed } from "@/lib/cv/sections";
 import { outline, type OutlineRef } from "@/lib/state/outline";
 import { sectionNamer } from "./section-name";
@@ -51,7 +52,7 @@ export function Outline({ cv, t, pane, onGo }: Props) {
                 onGo(ref);
               }}
             >
-              {titleOf(ref)}
+              {breakable(titleOf(ref))}
             </button>
           </li>
         ))}

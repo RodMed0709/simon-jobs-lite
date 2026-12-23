@@ -4,7 +4,7 @@ import { extractContact, extractPhones, hasEmail, hasLink, hasPhone, indexContac
 import { extractDates, extractYears, mentionsMonth, type DateFact } from "./dates";
 import { hasHeadline, hasOrganization, hasTitle, indexNames, type NameIndex } from "./names";
 import { backs, extractQuantities, type Quantity } from "./numbers";
-import { clean, fold, guessLang, mask, words } from "./text";
+import { clean, fold, guessLike, mask, words } from "./text";
 
 /**
  * Facts in the CV that nobody gave: figures, dates, organizations, titles and
@@ -18,8 +18,8 @@ import { clean, fold, guessLang, mask, words } from "./text";
  */
 export function findUnsupported(cv: Cv, sources: Sources): Flag[] {
   const given: Source[] = [
-    ...[sources.file, ...sources.confirmed].map((text) => indexSource(text, false)),
-    ...sources.said.map((text) => indexSource(text, true)),
+    ...[sources.file, ...sources.confirmed].map((text) => indexSource(text, false, cv.lang)),
+    ...sources.said.map((text) => indexSource(text, true, cv.lang)),
   ];
   const confirmed = new Set(sources.confirmed.map(normalize));
   const flags = new Map<string, Flag>();
@@ -150,14 +150,14 @@ type Source = {
   isBareAnswer: boolean;
 };
 
-function indexSource(source: string, isChat: boolean): Source {
+function indexSource(source: string, isChat: boolean, cvLang: Cv["lang"]): Source {
   // "1. Ventas", "Página 2 de 3": layout, not figures.
-  const text = clean(source).replace(/^[ \t]*\d{1,2}[.)](?=\s)|\b(?:p[a\u00e1]gina|page)\s+\d+(?:\s+(?:de|of)\s+\d+)?/gim, (m) => ";".repeat(m.length));
+  const text = clean(source).replace(/^[ \t]*\d{1,2}[.)](?=\s)|\b(?:p[a\u00e1]gina|page|seite)\s+\d+(?:\s+(?:de|of|von|di|sur)\s+\d+)?/gim, (m) => ";".repeat(m.length));
   const plain = words(source);
-  const facts = readFacts(text, guessLang(source));
+  const facts = readFacts(text, guessLike(source, cvLang));
   return {
     words: plain,
-    names: indexNames(source),
+    names: indexNames(source, cvLang),
     contact: indexContact(source),
     dates: facts.dates,
     months: mentionsMonth(text),
@@ -178,7 +178,7 @@ function readFacts(text: string, lang: Cv["lang"] | null) {
   const years = extractYears(rest).filter((year) => {
     const quantity = quantities.find((q) => q.start <= year.start && q.end >= year.end);
     // "2000 clientes" and "2000 pesos" are figures; "en 2020 coordiné" is a year.
-    const afterPreposition = /(?:^|[^a-z])(?:en|in|since|desde|de|del|of|from|hasta|until|to|a|-)\s*$/.test(rest.slice(0, year.start));
+    const afterPreposition = /(?:^|[^a-z])(?:en|in|since|desde|de|del|of|from|hasta|until|to|a|-|seit|bis|ab|im|von|jahr|depuis|du|au|annee|em|ate|nel|dal|anno)\s*$/.test(rest.slice(0, year.start));
     const isFigure = quantity && (quantity.unit || quantity.scale > 1 || (!quantity.open && !afterPreposition));
     if (!isFigure && quantity) quantities.splice(quantities.indexOf(quantity), 1);
     return !isFigure;

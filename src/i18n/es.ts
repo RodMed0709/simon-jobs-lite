@@ -55,7 +55,7 @@ export const es = {
       ["Al día con una plática", "Di \"me ascendieron en marzo\". El lápiz agrega el puesto nuevo, cierra el anterior y la hoja queda ordenada."],
       ["Atrapa lo inventado", "El código revisa lo que escribe el lápiz contra tu archivo y tus palabras. Puede escapársele algo, así que tú tienes la última palabra."],
       ["Listo para cada vacante", "Pega la vacante. Ves qué ya tienes, qué te falta y cambios que parten de tu experiencia real."],
-      ["Es tuyo", "Descárgalo en PDF o Word, en español o inglés, sin marca de agua."],
+      ["Es tuyo", "Descárgalo en PDF o Word, en español, inglés, francés, alemán, portugués o italiano, sin marca de agua."],
     ],
     compare: "¿Por qué no pedírselo a un chat de IA?",
     compareHead: ["Lo que importa", "Chat de IA general", "Simón Jobs Lite"],
@@ -302,8 +302,6 @@ export const es = {
     moveHint: "Arrastra para cambiar el orden, o usa las flechas arriba y abajo.",
     moved: (name: string, at: number, total: number) => `${name}: lugar ${at} de ${total}`,
     cvLang: "Idioma del CV",
-    es: "Español",
-    en: "Inglés",
     translating: "Traduciendo tu CV…",
     translated: "Listo, tu CV está traducido. Con Deshacer regresas al anterior.",
     kept: (n: number) => (n === 1 ? "Un texto se quedó como estaba porque no encontré una traducción fiel." : `${n} textos se quedaron como estaban porque no encontré una traducción fiel.`),
@@ -544,7 +542,7 @@ export const es = {
     draft: "Borrador. Faltan los datos entre corchetes y la revisión de un abogado.",
     blanks: { name: "[nombre completo del responsable]", address: "[domicilio del responsable]", email: "[correo para temas de privacidad]" },
     sections: (name: string, address: string, email: string) => [
-      ["Quién responde por tus datos", `${name}, con domicilio en ${address}, es responsable de los datos personales que nos das en Simón Jobs Lite. Para cualquier tema de privacidad escribe a ${email}.`],
+      ["Quién responde por tus datos", `${name}, con domicilio en ${address}, es responsable de los datos personales que nos das en Simón Jobs Lite. Para cualquier tema de privacidad escribe a ${email}.`, "Este aviso se escribió en español. Si una traducción dice otra cosa, vale esta versión."],
       [
         "Qué datos guardamos",
         "Tu nombre, tu correo, el idioma de la página y tres fechas: cuándo te registraste, cuándo entraste por última vez y, si pediste novedades, desde cuándo. No pedimos datos sensibles.",

@@ -13,7 +13,7 @@ export const en: Dictionary = {
   clips: [
     { name: "jobs", title: "Find jobs that fit", text: "Open one and match your resume to it, without pasting anything." },
     { name: "edit", title: "Drag it or ask the pencil", text: "Move any part, or ask for a shorter version. Only the new words are marked." },
-    { name: "looks", title: "Templates, photo and Spanish", text: "Change the look or the language with one click. Your photo stays in the browser." },
+    { name: "looks", title: "Templates, photo and languages", text: "Change the look or the language with one click. Your photo stays in the browser." },
   ],
   clipsNote: "The person, the photo and the jobs in the recordings are made up.",
   home: {
@@ -57,7 +57,7 @@ export const en: Dictionary = {
       ["Up to date in a chat", "Say \"I got promoted in March\". The pencil adds the new job, closes the old one and the page stays tidy."],
       ["Made-up facts get caught", "Code checks what the pencil writes against your file and your words. It can miss things, so you have the last word."],
       ["Ready for each opening", "Paste the job post. You see what you already have, what is missing, and changes that start from your real experience."],
-      ["Yours to take", "Download it in PDF or Word, in English or Spanish, with no watermark."],
+      ["Yours to take", "Download it in PDF or Word, in Spanish, English, French, German, Portuguese or Italian, with no watermark."],
     ],
     compare: "Why not just ask an AI chat?",
     compareHead: ["What matters", "General AI chat", "Simón Jobs Lite"],
@@ -303,8 +303,6 @@ export const en: Dictionary = {
     moveHint: "Drag to change the order, or use the up and down arrows.",
     moved: (name, at, total) => `${name}: place ${at} of ${total}`,
     cvLang: "Resume language",
-    es: "Spanish",
-    en: "English",
     translating: "Translating your resume…",
     translated: "Done, your resume is translated. Undo takes you back to the previous one.",
     kept: (n) => (n === 1 ? "One text stayed as it was because I found no faithful translation." : `${n} texts stayed as they were because I found no faithful translation.`),
@@ -545,7 +543,7 @@ export const en: Dictionary = {
     draft: "Draft. The details in brackets and a lawyer's review are missing.",
     blanks: { name: "[full name of the person responsible]", address: "[address of the person responsible]", email: "[email for privacy matters]" },
     sections: (name, address, email) => [
-      ["Who answers for your data", `${name}, with address at ${address}, is responsible for the personal data you give us in Simón Jobs Lite. For anything about privacy, write to ${email}.`],
+      ["Who answers for your data", `${name}, with address at ${address}, is responsible for the personal data you give us in Simón Jobs Lite. For anything about privacy, write to ${email}.`, "This text is a translation. If the two differ, the Spanish version prevails."],
       [
         "What we keep",
         "Your name, your email, the page language and three dates: when you signed up, when you last signed in and, if you asked for news, since when. We don't ask for sensitive data.",

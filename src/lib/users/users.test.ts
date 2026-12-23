@@ -1,3 +1,4 @@
+import { langs } from "../lang";
 import { ConditionalCheckFailedException, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import type { SESv2Client } from "@aws-sdk/client-sesv2";
 import { describe, expect, it, vi } from "vitest";
@@ -79,7 +80,7 @@ describe("the message", () => {
     const { input } = send.mock.calls[0][0];
     expect(input).toMatchObject({ FromEmailAddress: "Lite <no-reply@lite.co>", TenantName: "lite-codes", ConfigurationSetName: "lite-codes", Destination: { ToAddresses: ["ana@b.co"] } });
     expect(input.Content.Raw).toBeUndefined();
-    for (const lang of ["es", "en"] as const) {
+    for (const lang of langs) {
       const { subject, text } = codeMessage("012345", lang);
       expect(subject + text).toContain("012345");
       expect(subject + text).not.toMatch(/https?:|www\.|\.com|[—–]/);

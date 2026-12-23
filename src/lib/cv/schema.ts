@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const langSchema = z.enum(["es", "en"]);
+export const langSchema = z.enum(["es", "en", "fr", "de", "pt", "it"]);
 export type Lang = z.infer<typeof langSchema>;
 
 const text = (max: number) => z.string().max(max);

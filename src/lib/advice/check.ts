@@ -25,7 +25,7 @@ export function isQuoted(cv: Cv, quote: string): boolean {
   return entries(cv).some((texts) => texts.some((text) => text.includes(all)) || parts.every((part) => texts.some((text) => text.includes(part))));
 }
 
-const YEARS = /(\d+)\s*(?:\+|o m[aá]s|or more)?\s*(?:a[nñ]os?|years?)/i;
+const YEARS = /(\d+)\s*(?:\+|o m[aá]s|or more|ou mais|ou plus|oder mehr|o pi[uù])?\s*(?:a[nñ]os?|years?|ans(?!\p{L})|ann[eé]es?|jahre?n?|ann[oi])/iu;
 
 /** Years between the first and the last date of any job. Rough on purpose: it only stops claims far from the CV. */
 function yearsWorked(cv: Cv, now: Date): number {
@@ -35,7 +35,7 @@ function yearsWorked(cv: Cv, now: Date): number {
   return (isWorking ? now.getFullYear() : Math.max(...years)) - Math.min(...years);
 }
 
-const ANY_WORK = /\b(?:de|of|experiencia|experience|laboral|profesional|professional|work|minimo|minimum|at least|al menos|total|in)\b/g;
+const ANY_WORK = /\b(?:de|of|experiencia|experience|laboral|profesional|professional|work|minimo|minimum|at least|al menos|total|in|d|au moins|minimum|travail|professionnelle|berufserfahrung|arbeitserfahrung|erfahrung|mindestens|beruflich|trabalho|profissional|pelo menos|no minimo|esperienza|lavoro|lavorativa|professionale|almeno|di)\b/g;
 
 /** "Mar 2019 - Present": the dates that the count comes from. */
 function span(cv: Cv): string {
@@ -48,7 +48,7 @@ function span(cv: Cv): string {
 /** Every tool and figure is known. In "PhD or MSc in AI" one of the two is enough, as long as the quote or the CV backs that one. */
 function isCovered(what: string, quote: string, known: string): boolean {
   if (!missingWord(concreteWords(what), known)) return true;
-  const options = what.split(/\s+(?:or|o|u)\s+/i);
+  const options = what.split(/\s+(?:or|o|u|ou|oder)\s+/i);
   return options.length > 1 && options.some((option) => {
     const names = concreteWords(`· ${option}`);
     if (names.length > 0) return !missingWord(names, known);
@@ -58,7 +58,7 @@ function isCovered(what: string, quote: string, known: string): boolean {
 }
 
 /** A count, or a place among the authors, is more than having published. */
-const MORE_THAN_PAPERS = /\d|first.author|lead.author|primer\p{L}* autor|autor\p{L}* principal/u;
+const MORE_THAN_PAPERS = /\d|first.author|lead.author|primer\p{L}* autor|premier auteur|erstautor|primeir\p{L}* autor|prim\p{L}* autore|autor\p{L}* principal/u;
 
 /** The paper that proves it: the one quoted, or one of the CV that names what the ad names. An award does not. */
 function paperFor(what: string, quote: string, cv: Cv): string | null {
@@ -95,7 +95,7 @@ export function checkMatch(match: Match, cv: Cv, said: string, now = new Date())
   return { requirements: requirements.sort((a, b) => order[a.status] - order[b.status]) };
 }
 
-const NEEDS_FACT = /\d|%|cifra|numero|cuant|fecha|resultad|figure|number|how many|date|metric|result/;
+const NEEDS_FACT = /\d|%|cifra|numero|cuant|fecha|resultad|figure|number|how many|date|metric|result|chiffre|combien|zahl|datum|daten von|ergebnis|wie viele|quant|quando|cifr|risultat|dato/;
 
 /** Drops quotes that are not in the CV. A recommendation about figures or dates always needs the person. */
 export function checkImprovements(card: Improvements, cv: Cv): Improvements {
@@ -108,7 +108,7 @@ export function checkImprovements(card: Improvements, cv: Cv): Improvements {
   };
 }
 
-const ADDRESS_OR_PRICE = /https?:|www\.|\b[\w-]+\.(?:com|org|net|mx|edu|io)\b|[$€£]\s?\d|\d\s?(?:usd|mxn|d[oó]lares|pesos|dollars)\b/i;
+const ADDRESS_OR_PRICE = /https?:|www\.|\b[\w-]+\.(?:com|org|net|mx|edu|io)\b|[$€£]\s?\d|\d\s?(?:usd|mxn|d[oó]lares|pesos|dollars|euros?|reais)\b/i;
 
 /** The model has no internet: addresses and prices go out, and so does anything it says the person has and is not in the CV. */
 export function checkPaths(card: Paths, cv: Cv): Paths {

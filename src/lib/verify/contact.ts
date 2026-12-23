@@ -2,7 +2,7 @@ import { fold, mask } from "./text";
 
 const email = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/g;
 const domain = "(?:[a-z0-9-]+\\.)+(?:com|org|net|edu|gob|gov|io|dev|app|me|co|mx|es|us|uk|ca|ar|cl|pe|info|biz|tech|ai|online|site|xyz|page|link|design|art|studio)";
-const url = new RegExp(`(?:https?:\\/\\/|www\\.)[^\\s,;|<>()]+|(?<![a-z0-9@.-])${domain}(?![a-z0-9-])(?:\\/[^\\s,;|<>()]*)?`, "g");
+const url = new RegExp(`(?:https?:\\/\\/|www\\.)[^\\s,;|<>()]+|(?<![a-z0-9@.-])${domain}(?![a-z0-9-])(?:\\/[^\\s,;|<>()]*)?|(?<![a-z0-9@.-])(?:[a-z0-9-]+\\.)+(?:de|fr|it|pt|ch|at|be|lu|br|eu)\\/[^\\s,;|<>()]*`, "g");
 const notUrl = /^(?:asp|vb|ado|ml)\.net$/;
 const digitRun = /\+?\(?\d[\d ().-]*\d/g;
 

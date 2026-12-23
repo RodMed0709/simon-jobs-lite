@@ -1,3 +1,6 @@
+import type { Lang } from "../cv/schema";
+import { conceptsIn, moreIgnored, morePhrases, splitCompound, type NewLang } from "./lexicon-more";
+
 /**
  * Spanish and English words for the same thing in job titles, degrees and
  * institutions. An English word may sit in several lists ("manager" is gerente,
@@ -237,16 +240,23 @@ const ignored = new Set(
 
 export type Term = { concepts: string[]; known: boolean };
 
-/** Meaningful words of a phrase, each with every concept it may stand for. */
-export function terms(plainWords: string): Term[] {
+const isNew = (lang: Lang | null): lang is NewLang => lang !== null && lang !== "es" && lang !== "en";
+const allPhrases = [...phrases, ...Object.values(morePhrases).flat()];
+
+/** Meaningful words of a phrase, each with every concept it may stand for. `lang` is the one the text is written in. */
+export function terms(plainWords: string, lang: Lang | null = null): Term[] {
+  const own = isNew(lang) ? lang : null;
   let text = plainWords;
-  for (const [pattern, name] of phrases) text = text.replace(pattern, name);
-  const all = text.split(" ").filter(Boolean);
-  const kept = all.filter((word) => !ignored.has(word));
+  for (const [pattern, name] of [...(own ? morePhrases[own] : []), ...phrases]) text = text.replace(pattern, name);
+  const all = text.split(" ").filter(Boolean).flatMap((word) => (own === "de" ? splitCompound(word) : [word]));
+  const skipped = own ? moreIgnored[own] : ignored;
+  const kept = all.filter((word) => !skipped.has(word));
   return (kept.length > 0 ? kept : all).map((word) => {
-    if (/^q[a-z]+$/.test(word) && phrases.some(([, name]) => name === word)) return { concepts: [word], known: true };
-    const found = byStem.get(stem(word));
-    return found ? { concepts: found, known: true } : { concepts: [stem(word)], known: false };
+    if (/^q[a-z]+$/.test(word) && allPhrases.some(([, name]) => name === word)) return { concepts: [word], known: true };
+    const found = (own && conceptsIn(own, word)) ?? byStem.get(stem(word));
+    if (!found) return { concepts: [stem(word)], known: false };
+    // With the word itself last: a name reads the same in every language.
+    return { concepts: own ? [...found, stem(word)] : found, known: true };
   });
 }
 

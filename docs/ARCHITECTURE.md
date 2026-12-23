@@ -23,8 +23,7 @@ The code says `cv` where the page says "resume".
 | `src/lib/limits` | Daily counters per address, per account and for the whole site |
 | `src/lib/users` | Registration, off by default: codes by email, sessions and who may use the AI. Behind two interfaces, `store.ts` and `mailer.ts`. See [ACCOUNTS.md](ACCOUNTS.md) |
 | `src/components/account` | The sign-up dialog, the account page and the privacy notice |
-| `src/i18n` | Every text of the interface, in Spanish and English |
-
+| `src/i18n` | Every text of the interface, one file per language. The browser loads only the one in use |
 | `evals` | Real requests to the model, run by hand. They cost money |
 
 Tests sit next to the code they test.
@@ -113,18 +112,18 @@ TypeScript finds most of the places by itself: start with the first step and fol
 
 1. Add its name to `CvStyle` and `cvStyles` in `lib/export/styles.ts`. If it has no colour, say so in `usesAccent`.
 2. Give it a theme for the PDF in `lib/export/pdf-theme.ts` and for Word in `lib/export/docx.ts`.
-3. Add its name in both languages in `src/i18n` (`sheet.styles`), and when to use it (`templates.why`).
+3. Add its name in every language in `src/i18n` (`sheet.styles`), and when to use it (`templates.why`).
 4. Add `.sheet-<name>` in `src/app/styles/sheet.css`. The small previews use the same CSS. *
 
 To retire one, say which style takes its place in `formerStyles` (`lib/state/doc.ts`), so saved resumes still open.
 
 ### A language
 
-1. Add its code to `langSchema` in `lib/cv/schema.ts`.
-2. Write its dictionary in `src/i18n` and register it in `index.ts`. Teach `pick.ts` to choose it. *
-3. Fill in the tables by language: `ai/prompts.ts`, `ai/translate.ts`, `export/model.ts`, `state/sample.ts` and `verify/text.ts`, all under `lib`.
-4. Add its months, numbers and job words to `lib/verify` (`dates.ts`, `numbers.ts`, `lexicon.ts`), and its verbs to `lib/ai/wording.ts`, with tests. Without them the checks miss facts in that language. *
-5. Add it to the two switches: `components/chrome.tsx` (interface) and `components/editor/toolbar.tsx` (resume). *
+1. Add its code to `langSchema` in `lib/cv/schema.ts`, and its names and locale to `lib/lang.ts`. The type checker then lists most of what is missing; the steps with * it can't see.
+2. Write its dictionary in `src/i18n`, in the order of `es.ts`, and give it a line in the loader of `index.ts`.
+3. Fill in the tables by language: `months.ts`, `cv/sections.ts`, `ai/prompts.ts`, `ai/translate-dates.ts`, `state/sample.ts`, `verify/text.ts` and `users/mailer.ts`, all under `lib`.
+4. Add its numbers to `verify/spelled.ts`, its job words to `verify/lexicon-more.ts`, its trades to `jobs/titles.ts`, and its verbs and small words to `ai/wording.ts`, `ai/advice.ts`, `ai/sense.ts` and `ai/scale.ts`. Leave out words that mean something else in another language: the lists read all of them at once. Without this the checks miss claims in that language. *
+5. Add it to `verify/languages.test.ts`, `ai/languages.test.ts` and `evals/languages.eval.ts`. *
 
 ### An operation
 

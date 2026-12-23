@@ -10,11 +10,11 @@ Update your resume (CV) by chatting. Tell the pencil what changed at work, read 
 
 <sub>Recorded on a real deployment. Playback is faster than real time, most of all while the AI answers. The person, the photo and the jobs are made up.</sub>
 
-| Find jobs that fit | Drag it or ask the pencil | Templates, photo and Spanish |
+| Find jobs that fit | Drag it or ask the pencil | Templates, photo and six languages |
 |---|---|---|
 | ![A list of jobs that says why each one fits, and a resume matched to one of them](docs/jobs.gif) | ![A section is dragged to the top, and the pencil makes a job shorter](docs/edit.gif) | ![Four templates, a photo that is zoomed and placed, and the resume in Spanish](docs/looks.gif) |
 
-It is for people whose resume is out of date and who find it hard to write about their own work. The page and the resume work in Spanish and English.
+It is for people whose resume is out of date and who find it hard to write about their own work. The page and the resume work in six languages: Spanish, English, French, German, Portuguese (Brazil) and Italian. Each is chosen on its own, so a page in French can hold a resume in German.
 
 ## Try it in 2 minutes
 
@@ -214,7 +214,9 @@ The tests never call Bedrock. [`evals`](evals/README.md) does: it has 60 real re
 - In a job match the code can tell a tool or a figure from the post, but not a vague exaggeration such as "office tools" for somebody who only listed Word.
 - The career ideas come from the model's general knowledge. Nobody checks that a course or certification exists.
 - The check on lost words ("every day", "only", "without") and the one on inflated verbs work from word lists too, and a reworded version they don't know is put back as it was.
-- The check on inflated verbs works from a word list in Spanish and English. It will miss verbs that are not on it.
+- The check on inflated verbs works from word lists. It will miss verbs that are not on them.
+- French, German, Portuguese and Italian came later, and some checks are weaker there. Figures, dates, names, e-mails and phones are checked as in Spanish and English. The lists of verbs that claim authority and of small words such as "only" are shorter, and words that mean something else in another language are left out: "chef" alone in French, "leite" in German (milk in Portuguese), "due" and "sei" as numbers in Italian. In German every noun has a capital, so a tool the page does not know is not told apart from a plain noun.
+- A translated text that comes back as it was is asked for again, and counted for the person if it stays. One or two words, such as a skill, may stay in the old language without a warning.
 - The resume lives in one browser. Clear its data and the resume is gone, so download a copy.
 
 ## Where it comes from

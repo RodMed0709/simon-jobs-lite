@@ -48,20 +48,20 @@ export function spotOfQuote(cv: Cv, quote: string): Spot | null {
 }
 
 const topics: [SectionKey, RegExp][] = [
-  ["languages", /\b(languages?|idiomas?|bilingual|bilingue|fluent|english|ingles|spanish|espanol|french|frances|german|aleman|portuguese|portugues)\b/],
-  ["certifications", /\b(certificat\w*|certified|certificad\w*|licenses?|licencias?)\b/],
-  ["education", /\b(education|educacion|degrees?|bachelor\w*|masters?|phd|doctorado|maestria|licenciatura|titulo universitario|estudios|school|escuela|university|universidad|carrera)\b/],
-  ["skills", /\b(skills?|habilidades|aptitudes|tools|herramientas|technologies|tecnologias|conocimientos)\b/],
-  ["summary", /\b(summary|resumen|perfil|profile)\b/],
-  ["experience", /\b(experience|experiencia|years?|anos|jobs?|work|trabajos?|puestos?|roles?|achievements?|logros?|bullets?|responsibilities|led|leadership|liderazgo|management)\b/],
+  ["languages", /\b(languages?|idiomas?|bilingual|bilingue|fluent|english|ingles|spanish|espanol|french|frances|german|aleman|portuguese|portugues|langues?|sprachen?|sprachkenntnisse|linguas?|lingue|anglais|englisch|inglese|espagnol|spanisch|spagnolo|allemand|deutsch|tedesco|italien|italiano)\b/],
+  ["certifications", /\b(certificat\w*|certified|certificad\w*|licenses?|licencias?|zertifi\w*|certifica\w*|weiterbildung\w*)\b/],
+  ["education", /\b(education|educacion|degrees?|bachelor\w*|masters?|phd|doctorado|maestria|licenciatura|titulo universitario|estudios|school|escuela|university|universidad|carrera|formations?|etudes|diplomes?|ecole|universite|ausbildung|studium|abschluss|schule|universitat|formacao|faculdade|escola|universidade|graduacao|istruzione|formazione|studi|laurea|scuola|universita)\b/],
+  ["skills", /\b(skills?|habilidades|aptitudes|tools|herramientas|technologies|tecnologias|conocimientos|competences?|outils|kenntnisse|fahigkeiten|werkzeuge|ferramentas|conhecimentos|competenze|strumenti)\b/],
+  ["summary", /\b(summary|resumen|perfil|profile|profil|kurzprofil|zusammenfassung|resumo|profilo|sommario)\b/],
+  ["experience", /\b(experience|experiencia|years?|anos|jobs?|work|trabajos?|puestos?|roles?|achievements?|logros?|bullets?|responsibilities|led|leadership|liderazgo|management|experiences|travail|postes?|emplois?|erfahrung|berufserfahrung|arbeit|stellen?|punkte?|trabalhos?|empregos?|cargos?|vagas?|itens|esperienz[ae]|lavor[oi]|ruol[oi]|punt[oi])\b/],
 ];
 
 const contact: [string, RegExp][] = [
-  ["person.phone", /\b(phone|telefono|celular)\b/],
+  ["person.phone", /\b(phone|telefono|celular|telephone|telefon\w*|handynummer|telefone|cellulare)\b/],
   ["person.email", /\b(e ?mail|correo)\b/],
-  ["person.location", /\b(city|ciudad|location|ubicacion)\b/],
-  ["person.headline", /\b(headline|occupation|ocupacion|titular)\b/],
-  ["person", /\b(links?|enlaces?|linkedin|github|portfolio|portafolio|contact|contacto)\b/],
+  ["person.location", /\b(city|ciudad|location|ubicacion|ville|stadt|wohnort|cidade|citta)\b/],
+  ["person.headline", /\b(headline|occupation|ocupacion|titular|metier|profession|beruf|profissao|ocupacao|professione)\b/],
+  ["person", /\b(links?|enlaces?|linkedin|github|portfolio|portafolio|contact|contacto|liens?|coordonnees|kontakt\w*|contato|contatt[oi])\b/],
 ];
 
 const shows = (cv: Cv, section: SectionRef) => cv.sectionOrder.includes(section);

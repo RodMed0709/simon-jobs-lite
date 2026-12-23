@@ -7,8 +7,8 @@ import { wrapLanguageModel } from "ai";
 import { expect, test, vi } from "vitest";
 import { applyOperations } from "../src/lib/cv/operations";
 import { proposalSchema, type Operation } from "../src/lib/cv/proposal";
-import type { Cv, Lang } from "../src/lib/cv/schema";
-import { cashier, developer, nurse, student } from "./profiles";
+import type { Cv } from "../src/lib/cv/schema";
+import { cashier, developer, nurse, student, type EvalLang } from "./profiles";
 import { proposalIn, spent, Talk } from "./talk";
 
 const raw = vi.hoisted(() => ({ calls: [] as { prompt: string; input: string }[] }));
@@ -35,7 +35,7 @@ vi.mock("../src/lib/ai/model", async (original) => {
   };
 });
 
-type Row = { cv: Record<Lang, Cv>; say: [es: string, en: string]; keep?: RegExp[]; never?: RegExp[]; done?: RegExp };
+type Row = { cv: Record<EvalLang, Cv>; say: [es: string, en: string]; keep?: RegExp[]; never?: RegExp[]; done?: RegExp };
 
 const DAILY = /todos los d|diari|cada d|every day|daily|each day/i;
 const ABOUT = /unos|aprox|cerca|alrededor|about|around|approx|roughly/i;

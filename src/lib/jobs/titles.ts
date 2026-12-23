@@ -1,16 +1,53 @@
-/** Common trades with their names in both languages, so "Enfermera general" also finds "Registered Nurse". */
+/** Common trades with their names in English and Spanish, so "Enfermera general" also finds "Registered Nurse". */
 
 import { plain } from "../text";
-import type { Lang } from "../cv/schema";
 
-type Trade = Record<Lang, string> & {
+type Trade = {
+  /** What to search for: the sites we ask are in English. */
+  en: string;
+  es: string;
   /** Matched against a title in lower case and without accents. */
   names: RegExp;
   /** Titles that use the same word for something else. */
   not?: RegExp;
 };
 
-const trade = (en: string, es: string, names: string, not?: RegExp): Trade => ({ en, es, names: new RegExp(`(?<![\\p{L}\\p{N}])(?:${names})(?![\\p{L}\\p{N}])`, "u"), not });
+/** The same trades in French, German, Portuguese and Italian, by their name in English. */
+const abroad: Record<string, string> = {
+  nurse: "infirmi(?:er|ere)s?|krankenpfleger(?:in)?|krankenschwester|pflegefachkraft|enfermeir[oa]s?|infermier[aei]",
+  physician: "medecins?|arzt|arztin|medic[oa]",
+  pharmacist: "pharmacien(?:ne)?s?|apotheker(?:in)?|farmacist[aei]",
+  psychologist: "psychologues?|psychologe|psychologin|psicolog[aeio]|therapeut(?:in)?",
+  teacher: "enseignante?s?|professeure?s?|lehrer(?:in)?|lehrkraft|professora?|insegnant[ei]|docent[ei]",
+  accountant: "comptables?|comptabilite|\\p{L}*buchhalter(?:in)?|buchhaltung|contador(?:a)?|contabilidade|contabil[ei]|ragionier[ae]",
+  auditor: "auditeurs?|auditrice|wirtschaftsprufer(?:in)?|revisor[ei]?",
+  "financial analyst": "analyste financi(?:er|ere)|finanzanalyst(?:in)?|analista (?:financeir[oa]|finanziari[oa])",
+  cook: "cuisini(?:er|ere)s?|commis de cuisine|chef de cuisine|koch|kochin|cozinheir[oa]s?|cuoc[oa]|cuochi",
+  waiter: "serveu(?:r|se)s?|kellner(?:in)?|garcom|garconete|camerier[aei]",
+  driver: "chauffeurs?|livreu(?:r|se)s?|\\p{L}*fahrer(?:in)?|motoristas?|entregador(?:a)?|autist[ai]|corriere",
+  "warehouse worker": "magasini(?:er|ere)s?|preparat(?:eur|rice) de commandes|lagerist(?:in)?|lagermitarbeiter(?:in)?|almoxarife|estoquista|magazzinier[ei]",
+  "data scientist": "cientista de dados",
+  "data engineer": "ingenieure? (?:de |des )?donnees|dateningenieur(?:in)?|engenheir[oa] de dados",
+  "data analyst": "analyste (?:de |des )?donnees|datenanalyst(?:in)?|analista (?:de dados|dati)",
+  "software engineer": "developpeu(?:r|se)s?(?: \\p{L}+)*|ingenieure? (?:logiciel|informatique)|\\p{L}*entwickler(?:in)?|programmierer(?:in)?|desenvolvedor(?:a)?(?: \\p{L}+)*|engenheir[oa] de software|sviluppat(?:ore|rice)(?: \\p{L}+)*|ingegner[ea] (?:del )?software",
+  "project manager": "chef(?:fe)? de projets?|projektleiter(?:in)?|projektmanager(?:in)?|(?:gerente|coordenadora?) de projetos?|project leader|responsabile (?:di )?progett[oi]",
+  "product manager": "chef(?:fe)? de produits?|produktmanager(?:in)?|gerente de produtos?",
+  "graphic designer": "graphistes?|grafiker(?:in)?|grafikdesigner(?:in)?|designer grafic[oa]|grafic[oa]",
+  "marketing specialist": "chargee? de marketing|marketingmanager(?:in)?|analista de marketing",
+  "sales representative": "vendeu(?:r|se)s?|commercia(?:l|le|ux)|verkaufer(?:in)?|vertrieb\\p{L}*|vendedor(?:a)?|vendas|venditor[ei]|venditrice|commess[oa]|vendite",
+  "customer support": "(?:service|relation|support) clients?|kunden(?:service|support|betreuung|dienst|betreuer|berater)(?:in)?|atendimento ao cliente|atendente|assistenza clienti|servizio clienti",
+  recruiter: "recruteu(?:r|se)s?|ressources humaines|personalreferent(?:in)?|recrutador(?:a)?|risorse umane|selezionat(?:ore|rice)",
+  "administrative assistant": "assistante? administrati(?:f|ve)|secretaires?|receptionnistes?|sekretar(?:in)?|burokauf(?:mann|frau)|burokraft|empfangsmitarbeiter(?:in)?|assistente administrativ[oa]|impiegat[oa] amministrativ[oa]|segretari[oa]",
+  translator: "traduct(?:eur|rice)s?|ubersetzer(?:in)?|tradutor(?:a)?|tradutt(?:ore|rice)",
+  writer: "redact(?:eur|rice)s?|redakteur(?:in)?|texter(?:in)?|redator(?:a)?|redatt(?:ore|rice)",
+  lawyer: "avocate?s?|juristes?|(?:rechts)?anwalt|(?:rechts)?anwaltin|jurist(?:in)?|advogad[oa]s?|avvocat[oa]",
+  architect: "architectes?|architekt(?:in)?|arquitet[oa]s?|architett[oa]",
+  electrician: "electricien(?:ne)?s?|elektriker(?:in)?|eletricistas?|elettricist[ai]",
+  "mechanical engineer": "ingenieure? mecanique|maschinenbauingenieur(?:in)?|engenheir[oa] mecanic[oa]|ingegner[ea] meccanic[oa]",
+  "civil engineer": "ingenieure? (?:genie )?civil|bauingenieur(?:in)?|engenheir[oa] civil|ingegner[ea] civile",
+};
+
+const trade = (en: string, es: string, names: string, not?: RegExp): Trade => ({ en, es, names: new RegExp(`(?<![\\p{L}\\p{N}])(?:${[names, abroad[en]].filter(Boolean).join("|")})(?![\\p{L}\\p{N}])`, "u"), not });
 
 /** The first that fits wins, so the narrow ones go before the wide ones. */
 export const trades: Trade[] = [
@@ -69,9 +106,9 @@ export function isTrade(title: string, { names, not }: Trade): boolean {
 
 export type Level = 0 | 1 | 2 | 3;
 const LEVELS: [Level, RegExp][] = [
-  [3, /\b(?:director|directora|head|vp|vice president|chief|cto|cfo|ceo|coo|executive director|vicepresidente)\b/],
+  [3, /\b(?:director|directora|head|vp|vice president|chief|cto|cfo|ceo|coo|executive director|vicepresidente|directeur|directrice|direktor(?:in)?|geschaftsfuhrer(?:in)?|diretora?|direttore|direttrice)\b/],
   [2, /\b(?:senior|sr|staff|lead|principal|semi ?senior plus)\b/],
-  [0, /\b(?:intern|internship|trainee|junior|jr|entry[- ]level|graduate|becari[oa]|practicante|pasante|aprendiz)\b/],
+  [0, /\b(?:intern|internship|trainee|junior|jr|entry[- ]level|graduate|becari[oa]|practicante|pasante|aprendiz|stagiaire|apprentie?|praktikant(?:in)?|werkstudent(?:in)?|auszubildende[r]?|estagiari[oa]|stagista|tirocinante|apprendista)\b/],
 ];
 
 /** Null when the title does not say. */

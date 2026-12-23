@@ -1,0 +1,21 @@
+/* The two lists of languages: the page's and the resume's. What shows is ours; the native list lies on top, without colour. */
+.lang-select { position: relative; display: inline-flex; min-height: 44px; border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.lang-select.lang { border: 1.5px solid var(--rule); }
+.lang-now { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px 0 12px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.lang-select.cv-lang { background: none; }
+.cv-lang .lang-now { padding: 0 6px; }
+.cv-lang .lang-long { text-decoration: underline; text-decoration-color: var(--marker); text-decoration-thickness: 4px; text-underline-offset: 3px; }
+.lang-short { display: none; }
+/* 16px keeps iOS from zooming in */
+.lang-select select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.lang-select select:disabled { cursor: default; }
+.lang-select select option { color: #1d2b26; background: #fff; }
+.lang-select:hover:not(:has(:disabled)) { background: var(--green-soft); }
+.lang-select:has(:disabled) .lang-now { opacity: .5; }
+.lang-select:has(:focus-visible) { outline: 3px solid var(--focus, currentColor); outline-offset: 2px; }
+
+@media (max-width: 640px), (max-width: 960px) and (max-height: 500px) {
+  .lang-long { display: none; }
+  .lang-short { display: inline; }
+  .lang-now { padding: 0 8px; gap: 2px; }
+}

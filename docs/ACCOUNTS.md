@@ -127,7 +127,7 @@ Each step needs the owner's yes. Nothing here has been done.
    aws cloudformation describe-stacks --stack-name <stack> --query "Stacks[0].Outputs"
    ```
 
-4. **Complete the privacy notice** and have a lawyer read it. The name, address and email of whoever answers for the data go in variables, never in the repository. Without them production does not turn registration on.
+4. **Complete the privacy notice** and have a lawyer read it. The Spanish text is the one that counts, and each translation says so. **The French, German, Portuguese and Italian translations were written by an AI and no person has reviewed them.** Somebody who reads each language well has to compare them with the Spanish one (`notice` in `src/i18n`) before `ACCOUNTS=on`. The name, address and email of whoever answers for the data go in variables, never in the repository. Without them production does not turn registration on.
 
 5. **Set the variables in `preview`, deploy, and register with a real inbox.** Then the same with `production`:
 

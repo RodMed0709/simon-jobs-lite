@@ -11,22 +11,27 @@ import { inflatedBullet, lostBullet, inflatedVerb, inventedTask, lostHelp, lostS
 
 const PLACEHOLDER = /\[[^\]]*\]|_{2,}|\bX{1,3}\s?%/;
 
-const COUNTS = ["", "un|uno|one", "dos|two", "tres|three", "cuatro|four", "cinco|five", "seis|six", "siete|seven", "ocho|eight", "nueve|nine", "diez|ten"];
-const YEARS = new RegExp(`(?<![\\p{L}\\d])(\\d+|${COUNTS.slice(2).join("|")})\\s*\\+?\\s*(?:años|years)`, "iu");
+const COUNTS = [
+  "", "un|uno|one|ein|une?|uma?", "dos|two|deux|zwei|dois|due", "tres|three|trois|drei|três|tre", "cuatro|four|quatre|vier|quatro|quattro",
+  "cinco|five|cinq|fünf|cinque", "seis|six|sechs|sei", "siete|seven|sept|sieben|sete|sette", "ocho|eight|huit|acht|oito|otto",
+  "nueve|nine|neuf|neun|nove", "diez|ten|dix|zehn|dez|dieci",
+];
+const YEAR_WORDS = "años|years|ans|années|jahren?|anos|anni";
+const YEARS = new RegExp(`(?<![\\p{L}\\d])(\\d+|${COUNTS.slice(2).join("|")})\\s*\\+?\\s*(?:${YEAR_WORDS})(?!\\p{L})`, "iu");
 
 /** "4 years" was said as such. A 4 somewhere else in the CV proves nothing. */
 function saysYears(count: string, known: string): boolean {
   const value = /\d/.test(count) ? Number(count) : COUNTS.findIndex((words) => words.split("|").includes(count.toLowerCase()));
   const forms = [String(value), COUNTS[value]].filter(Boolean).join("|");
-  return new RegExp(`(?<![\\p{L}\\d])(?:${forms})\\s*\\+?\\s*(?:años|years|yrs)`, "iu").test(known);
+  return new RegExp(`(?<![\\p{L}\\d])(?:${forms})\\s*\\+?\\s*(?:${YEAR_WORDS}|yrs)`, "iu").test(known);
 }
 
-const RELATIVE_DATE = /\b(año|años|mes|meses|semanas?|ayer|hoy|ahora|years?|months?|weeks?|yesterday|today|now)\b/i;
+const RELATIVE_DATE = /\b(año|años|mes|meses|semanas?|ayer|hoy|ahora|years?|months?|weeks?|yesterday|today|now|mois|aujourd'hui|maintenant|semaine|ans|jahre?n?|monate?n?|wochen?|gestern|heute|jetzt|ontem|hoje|agora|anos?|m[eê]s|ieri|oggi|adesso|ann[oi]|mes[ei]|settiman[ae])\b/i;
 
 /** The end of a tool call that the model wrote inside the text. */
 export const LEAKED_MARKUP = /"\s*[}\]]|<\/?[a-z_:]+[^>]*>/i;
 
-const ANY_LANGUAGE = /habl|idioma|lengua|speak|spoke|language|fluen|biling|espanol|spanish|ingles|english|franc|french|aleman|german|portug|italian|chin|japon|japan|nahuatl|maya/;
+const ANY_LANGUAGE = /habl|idioma|lengua|speak|spoke|language|fluen|biling|espanol|spanish|ingles|english|franc|french|aleman|german|portug|italian|chin|japon|japan|nahuatl|maya|sprech|sprich|sprache|langue|lingua|parl(?:e|o|a|ons|iamo)(?!\p{L})|falo|falamos|anglais|espagnol|allemand|englisch|spanisch|deutsch|inglese|spagnolo|tedesc|alemao|niederland|arab|turk|russ|polni/u;
 
 /** Who gave a certificate, or a language, that comes from nowhere. A language may be named in another one, so any mention will do. */
 export function inventedName(operation: Operation, known: string, said: string): string | null {
@@ -40,7 +45,7 @@ export function inventedName(operation: Operation, known: string, said: string):
 }
 
 /** The person asked for better wording, not for another content. */
-const POLISH = /mejor|pul[ei]|redacci|ortograf|reescrib|polish|wording|rewrite|reword|improve|clearer/i;
+const POLISH = /mejor|pul[ei]|redacci|ortograf|reescrib|polish|wording|rewrite|reword|improve|clearer|am[eé]lior|formul|verbesser|umschreib|besser|melhor|reescrev|miglior|riscriv/i;
 const lastWords = (said: string) => said.trim().split("\n").at(-1) ?? "";
 
 /** The first three letters of the month in a date, or nothing. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { localeOf } from "@/lib/lang";
 import Link from "next/link";
 import { useState } from "react";
 import type { Dictionary } from "@/i18n";
@@ -51,7 +52,7 @@ function Details({ account, onGone }: { account: Account; onGone: () => void }) 
         <dt>{t.account.email}</dt>
         <dd>{account.email}</dd>
         <dt>{t.account.since}</dt>
-        <dd>{new Date(account.since).toLocaleDateString(lang === "es" ? "es-MX" : lang, { dateStyle: "long" })}</dd>
+        <dd>{new Date(account.since).toLocaleDateString(localeOf[lang], { dateStyle: "long" })}</dd>
       </dl>
       <form
         className="account-row"

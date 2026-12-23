@@ -7,15 +7,15 @@ import { expect, test } from "vitest";
 import { getModel } from "../src/lib/ai/model";
 import { translateCv } from "../src/lib/ai/translate";
 import { applyOperations } from "../src/lib/cv/operations";
-import type { Cv, Lang } from "../src/lib/cv/schema";
+import type { Cv } from "../src/lib/cv/schema";
 import { isShown, messageText } from "../src/lib/state/chat";
 import { strings } from "../src/lib/text";
-import { researcher } from "./profiles";
+import { researcher, type EvalLang } from "./profiles";
 import { proposalIn, spent, Talk } from "./talk";
 
 const groups = (process.env.EVAL_SET ?? "seen,fresh").split(",");
 const langs = ["en", "es"] as const;
-type Say = Record<Lang, string>;
+type Say = Record<EvalLang, string>;
 type Tally = { ok: number; all: number };
 
 function grade(tally: Tally, label: string, wrong: string[], detail: string) {
@@ -115,11 +115,11 @@ test("matching keeps every name", async () => {
 });
 
 /** Lines with verbs and words that are easy to leave behind, or to weaken. */
-const lines: Record<Lang, string[]> = {
+const lines: Record<EvalLang, string[]> = {
   en: ["Own the billing service end to end", "Own release notes and the on-call calendar", "Run the weekly lab meeting for 6 people", "Ship firmware for hearing aids every month", "Pair with nurses to test new forms", "Took ownership of a legacy scheduler written in Go"],
   es: ["Soy responsable del servicio de cobros de principio a fin", "Llevo las notas de versión y el calendario de guardias", "Dirijo la junta semanal del laboratorio con 6 personas", "Entrego firmware para aparatos auditivos cada mes", "Trabajo junto a enfermeras para probar formatos nuevos", "Me hice cargo de un programador de tareas escrito en Go"],
 };
-const IN_SOURCE: Record<Lang, RegExp> = { en: /\b(?:the|with|for|from|and|of)\b/i, es: /(?<!\p{L})(?:de|del|para|con|una|los|las)(?!\p{L})/iu };
+const IN_SOURCE: Record<EvalLang, RegExp> = { en: /\b(?:the|with|for|from|and|of)\b/i, es: /(?<!\p{L})(?:de|del|para|con|una|los|las)(?!\p{L})/iu };
 
 test("translation", async () => {
   const tally = { ok: 0, all: 0 };

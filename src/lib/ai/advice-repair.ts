@@ -7,13 +7,18 @@ import { proposalSchema, type Operation, type Proposal } from "../cv/proposal";
 import type { Lang } from "../cv/schema";
 import { plain, sentences } from "../text";
 import type { ChatInput } from "./chat-request";
-import { bulletFromElsewhere, claimGap, currentAsk, isAfterMatch, namesOutside, outsideGap, OWN_REASON, skillFromElsewhere } from "./advice";
+import { bulletFromElsewhere, bulletFromNowhere, claimGap, currentAsk, isAfterMatch, namesOutside, outsideGap, OWN_REASON, skillFromElsewhere } from "./advice";
 import { bulletsBefore, keepNames, keepSummaryNames } from "./names";
 import { proposalGap } from "./proposal-rules";
 import { lostBullet } from "./wording";
 
-const YEARS = /(?:(?:m[aá]s de|over|more than|about|unos|casi|almost|nearly)\s+)?\d+\+?\s*(?:a[nñ]os|years?)(?:\s+(?:de|of)\s+(?:experiencia|experience))?/gi;
-const EXPERIENCE: Record<Lang, string> = { es: "experiencia", en: "experience" };
+const YEARS = /(?:(?:m[aá]s de|over|more than|about|unos|casi|almost|nearly|plus de|environ|pr[eè]s de|[uü]ber|mehr als|rund|mais de|cerca de|pi[uù] di|oltre|circa)\s+)?\d+\+?\s*(?:a[nñ]os|years?|ans|ann[eé]es|jahren?|anni)(?:\s+(?:de |of |d['’]|di )?(?:experi[eê]ncia|exp[eé]rience|\p{L}*erfahrung|esperienza))?/giu;
+const EXPERIENCE: Record<Lang, string> = { es: "experiencia", en: "experience", fr: "expérience", de: "Erfahrung", pt: "experiência", it: "esperienza" };
+
+function withoutMadeUp(before: string[], after: string[], said: string): string[] {
+  const made = bulletFromNowhere(before, after, said);
+  return made === null ? after : withoutMadeUp(before, after.filter((bullet) => bullet !== made), said);
+}
 
 export function repairAsked(input: string, { cv, messages, lang }: ChatInput, said: string): string | null {
   if (!isAfterMatch(messages) && !currentAsk(messages)) return null;
@@ -45,7 +50,7 @@ export function repairAsked(input: string, { cv, messages, lang }: ChatInput, sa
     if (operation.op === "updateExperience" || operation.op === "updateEntry") {
       if (!operation.patch.bullets) return operation;
       const before = bulletsBefore(operation, cv);
-      const bullets = keepNames(before, operation.patch.bullets.filter((bullet) => !bulletFromElsewhere(cv, operation.id, [bullet])));
+      const bullets = keepNames(before, withoutMadeUp(before, operation.patch.bullets.filter((bullet) => !bulletFromElsewhere(cv, operation.id, [bullet])), said));
       // What it left out goes back at the end.
       for (let lost = lostBullet(before, bullets, ""); lost; lost = lostBullet(before, bullets, "")) bullets.push(lost);
       return { ...operation, patch: { bullets } } as Operation;

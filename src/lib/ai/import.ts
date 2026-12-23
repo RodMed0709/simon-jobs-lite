@@ -25,7 +25,7 @@ export function parseImportRequest(body: unknown): { text: string; lang: Lang } 
 // No length limits here: a long field should be fitted by code, not fail the whole import.
 const s = z.string();
 const extractionSchema = z.object({
-  lang: z.enum(["es", "en", "other"]),
+  lang: z.enum([...langSchema.options, "other"]),
   person: z.object({ name: s, headline: s, email: s, phone: s, location: s, links: z.array(s) }),
   summary: s,
   experience: z.array(
@@ -185,7 +185,7 @@ function asInText(order: SectionRef[], data: Extraction, custom: CustomSection[]
 
 /** Sections with a heading of their own in the file. What is over the limits shows later among the omitted lines. */
 function toCustom(sections: Extraction["custom"], text: string): CustomSection[] {
-  const isOpen = (date: string) => new RegExp(`(?:since|from|desde)\\s+${date.trim().replace(/[^\p{L}\p{N}\s]/gu, ".")}`, "iu").test(text);
+  const isOpen = (date: string) => new RegExp(`(?:since|from|desde|depuis|seit|ab|dal|da)\\s+${date.trim().replace(/[^\p{L}\p{N}\s]/gu, ".")}`, "iu").test(text);
   /** One date alone is when it was, not when it began, unless the text says "since". */
   const dates = ({ start, end }: { start: string; end: string }) => {
     const only = start.trim() === end.trim() || !end.trim() ? start : start.trim() ? "" : end;

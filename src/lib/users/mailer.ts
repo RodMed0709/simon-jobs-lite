@@ -12,7 +12,7 @@ export const CODE_MINUTES = 10;
  * The name the person typed is left out on purpose: anybody can type anything there next to somebody else's address,
  * and the message would carry it. There is no link either, so there is nothing to imitate or click.
  */
-const messages: Partial<Record<Lang, (code: string) => { subject: string; text: string }>> & Record<"en", (code: string) => { subject: string; text: string }> = {
+const messages: Record<Lang, (code: string) => { subject: string; text: string }> = {
   es: (code) => ({
     subject: `${code} es tu código de Simón Jobs Lite`,
     text: `Tu código es ${code}\n\nEscríbelo en la página donde lo pediste. Sirve una sola vez y dura ${CODE_MINUTES} minutos. No se lo pases a nadie: nosotros nunca te lo vamos a pedir.\n\nSi no fuiste tú, alguien escribió tu correo por error. No hagas nada y no se guarda ningún dato tuyo.\n\nSimón Jobs Lite`,
@@ -21,9 +21,25 @@ const messages: Partial<Record<Lang, (code: string) => { subject: string; text: 
     subject: `${code} is your Simón Jobs Lite code`,
     text: `Your code is ${code}\n\nType it on the page where you asked for it. It works once and lasts ${CODE_MINUTES} minutes. Don't share it: we will never ask you for it.\n\nIf this wasn't you, somebody typed your address by mistake. Do nothing and none of your details are kept.\n\nSimón Jobs Lite`,
   }),
+  fr: (code) => ({
+    subject: `${code} est ton code Simón Jobs Lite`,
+    text: `Ton code est ${code}\n\nÉcris-le sur la page où tu l'as demandé. Il sert une seule fois et dure ${CODE_MINUTES} minutes. Ne le donne à personne : nous ne te le demanderons jamais.\n\nSi ce n'était pas toi, quelqu'un a tapé ton adresse par erreur. Ne fais rien et aucune de tes données ne sera gardée.\n\nSimón Jobs Lite`,
+  }),
+  de: (code) => ({
+    subject: `${code} ist dein Code für Simón Jobs Lite`,
+    text: `Dein Code ist ${code}\n\nGib ihn auf der Seite ein, auf der du ihn angefordert hast. Er gilt einmal und ${CODE_MINUTES} Minuten lang. Gib ihn niemandem: Wir werden dich nie danach fragen.\n\nWenn du das nicht warst, hat jemand deine Adresse aus Versehen eingetippt. Tu nichts, dann werden keine Daten von dir gespeichert.\n\nSimón Jobs Lite`,
+  }),
+  pt: (code) => ({
+    subject: `${code} é seu código do Simón Jobs Lite`,
+    text: `Seu código é ${code}\n\nDigite na página em que você o pediu. Ele serve uma única vez e vale por ${CODE_MINUTES} minutos. Não passe para ninguém: nós nunca vamos pedir.\n\nSe não foi você, alguém digitou seu endereço por engano. Não faça nada e nenhum dado seu será guardado.\n\nSimón Jobs Lite`,
+  }),
+  it: (code) => ({
+    subject: `${code} è il tuo codice di Simón Jobs Lite`,
+    text: `Il tuo codice è ${code}\n\nScrivilo nella pagina in cui l'hai chiesto. Vale una sola volta e dura ${CODE_MINUTES} minuti. Non darlo a nessuno: noi non te lo chiederemo mai.\n\nSe non sei stato tu, qualcuno ha scritto il tuo indirizzo per errore. Non fare nulla e nessun tuo dato verrà conservato.\n\nSimón Jobs Lite`,
+  }),
 };
 
-export const codeMessage = (code: string, lang: Lang) => (messages[lang] ?? messages.en)(code);
+export const codeMessage = (code: string, lang: Lang) => messages[lang](code);
 
 /**
  * "Simón <a@b.co>" with the name as RFC 2047 asks, because headers only carry ASCII and SES does not translate this one.

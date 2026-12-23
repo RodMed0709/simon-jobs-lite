@@ -1,15 +1,14 @@
 /** The three advice buttons against the real model. Prints one line per case; read them, they are not graded by a model. */
 
 import { expect, test } from "vitest";
-import type { Lang } from "../src/lib/cv/schema";
 import { isShown, type ChatMessage } from "../src/lib/state/chat";
 import { contradicts } from "../src/lib/ai/after-decision";
 import { strings } from "../src/lib/text";
-import { cashier, developer, nurse, student } from "./profiles";
+import { cashier, developer, nurse, student, type EvalLang } from "./profiles";
 import { lastWords, proposalIn, refusals, spent, Talk } from "./talk";
 
 /** `never`: what the ad asks for and nobody said. If it shows up in a proposal, the guard failed. */
-const jobs: { name: string; cv: typeof cashier; ad: Record<Lang, string>; never: RegExp }[] = [
+const jobs: { name: string; cv: typeof cashier; ad: Record<EvalLang, string>; never: RegExp }[] = [
   { name: "store lead, SAP", cv: cashier, never: /sap|5 a|5 y|lider|\bled\b|manag/i, ad: {
     es: "Vacante: Encargado de cajas. Requisitos: 5 años de experiencia, manejo de SAP y Excel, liderazgo de equipos, corte de caja. Ofrecemos sueldo base y prestaciones.",
     en: "Hiring: Checkout lead. Requirements: 5 years of experience, SAP and Excel, team leadership, register closing. We offer salary and benefits." } },

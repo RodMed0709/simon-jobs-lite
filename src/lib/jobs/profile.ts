@@ -2,6 +2,7 @@
 
 import { concreteWords } from "../advice/words";
 import type { Cv } from "../cv/schema";
+import { langs, localeOf } from "../lang";
 import { plain } from "../text";
 import { SAME } from "./same-skills";
 import { countries, MAX_WORDS, wordSchema, type Country } from "./schema";
@@ -17,7 +18,7 @@ export type Profile = {
 
 /** "Analista de datos en Empresa" and "Cook | Kitchen" keep only the job. */
 function bareTitle(title: string): string {
-  const job = title.split(/[|,;•·/(@]|\s[-–—]\s|\s(?:en|at)\s/u)[0].trim();
+  const job = title.split(/[|,;•·/(@]|\s[-–—]\s|\s(?:en|at|chez|bei|na|presso)\s/u)[0].trim();
   const bare = withoutRank(job);
   // "Tech Lead" without its rank is no job at all.
   return /^(?:tech|technical|team|project|product|shift|área|area|equipo|proyecto|turno)?$/iu.test(bare) ? job : bare;
@@ -39,7 +40,7 @@ function searchWords(cv: Cv): string[] {
 }
 
 /** In nearly every resume and every ad: they say nothing about the fit. */
-const COMMON = /^(?:communication|comunicacion|teamwork|trabajo en equipo|leadership|liderazgo|english|ingles|spanish|espanol|office|word|email|internet|organi[sz]ation|organizacion|responsabilidad|puntualidad|problem solving|solucion de problemas|time management|university|universidad|hospital|team|equipo|department|bachelor|master|research|the|and|solutions|architect|professional|administrator|associate|certified|vital|basico|avanzado|basic|advanced|developer|engineer|manager|north|south|east|west|midwest)$/;
+const COMMON = /^(?:communication|comunicacion|teamwork|trabajo en equipo|leadership|liderazgo|english|ingles|spanish|espanol|office|word|email|internet|organi[sz]ation|organizacion|responsabilidad|puntualidad|problem solving|solucion de problemas|time management|university|universidad|hospital|team|equipo|department|bachelor|master|research|the|and|solutions|architect|professional|administrator|associate|certified|vital|basico|avanzado|basic|advanced|francais|anglais|deutsch|englisch|portugues|italiano|inglese|travail en equipe|teamarbeit|teamfahigkeit|trabalho em equipe|lavoro di squadra|kommunikation|comunicacao|comunicazione|organisation|organizacao|organizzazione|puntualita|pontualidade|developer|engineer|manager|north|south|east|west|midwest)$/;
 const HOW_WELL = /\s+(?:avanzad[oa]|intermedi[oa]|basic[oa]|básic[oa]|advanced|intermediate|basic)$/iu;
 
 /** Things the lines of the resume mention in lower case, such as "nómina", kept as they are written there. */
@@ -85,7 +86,7 @@ const MEXICAN_STATES = /\b(?:cdmx|ciudad de mexico|jalisco|guadalajara|nuevo leo
 function country(location: string): Country | null {
   const base = ` ${plain(location).replace(/[^\p{L}]+/gu, " ")} `;
   const named = countries.find((code) =>
-    ["en", "es"].some((lang) => base.includes(` ${plain(new Intl.DisplayNames(lang, { type: "region" }).of(code) ?? code)} `)),
+    langs.some((lang) => base.includes(` ${plain(new Intl.DisplayNames(localeOf[lang], { type: "region" }).of(code) ?? code)} `)),
   );
   // "New Mexico" is not Mexico.
   if (named && !(named === "MX" && base.includes(" new mexico "))) return named;
