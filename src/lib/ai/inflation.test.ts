@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptyCv, type Cv } from "../cv/schema";
-import { proposalGap, repairProposal, saidBy } from "./chat";
+import { saidBy } from "./chat";
+import { repairProposal } from "./proposal-repair";
+import { proposalGap } from "./proposal-rules";
 import { inflatedVerb, inflatesTranslation, lostHelp, restoreBullets } from "./wording";
 
 const cv: Cv = {

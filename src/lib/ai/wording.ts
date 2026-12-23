@@ -1,6 +1,7 @@
 /** Keeps rewrites and translations at the level of responsibility the person told. No model involved. */
 
-const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+import { plain } from "../text";
+
 const word = (source: string) => new RegExp(`(?<!\\p{L})(?:${source})`, "u");
 
 const LEAD = "dirig|dirij|direct(?!ament|ly|a(?!\\p{L})|o(?!\\p{L})|[ao]s(?!\\p{L}))|lider|encabe[zc]|led(?!\\p{L})|lead(?:s|er|ing|ership)?(?!\\p{L})|headed|heading|spearhead";

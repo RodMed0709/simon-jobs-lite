@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { answering } from "./fixtures";
+import { fitBullets, importCv, toCv, type Extraction } from "./import";
+
+describe("import", () => {
+  const extraction: Extraction = {
+    lang: "es",
+    person: { name: "Laura Prueba", headline: "", email: "otra@example.com", phone: "55 0000 1234", location: "", links: [] },
+    summary: "",
+    experience: [{ role: "Cajera", company: "Tienda", location: "", start: "2020", end: "", bullets: ["Cobro", " "] }],
+    education: [],
+    certifications: [],
+    skills: [],
+    languages: [],
+    order: ["skills", "experience", "skills"],
+  };
+  const source = "Laura Prueba\n55 0000\n1234\nCajera, Tienda, 2020\n- Cobro";
+
+  it("assigns ids, drops contact data that is not in the text and completes the order", () => {
+    const cv = toCv(extraction, source, "en");
+    expect(cv.lang).toBe("es");
+    expect(cv.person).toMatchObject({ email: "", phone: "55 0000 1234" });
+    expect(cv.experience[0]).toMatchObject({ id: expect.stringMatching(/^[\w-]{8}$/), end: "", bullets: ["Cobro"] });
+    expect(cv.sectionOrder).toEqual(["summary", "skills", "experience", "education", "certifications", "languages"]);
+  });
+
+  it("fits long and numerous bullets without losing words", () => {
+    const long = "palabra ".repeat(150).trim();
+    expect(fitBullets([long]).join(" ")).toBe(long);
+    const many = Array.from({ length: 25 }, (_, i) => `Tarea ${i}`);
+    const fitted = fitBullets(many);
+    expect(fitted).toHaveLength(20);
+    expect(many.every((task) => fitted.join(" ").includes(task))).toBe(true);
+  });
+
+  it("returns the CV from the model's answer", async () => {
+    const { cv } = await importCv(answering(extraction), { text: source, lang: "es" });
+    expect(cv.experience[0].role).toBe("Cajera");
+  });
+
+  it("says the text is too long when the answer was cut", async () => {
+    const model = answering(extraction);
+    const generate = model.doGenerate;
+    model.doGenerate = async (options) => ({
+      ...(await generate(options)),
+      content: [{ type: "text", text: '{"lang":' }],
+      finishReason: { unified: "length", raw: undefined },
+    });
+    await expect(importCv(model, { text: source, lang: "es" })).rejects.toThrow("too_large");
+  });
+});
