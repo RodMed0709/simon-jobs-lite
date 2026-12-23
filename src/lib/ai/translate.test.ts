@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { answering, sampleCv } from "./fixtures";
-import { keepsFacts, translateCv, translateDate } from "./translate";
+import { isUntranslated, keepsFacts, translateCv, translateDate } from "./translate";
+import { dropsCharge, inflatesTranslation } from "./wording";
 
 describe("translate", () => {
   it("translates dates with fixed words", () => {
@@ -16,6 +17,31 @@ describe("translate", () => {
     expect(keepsFacts("Vendí 1,200", "Sold 1,300", 600, [])).toBe(false);
     expect(keepsFacts("Sitio a.com", "Site b.com", 600, [])).toBe(false);
     expect(keepsFacts("En Casa Sol", "At Sun House", 600, ["Casa Sol"])).toBe(false);
+  });
+
+  it.each([["2+ years", "2+ años"], ["más de 2 años", "more than 2 years"], ["Over 3 years", "más de 3 años"], ["18 months", "18 meses"], ["1 año", "1 year"]])("translates the end %s", (date, translated) =>
+    expect(translateDate(date, /[ñá]/.test(translated) || translated.endsWith("meses") ? "es" : "en")).toBe(translated));
+
+  it("notices a text left in its language, reworded or not", () => {
+    expect(isUntranslated("Own the segmentation model for the clinic", "Work on the segmentation model for the clinic", "es")).toBe(true);
+    expect(isUntranslated("Llevo el control de la caja", "Llevo el control de la caja", "en")).toBe(true);
+    expect(isUntranslated("Own the model for the clinic", "Soy responsable del modelo de la clínica", "es")).toBe(false);
+    expect(isUntranslated("Python, PyTorch", "Python, PyTorch", "es")).toBe(false);
+  });
+
+  it("keeps who answers for the work", () => {
+    expect(inflatesTranslation("Own the segmentation model", "Soy responsable del modelo de segmentación")).toBe(false);
+    expect(dropsCharge("Own the segmentation model", "Trabajo en el modelo de segmentación")).toBe(true);
+    expect(dropsCharge("Soy responsable de la caja", "Work at the register")).toBe(true);
+    expect(dropsCharge("Soy responsable de la caja", "Responsible for the register")).toBe(false);
+    expect(inflatesTranslation("Help customers with their own orders", "Soy responsable de los pedidos")).toBe(true);
+  });
+
+  it("leaves the original, never a third version", async () => {
+    const cv = { ...sampleCv(), lang: "en" as const, summary: "Own the stock model for the store" };
+    const wrong = { items: [{ k: 1, t: "Work on the stock model for the store" }] };
+    const result = await translateCv(answering(wrong, wrong, wrong), { cv, to: "es" });
+    expect(result.cv.summary).toBe(cv.summary);
   });
 
   it("retries a text whose facts changed and then restores the original", async () => {

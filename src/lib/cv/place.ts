@@ -4,9 +4,11 @@ import { mentionsMonth } from "../verify/dates";
 
 type Dated = { start: string; end: string };
 
-const NOW = /^(actual\p{L}*|presente|al presente|a la fecha|hoy|present|current|now|today|to date|ongoing)$/iu;
+const NOW = /^(?:actual\p{L}*|(?:al |hasta el )?presente|(?:hasta )?(?:la fecha|hoy|ahora)|a la fecha|en curso|(?:to |until |till )?(?:the )?present|currently|current|(?:until |till )?now|today|to date|ongoing|in progress)\.?$/iu;
+/** "2+ years", "más de 2 años": how long it has been going on, not when it ended. */
+const STILL_COUNTING = /^(?:(?:m[aá]s de|over|more than)\s+\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*\+)\s*(?:a[nñ]os?|years?|yrs?|mes(?:es)?|months?)(?!\p{L})/iu;
 
-export const isCurrent = ({ start, end }: Dated) => NOW.test(end.trim()) || (!end.trim() && start.trim() !== "");
+export const isCurrent = ({ start, end }: Dated) => NOW.test(end.trim()) || STILL_COUNTING.test(end.trim()) || (!end.trim() && start.trim() !== "");
 
 /** Months since year 0, or null when the text has no year. */
 function monthOf(date: string): number | null {

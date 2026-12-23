@@ -83,6 +83,11 @@ The six fixed sections have their own shape. Any other one (projects, volunteeri
 | Rewrites keep "every day", "only", "without" and figures | `lib/ai/sense.ts` | `sense.test.ts` |
 | A job ad backs nothing and its requirements stay out | `lib/ai/advice.ts`, `lib/advice/words.ts` | `lib/ai/advice.test.ts`, `advice.test.ts` |
 | "You have it" quotes the CV | `lib/advice/check.ts` | `advice.test.ts` |
+| A rewrite asked for by a button keeps names, awards, degrees and figures | `lib/ai/names.ts` | `names.test.ts` |
+| An award is not a publication | `lib/advice/papers.ts`, `lib/advice/check.ts` | `papers.test.ts` |
+| The pencil never says that something did not happen | `lib/ai/after-decision.ts` | `present.test.ts` |
+| After a yes, it does not suggest what the resume already has | `lib/ai/present.ts` | `present.test.ts` |
+| A refused invention does not colour the next message | `lib/ai/invent-request.ts` | `invent-request.test.ts` |
 | A translation keeps figures, names and claims | `lib/ai/translate.ts` | `translate.test.ts` |
 | An import keeps only contact details that are in the file | `lib/ai/import.ts` | `import.test.ts` |
 | Every fact is compared with its sources | `lib/verify` | `verify.test.ts`, `second-set.test.ts` |

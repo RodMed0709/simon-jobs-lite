@@ -49,7 +49,8 @@ export const improveSchema = z.object({
           .describe('"change": it can be written with what the CV already says. "fact": it needs a date, figure or detail only the person knows.'),
       }),
     )
-    .min(3)
+    // The note asks for 3 to 5. Fewer are left when one of them asked for what the CV has.
+    .min(1)
     .max(5),
 });
 export type Improvements = z.infer<typeof improveSchema>;

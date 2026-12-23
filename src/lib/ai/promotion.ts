@@ -1,4 +1,5 @@
 import type { Operation } from "../cv/proposal";
+import { isCurrent } from "../cv/place";
 import type { Cv } from "../cv/schema";
 import { plain } from "../text";
 
@@ -12,14 +13,12 @@ export function overwritesJob(job: Job, patch: Partial<Job>, said: string): bool
   return changes("role") && (changes("start") || PROMOTED.test(said));
 }
 
-const CURRENT = /^\s*(?:actual|presente|present|current|hoy|today)/i;
-
 /** After a promotion, the earlier job at the same company that the proposal forgot to close, and when it ended. */
 export function jobLeftOpen(operations: Operation[], cv: Cv, said: string): { id: string; end: string } | null {
   if (!PROMOTED.test(said)) return null;
   for (const operation of operations) {
     if (operation.op !== "addExperience" || !operation.item.start.trim()) continue;
-    const open = cv.experience.find((job) => job.company === operation.item.company && CURRENT.test(job.end));
+    const open = cv.experience.find((job) => job.company === operation.item.company && job.end.trim() !== "" && isCurrent(job));
     const closed = operations.some((other) => other.op === "updateExperience" && other.id === open?.id && other.patch.end);
     if (open && !closed) return { id: open.id, end: operation.item.start };
   }

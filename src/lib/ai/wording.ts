@@ -52,7 +52,7 @@ const contentWords = (text: string) =>
  * Which bullet of `after` each original became: the one that shares most words with it. Null when it was
  * taken out. A bullet that stays as it was is nobody else's rewrite.
  */
-function heirs(before: string[], after: string[]): (number | null)[] {
+export function heirs(before: string[], after: string[]): (number | null)[] {
   const taken = new Set(after.flatMap((bullet, i) => (before.includes(bullet) ? [i] : [])));
   return before.map((original, index) => {
     const same = after.indexOf(original);
@@ -156,8 +156,17 @@ export function restoreBullets(before: string[], after: string[], said: string):
   });
 }
 
+/** "Own the model" is being responsible for it. Plain CHARGE does not know the verb, which is also an adjective: "their own". */
+const OWNS = /^(?:i )?(?:own|owns|owned|owning)(?!\p{L})|(?:took|take|taking|full|have|had) ownership/u;
+const IN_CHARGE = word(`${CHARGE}|responsab|me hice cargo|own(?:s|ed|ing|ership)?(?!\\p{L})`);
+
+/** The original answers for something, and the translation only works on it. */
+export const dropsCharge = (source: string, translated: string) =>
+  (OWNS.test(plain(source)) || /^(?:soy |fui )?responsable de|^me hice cargo/u.test(plain(source))) && !IN_CHARGE.test(plain(translated));
+
 /** A translation may not claim an authority the original has no word for, nor drop "helped to". */
 export function inflatesTranslation(source: string, translated: string): boolean {
+  if (OWNS.test(plain(source))) return inflatedVerb(translated, `${source}\nresponsable de`) !== null;
   if (HELPED.test(plain(source)) && !HELPED.test(plain(translated))) return true;
   return inflatedVerb(translated, "") !== null && inflatedVerb(source, "") === null && !word("manej|responsab|charge|head").test(plain(source));
 }

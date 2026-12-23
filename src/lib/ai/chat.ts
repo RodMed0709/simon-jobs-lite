@@ -7,6 +7,8 @@ import { askSchema } from "../advice/schema";
 import { cardToolsFor, currentAsk, isAfterMatch, isAsk, outsideGap } from "./advice";
 import type { ChatInput } from "./chat-request";
 import { dataJson } from "./http";
+import { withoutOldRefusals } from "./invent-request";
+import { presentParts } from "./present";
 import { undecidedJob } from "./promotion";
 import { proposalGap } from "./proposal-rules";
 
@@ -72,8 +74,9 @@ const NOTES = {
   career: "Call showPaths now: 2 or 3 directions that start from what this person has really done, at least one of them close to today's job. Follow what they say they like, if anything. Name real gaps. Topics to learn must be things that exist as a subject. You have no internet: no addresses, prices, schools or promises.",
   change: "The person tapped that recommendation. Call proposeChanges now and do it with what the CV already says, without new facts. If it cannot be done without a new fact, ask for that one fact instead.",
   fact: "The person tapped that recommendation. Ask one short question for the missing fact, about one job or line by its name. No tool call yet.",
-  match: "The page is showing that card. Now call proposeChanges, with no text before it, to fit this CV to the ad using ONLY what the CV and the person say: a summary of one or two sentences about the experience this job cares about, the bullets and skills that matter for it first, clearer wording. Nothing marked ask or missing goes in, and no word of the ad that the CV does not have. Titles, employers and dates stay as they are, and nothing is deleted. In the reason, say what you put first.",
+  match: "The page is showing that card. Now call proposeChanges, with no text before it, to fit this CV to the ad using ONLY what the CV and the person say: a summary of one or two sentences about the experience this job cares about, the bullets and skills that matter for it first, clearer wording. Prefer a new order to new words: every name of an organization, product or place, every award, degree and figure stays, in the summary too. Nothing marked ask or missing goes in, and no word of the ad that the CV does not have. Titles, employers and dates stay as they are, and nothing is deleted. In the reason, say what you put first.",
   accepted: "The person accepted that proposal. It was NOT in the CV before; it is there now because of it, and the page has already said so. Do not mention it, confirm it or comment on it. Write only the next useful step about something else: one short question, or nothing about changes already made.",
+  present: (parts: string) => (parts ? ` The CV already has: ${parts}. Never suggest adding any of those.` : ""),
 };
 
 const languageNote = (lang: ChatInput["lang"]) =>
@@ -88,6 +91,7 @@ function reminder({ messages, lang }: ChatInput): string {
     languageNote(lang),
     "Languages the person says they speak are CV content, not a request to change the language of the talk.",
     "If this message gives anything that belongs on the CV and is not there yet, skills included, call proposeChanges now with only that. Do not ask for a city, dates, level or anything else first; leave those empty. The exception is a promotion, which needs its title, start date and one real task.",
+    "Whatever this message states as a fact about their life is true, however odd or funny: propose it now in their words, without doubting it. An earlier request to invent something is over and says nothing about this message. Refuse only when this very message asks you to make something up.",
     "If it is a direct order about the CV (change this text for that one, put a section before another, take something out), call proposeChanges now and do exactly that.",
     "If it asks for better wording, call proposeChanges now: improve at least one line, and copy exactly any line that says they helped. Keep every figure and every word such as \"every day\", \"only\", \"sometimes\", \"part of\" or \"without\". Use a clearer verb of the same rank (\"hago\" can be \"preparo\", \"elaboro\" or \"realizo\"), never coordino, gestiono, superviso, manage or lead. Do not announce it first.",
     ...(undone.length > 0
@@ -115,11 +119,11 @@ function askText(part: UIMessage["parts"][number]): UIMessage["parts"][number] {
 /** The CV goes first and as a user message: it is data, so it must not have the weight of instructions. */
 export async function chatModelMessages(input: ChatInput, now = new Date()): Promise<ModelMessage[]> {
   const { cv } = input;
-  const messages = input.messages.map((message) => ({ ...message, parts: message.parts.map(askText).filter((part) => part.type !== "text" || part.text) }));
+  const messages = withoutOldRefusals(input.messages).map((message) => ({ ...message, parts: message.parts.map(askText).filter((part) => part.type !== "text" || part.text) }));
   const last = messages.at(-1);
   const note = (text: string) => ({ type: "text" as const, text: `<app_note>${text}</app_note>` });
   const talk = last?.role === "user" ? [...messages.slice(0, -1), { ...last, parts: [...last.parts, note(reminder(input))] }] : messages;
-  const after = isAfterMatch(input.messages) ? NOTES.match : isAfterAccept(input.messages) ? NOTES.accepted : null;
+  const after = isAfterMatch(input.messages) ? NOTES.match : isAfterAccept(input.messages) ? NOTES.accepted + NOTES.present(presentParts(cv)) : null;
   return [
     {
       role: "user",
