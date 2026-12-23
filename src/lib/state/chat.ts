@@ -1,6 +1,7 @@
 /** Pure functions over the messages of the talk: what is pending, what is shown, what is sent and what failed. */
 
 import type { UIMessage } from "ai";
+import { cardSchemas, cardTools, type Ask, type Improvements, type Match, type Paths } from "../advice/schema";
 import type { ApiError } from "../cv/contracts";
 import { proposalSchema, type Proposal, type ProposalOutcome } from "../cv/proposal";
 
@@ -10,11 +11,18 @@ export type ChatMessage = UIMessage<
    * `replaces`: the open proposal this message asks to write another way.
    */
   { quick?: boolean; about?: boolean; replaces?: string },
-  Record<string, never>,
-  { proposeChanges: { input: Proposal; output: ProposalOutcome } }
+  { ask: Ask },
+  {
+    proposeChanges: { input: Proposal; output: ProposalOutcome };
+    matchJob: { input: Match; output: Match };
+    suggestImprovements: { input: Improvements; output: Improvements };
+    showPaths: { input: Paths; output: Paths };
+  }
 >;
 export type ChatPart = ChatMessage["parts"][number];
 export type ProposalPart = Extract<ChatPart, { type: "tool-proposeChanges" }>;
+
+export type CardPart = Extract<ChatPart, { type: "tool-matchJob" | "tool-suggestImprovements" | "tool-showPaths" }>;
 
 /** Tool calls written by us for the sample CV. They never trigger a request. */
 export const SAMPLE_CALL = "sample-";
@@ -28,6 +36,16 @@ export function isProposal(part: ChatPart): part is ProposalPart {
 
 export function isPending(part: ChatPart): part is ProposalPart & { state: "input-available" } {
   return isProposal(part) && part.state === "input-available" && proposalSchema.safeParse(part.input).success;
+}
+
+export function isCard(part: ChatPart): part is CardPart {
+  return cardTools.some((name) => part.type === `tool-${name}`);
+}
+
+/** A card with everything it needs to be drawn. What was saved in the browser may be old or damaged. */
+export function isShown(part: ChatPart): part is CardPart & { state: "output-available" } {
+  if (!isCard(part) || part.state !== "output-available") return false;
+  return cardTools.some((name) => part.type === `tool-${name}` && cardSchemas[name].safeParse(part.output).success);
 }
 
 export function pendingProposals(messages: ChatMessage[]): (ProposalPart & { state: "input-available" })[] {
@@ -51,7 +69,8 @@ export function visibleParts(message: ChatMessage, streaming = false): ChatPart[
   const settled = parts.slice(0, failed).findLastIndex((part) => isProposal(part) && part.state !== "output-error");
   const next = parts.findIndex((part, i) => i > failed && isProposal(part));
   const from = next !== -1 ? next : streaming ? parts.length : failed + 1;
-  return [...parts.slice(0, settled + 1), ...parts.slice(from)];
+  // A card shown before the refused proposal is still good.
+  return [...parts.slice(0, settled + 1), ...parts.slice(settled + 1, from).filter(isShown), ...parts.slice(from)];
 }
 
 /** Writes a decision on an open proposal, wherever it is in the talk. */
@@ -90,7 +109,9 @@ export function leftOpen(messages: ChatMessage[]): string | null {
 
 /** Every proposal in the answer was turned down by the server and nothing was said about it. */
 export function isEmptyAnswer(message: ChatMessage): boolean {
-  return !messageText(message) && !message.parts.some((part) => isPending(part) || (isProposal(part) && part.state === "output-available"));
+  const isGood = (part: ChatPart) => isPending(part) || (isProposal(part) && part.state === "output-available");
+  if (messageText(message) || message.parts.some(isGood)) return false;
+  return !message.parts.some(isShown) || message.parts.some((part) => isProposal(part) && part.state === "output-error");
 }
 
 /**
@@ -100,6 +121,9 @@ export function isEmptyAnswer(message: ChatMessage): boolean {
 export function shouldContinue({ messages }: { messages: ChatMessage[] }): boolean {
   const last = messages.at(-1);
   if (last?.role !== "assistant") return false;
+  // The match card comes first and its proposal right after, in a request of its own with its own limits.
+  const end = last.parts.at(-1);
+  if (end?.type === "tool-matchJob" && isShown(end)) return true;
   const calls = lastStep(last).filter(isProposal).filter((call) => call.state !== "output-error");
   return (
     calls.length > 0 &&
@@ -112,6 +136,7 @@ export function dropBroken(messages: ChatMessage[]): ChatMessage[] {
   return messages
     .map((message) => {
       const parts = message.parts.filter((part) => {
+        if (isCard(part)) return isShown(part);
         if (!isProposal(part)) return true;
         if (part.state === "input-streaming") return false;
         return part.state !== "input-available" || isPending(part);
@@ -121,11 +146,11 @@ export function dropBroken(messages: ChatMessage[]): ChatMessage[] {
     .filter((message) => message.parts.some((part) => part.type !== "step-start"));
 }
 
-/** Rewinds to the last point worth resuming: the person's message or their last decision. */
+/** Rewinds to the last point worth resuming: the person's message, their last decision or a match card. */
 export function rewind(messages: ChatMessage[]): ChatMessage[] {
   const last = messages.at(-1);
   if (last?.role !== "assistant") return messages;
-  const decided = last.parts.findLastIndex((part) => isProposal(part) && part.state === "output-available");
+  const decided = last.parts.findLastIndex((part) => (isProposal(part) && part.state === "output-available") || part.type === "tool-matchJob");
   if (decided === -1) return messages.slice(0, -1);
   return [...messages.slice(0, -1), { ...last, parts: last.parts.slice(0, decided + 1) }];
 }

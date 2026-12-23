@@ -3,13 +3,14 @@ import { applyOperations } from "../cv/operations";
 import type { Operation } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
 import { plain, strings } from "../text";
+import { allLostSenses } from "../ai/wording";
 import { findUnsupported } from "../verify";
 import { describe } from "./preview";
 
 export type Review = {
   /** Facts the proposal brings that nobody gave us. */
   unsupported: Flag[];
-  /** Figures, dates, names and contact details that were in the CV and would be gone. */
+  /** Figures, dates, names, contact details and words such as "every day" or "only" that were in the CV and would be gone. */
   lost: string[];
   /** Whole lines that would be gone. */
   lines: string[];
@@ -97,10 +98,20 @@ export function review(cv: Cv, sources: Sources, operations: Operation[]): Revie
   const words = (text: string) => plain(text).match(/[\p{L}\p{N}+#]+/gu) ?? [];
   const mentioned = new Set(words([said, ...strings({ ...cv, sectionOrder: [] })].join(" ")));
 
+  const bullets = (value: Cv, id: string) => value.experience.find((job) => job.id === id)?.bullets ?? [];
+  const softened = operations.flatMap((operation) =>
+    operation.op === "updateExperience" ? allLostSenses(bullets(cv, operation.id), bullets(after, operation.id)) : operation.op === "setSummary" ? allLostSenses([cv.summary], [after.summary]) : [],
+  );
+
   return {
     unmentioned: [...new Set([...missing(loose(after), loose(cv)), ...properNames(after)])].filter((text) => words(text).some((one) => !mentioned.has(one))),
     unsupported: findUnsupported(after, sources).filter((flag) => !known.has(key(flag))),
-    lost: [...new Set(missing(facts(cv), facts(after)))].filter((fact) => !replaced.has(plain(fact)) && !lines.some((line) => line.includes(fact))),
+    lost: [
+      ...new Set([
+        ...missing(facts(cv), facts(after)).filter((fact) => !replaced.has(plain(fact)) && !lines.some((line) => line.includes(fact))),
+        ...softened,
+      ]),
+    ],
     lines,
     skills: missing(skillsOf(after), skillsOf(cv)).filter((skill) => !said.includes(plain(skill))),
   };

@@ -2,10 +2,10 @@
 
 import type { Operation, Proposal } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
-import { strings } from "../text";
+import { plain, strings } from "../text";
 import { copiedDuty, jobLeftOpen, overwritesJob } from "./promotion";
 import { inventedLevel } from "./language-level";
-import { inflatedBullet, lostBullet, inflatedVerb, inventedTask, lostHelp } from "./wording";
+import { inflatedBullet, lostBullet, inflatedVerb, inventedTask, lostHelp, lostSense, takesCredit } from "./wording";
 
 const PLACEHOLDER = /\[[^\]]*\]|_{2,}|\bX{1,3}\s?%/;
 
@@ -13,6 +13,23 @@ const RELATIVE_DATE = /\b(año|años|mes|meses|semanas?|ayer|hoy|ahora|years?|mo
 
 /** The end of a tool call that the model wrote inside the text. */
 export const LEAKED_MARKUP = /"\s*[}\]]|<\/?[a-z_:]+[^>]*>/i;
+
+const ANY_LANGUAGE = /habl|idioma|lengua|speak|spoke|language|fluen|biling|espanol|spanish|ingles|english|franc|french|aleman|german|portug|italian|chin|japon|japan|nahuatl|maya/;
+
+/** Who gave a certificate, or a language, that comes from nowhere. A language may be named in another one, so any mention will do. */
+export function inventedName(operation: Operation, known: string, said: string): string | null {
+  const item = "item" in operation ? operation.item : "patch" in operation ? operation.patch : null;
+  if (item && "issuer" in item && item.issuer) {
+    const have = new Set((plain(known).match(/[\p{L}\p{N}]{3,}/gu) ?? []).map((word) => word.slice(0, 5)));
+    const words = plain(item.issuer).match(/[\p{L}\p{N}]{3,}/gu) ?? [];
+    if (words.length > 0 && !words.some((word) => have.has(word.slice(0, 5)))) return item.issuer;
+  }
+  return operation.op === "addLanguage" && !ANY_LANGUAGE.test(plain(said)) ? operation.item.name : null;
+}
+
+/** The person asked for better wording, not for another content. */
+const POLISH = /mejor|pul[ei]|redacci|ortograf|reescrib|polish|wording|rewrite|reword|improve|clearer/i;
+const lastWords = (said: string) => said.trim().split("\n").at(-1) ?? "";
 
 /** The first three letters of the month in a date, or nothing. */
 export const month = (date: string) => date.toLowerCase().match(/\p{L}{3}/u)?.[0] ?? "";
@@ -60,6 +77,7 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
   const known = `${JSON.stringify(cv, (key, value) => (key === "id" ? undefined : value))}\n${said}`;
   const isKnown = (digits: string) => new RegExp(`(?<!\\d)${digits}(?!\\d)`).test(known);
 
+  if (/\\u[0-9a-f]{4}/i.test(proposal.reason)) return "Write the accents of the reason as letters.";
   if (LEAKED_MARKUP.test(proposal.reason)) return "The reason has code in it. Write one plain sentence.";
   const open = jobLeftOpen(proposal.operations, cv, said);
   if (open) return `The earlier job is still open. Also set its end to "${open.end}" with updateExperience on "${open.id}".`;
@@ -68,6 +86,7 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
       return `"${operation.op}" changes nothing, or its id is not in the CV. Propose only real changes.`;
     }
     const texts = strings(operation);
+    if (texts.some((text) => /\\u[0-9a-f]{4}/i.test(text))) return "Some accents are escaped twice. Write the letters themselves.";
     if (texts.some((text) => PLACEHOLDER.test(text))) {
       return "The proposal has a placeholder. Ask the person for that fact.";
     }
@@ -96,6 +115,22 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
       const level = operation.op === "addLanguage" ? operation.item.level : operation.patch.level;
       if (level && inventedLevel(level, said)) return `Nobody gave the level "${level}". Send the language with an empty level, and ask for it in a later message.`;
     }
+    const fresh = operation.op === "setSummary" ? [operation.value] : content && "bullets" in content ? (content.bullets ?? []).filter((bullet) => !before.includes(bullet)) : [];
+    // A summary retells the whole CV, so what the CV only helps with counts too.
+    const told = operation.op === "setSummary" ? known : said;
+    const credit = fresh.flatMap((text) => takesCredit(text, told) ?? [])[0];
+    if (credit) return `The person said "${credit}": they helped, they did not do it alone. Say that they helped.`;
+    if (operation.op === "updateEducation" && operation.patch.details) {
+      const old = cv.education.find(({ id }) => id === operation.id)?.details ?? "";
+      const sense = lostSense([old], [operation.patch.details], said);
+      if (sense) return `The new details drop "${sense.lost}". Keep it.`;
+    }
+    const stranger = inventedName(operation, known, said);
+    if (stranger) return `Nobody said "${stranger}". Take it out.`;
+    if (operation.op === "setSummary" && POLISH.test(lastWords(said))) {
+      const sense = lostSense([cv.summary], [operation.value], said);
+      if (sense) return `The new summary drops "${sense.lost}". Keep it.`;
+    }
     if (content && "bullets" in content && content.bullets?.some((bullet) => !bullet.trim())) {
       return "The proposal has an empty bullet. Ask the person for what is missing.";
     }
@@ -104,6 +139,8 @@ export function proposalGap(proposal: Proposal, cv: Cv, said: string): string | 
       if (dropped) return `This would erase "${dropped}" and nobody asked for that. Send the complete list: every bullet the job has now, plus the change.`;
       const lost = lostHelp(before, operation.patch.bullets, said);
       if (lost) return `The bullet "${lost}" says the person only helped. Copy that bullet exactly as it is and improve the others. Never mention this to the person or ask whether they did more than help. Send the corrected proposal with no text before it: the person does not see this check.`;
+      const sense = lostSense(before, operation.patch.bullets, said);
+      if (sense) return `The rewrite of "${sense.bullet}" drops "${sense.lost}". Keep it: it is part of what the person does.`;
       const task = inventedTask(before, operation.patch.bullets, said);
       if (task) return `Nobody said "${task}". Take it out. If the person did tell you, give it a bullet of its own.`;
     }

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
-type Action = { label: string; onClick: () => void; tone?: "main" | "danger" };
+type Action = { label: string; onClick: () => void; tone?: "main" | "danger"; disabled?: boolean };
 
 /** Native modal: it traps focus and closes with Escape. */
 export function Dialog({ title, children, actions, onClose }: {
@@ -43,7 +43,7 @@ export function Dialog({ title, children, actions, onClose }: {
         {children}
         <div className="dialog-actions">
           {actions.map((action) => (
-            <button key={action.label} type="button" className={`btn btn-${action.tone ?? "plain"}`} onClick={action.onClick}>
+            <button key={action.label} type="button" className={`btn btn-${action.tone ?? "plain"}`} disabled={action.disabled} onClick={action.onClick}>
               {action.label}
             </button>
           ))}

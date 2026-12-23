@@ -1,7 +1,8 @@
 import { proposalSchema, type Operation } from "../cv/proposal";
 import type { Cv } from "../cv/schema";
+import { strings } from "../text";
 import { copiedDuty, jobLeftOpen } from "./promotion";
-import { changesNothing, LEAKED_MARKUP, month } from "./proposal-rules";
+import { changesNothing, inventedName, LEAKED_MARKUP, month } from "./proposal-rules";
 import { restoreBullets } from "./wording";
 
 /**
@@ -12,7 +13,8 @@ import { restoreBullets } from "./wording";
 export function repairProposal(input: string, cv: Cv, said: string): string | null {
   let value;
   try {
-    value = JSON.parse(input);
+    // Now and then an accent arrives escaped twice and would show as "atenci\\u00f3n".
+    value = JSON.parse(input.replace(/\\\\u([0-9a-f]{4})/gi, "\\u$1"));
     if (typeof value?.operations === "string") value = { ...value, operations: JSON.parse(value.operations) };
   } catch {
     return null;
@@ -27,7 +29,11 @@ export function repairProposal(input: string, cv: Cv, said: string): string | nu
         const bullets = operation.item.bullets.filter((bullet) => !copiedDuty(bullet, cv, said));
         return [{ ...operation, item: { ...operation.item, bullets } }];
       }
-      if (operation.op !== "updateExperience") return [operation];
+      if (operation.op !== "updateExperience") {
+        // One line out of place does not spoil the rest, as long as there is a rest.
+        const isSpare = parsed.data.operations.length > 1 && inventedName(operation, `${strings(cv).join("\n")}\n${said}`, said) !== null;
+        return isSpare ? [] : [operation];
+      }
       const job = cv.experience.find(({ id }) => id === operation.id);
       if (!job) return [operation];
       const patch = { ...operation.patch };

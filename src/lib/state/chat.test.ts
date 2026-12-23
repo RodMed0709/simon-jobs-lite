@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseChatRequest } from "../ai/chat-request";
 import { emptyCv } from "../cv/schema";
-import { closeReplaced, dropBroken, failureOf, isEmptyAnswer, isPending, leftOpen, outgoing, rewind, settle, shouldContinue, type ChatMessage, type ChatPart } from "./chat";
+import { closeReplaced, dropBroken, failureOf, isEmptyAnswer, isPending, leftOpen, outgoing, rewind, settle, shouldContinue, visibleParts, type ChatMessage, type ChatPart } from "./chat";
 
 const user = (text: string, id = text): ChatMessage => ({ id, role: "user", parts: [{ type: "text", text }] });
 const bot = (...parts: ChatPart[]): ChatMessage => ({ id: "bot", role: "assistant", parts: [{ type: "step-start" }, ...parts] });
@@ -110,5 +110,24 @@ describe("asking for a proposal another way", () => {
     expect(settle(talk, "c1", "accepted")[1].parts.at(-1)).toMatchObject({ output: { decision: "accepted" } });
     const next = [...talk, user("three", "u3")];
     expect(() => parseChatRequest({ messages: outgoing(next), cv: emptyCv("es"), lang: "es" })).not.toThrow();
+  });
+});
+
+describe("a match card", () => {
+  const card = { requirements: [{ what: "Excel", status: "have" as const, quote: "Excel" }] };
+  const shown: ChatPart = { type: "tool-matchJob", toolCallId: "m", state: "output-available", input: card, output: card };
+  const failed: ChatPart = { type: "tool-proposeChanges", toolCallId: "x", state: "output-error", input, errorText: "bad" };
+
+  it("is followed by its proposal once", () => {
+    expect(shouldContinue({ messages: [user("a"), bot(shown)] })).toBe(true);
+    expect(shouldContinue({ messages: [user("a"), bot(shown, { type: "step-start" }, open())] })).toBe(false);
+    expect(shouldContinue({ messages: [user("a"), bot(shown, { type: "step-start" }, failed)] })).toBe(false);
+  });
+  it("survives a refused proposal and a cut connection", () => {
+    expect(visibleParts(bot(shown, failed, open()))).toContainEqual(shown);
+    expect(isEmptyAnswer(bot(shown))).toBe(false);
+    expect(isEmptyAnswer(bot(shown, failed))).toBe(true);
+    expect(rewind([user("a"), bot(shown, text("Lis"))])[1].parts.at(-1)).toEqual(shown);
+    expect(dropBroken([bot({ ...shown, output: { requirements: "x" } } as unknown as ChatPart)])).toEqual([]);
   });
 });

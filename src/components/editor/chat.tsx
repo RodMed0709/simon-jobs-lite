@@ -1,13 +1,17 @@
 "use client";
 
-import { useImperativeHandle, type Ref } from "react";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Dictionary } from "@/i18n";
-import { isLimit, isPending, isProposal, leftOpen, messageText, SAMPLE_CALL } from "@/lib/state/chat";
+import { looksLikeJobAd } from "@/lib/advice/job-ad";
+import type { Ask } from "@/lib/advice/schema";
+import { isLimit, isPending, isProposal, isShown, leftOpen, messageText, SAMPLE_CALL } from "@/lib/state/chat";
 import type { Doc } from "@/lib/state/doc";
 import { Pencil } from "../brand/pencil";
 import { Icon } from "../icons";
+import { AdviceBar, hasSomething } from "./advice-bar";
 import { Message } from "./chat-message";
-import { Composer } from "./composer";
+import { Composer, type ComposerHandle } from "./composer";
+import { JobDialog } from "./job-dialog";
 import { OmittedLines } from "./omitted-lines";
 import { useCvChat, type About } from "./use-cv-chat";
 import { useLogScroll } from "./use-log-scroll";
@@ -43,6 +47,12 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
   const chat = useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAccepted });
   const { messages, status, busy, failure, send, retry, stop } = chat;
 
+  const composer = useRef<ComposerHandle>(null);
+  /** The dialog for a job ad, with what was pasted in the box to write in, if that is how it opened. */
+  const [posting, setPosting] = useState<string | null>(null);
+  const ask = (text: string, what: Ask) => send(text, true, null, undefined, what);
+  const actions = { onAsk: ask, onDraft: (text: string, what?: Ask) => composer.current?.draft(text, what) };
+
   useImperativeHandle(ref, () => ({
     polish(target) {
       // The pencil is still answering: leave it ready to send.
@@ -52,7 +62,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
   }));
 
   const last = messages.at(-1);
-  const { log, onScroll } = useLogScroll([messages, status, failure], last?.parts.find(isPending)?.toolCallId);
+  const { log, onScroll } = useLogScroll([messages, status, failure], busy ? undefined : (last?.parts.find(isShown) ?? last?.parts.find(isPending))?.toolCallId);
   const sampleDone =
     last?.role === "assistant" &&
     last.parts.some((part) => isProposal(part) && part.toolCallId.startsWith(SAMPLE_CALL) && part.state === "output-available");
@@ -63,7 +73,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
   const spoken = busy
     ? t.chat.writing
     : last?.role === "assistant"
-      ? [messageText(last), ...last.parts.filter(isPending).map((part) => `${t.proposal.title}: ${part.input.reason}`)].join(" ")
+      ? [messageText(last), ...last.parts.filter(isShown).map((part) => t.advice.titles[part.type]), ...last.parts.filter(isPending).map((part) => `${t.proposal.title}: ${part.input.reason}`)].join(" ")
       : "";
 
   return (
@@ -99,6 +109,7 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
             cheering={cheering}
             onOpenSheet={onOpenSheet}
             onSee={onSee}
+            actions={actions}
           />
         ))}
 
@@ -147,6 +158,15 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
           </button>
         </p>
       ) : null}
+      {!about && hasSomething(doc.cv) ? (
+        <AdviceBar
+          t={t}
+          disabled={busy || locked}
+          onJob={() => setPosting("")}
+          onImprove={() => ask(t.advice.improve, { kind: "improve" })}
+          onCareer={() => ask(t.advice.career, { kind: "career" })}
+        />
+      ) : null}
       <div className="quick" role="group" aria-label={t.chat.quickLabel}>
         {(about ? quickAbout : quick).map((key) => (
           <button key={key} type="button" disabled={busy || locked} onClick={() => send(t.chat[`${key}Text`], true)}>
@@ -154,7 +174,40 @@ export function Chat({ ref, doc, t, locked, onSee, onOpenSheet, about, onAbout, 
           </button>
         ))}
       </div>
-      <Composer key={about?.block ?? ""} focused={about !== null} t={t} busy={busy} locked={locked} onSend={send} onStop={() => void stop()} />
+      <Composer
+        ref={composer}
+        key={about?.block ?? ""}
+        focused={about !== null}
+        t={t}
+        busy={busy}
+        locked={locked}
+        onSend={(text, what) => {
+          if (looksLikeJobAd(text)) {
+            setPosting(text);
+            return false;
+          }
+          send(text, false, about, undefined, what);
+          return true;
+        }}
+        onStop={() => void stop()}
+      />
+      {posting !== null ? (
+        <JobDialog
+          t={t}
+          pasted={posting}
+          onClose={() => setPosting(null)}
+          onMatch={(ad) => {
+            if (posting) composer.current?.clear();
+            setPosting(null);
+            ask(t.advice.jobText, { kind: "job", ad });
+          }}
+          onOwnWords={() => {
+            composer.current?.clear();
+            setPosting(null);
+            send(posting);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

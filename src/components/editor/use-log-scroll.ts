@@ -15,7 +15,7 @@ export function useLogScroll(step: readonly [messages: unknown, status: string, 
     if (status === "submitted") following.current = true;
     if (!following.current) return;
     pane.scrollTop = pane.scrollHeight;
-    const card = opened ? pane.querySelector(`[data-proposal="${CSS.escape(opened)}"]`) : null;
+    const card = opened ? pane.querySelector(`[data-proposal="${CSS.escape(opened)}"], [data-card="${CSS.escape(opened)}"]`) : null;
     const above = card ? card.getBoundingClientRect().top - pane.getBoundingClientRect().top : 0;
     if (above < 0) pane.scrollTop += above - 12;
   }, [messages, status, failure, opened]);

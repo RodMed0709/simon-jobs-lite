@@ -51,11 +51,20 @@ Language models like to improve a resume by adding to it. Here the model cannot 
 
 1. **The model only proposes.** Its one tool, `proposeChanges`, returns a list of typed operations ([`proposal.ts`](src/lib/cv/proposal.ts)). It has no function that writes to the resume.
 2. **The server refuses bad proposals** ([`proposal-rules.ts`](src/lib/ai/proposal-rules.ts)): placeholders, percentages and years nobody gave, and verbs that claim more than the person did. "Helped train 3 people" may not come back as "Trained 3 people". When only one line goes too far, the code puts the original line back and keeps the rest. Otherwise the model gets the reason and one chance to correct it. Translations go through the same check ([`wording.ts`](src/lib/ai/wording.ts)).
+   The same goes for a rewrite that drops "every day", "only", "part of", "without" or a figure ([`sense.ts`](src/lib/ai/sense.ts)).
 3. **The browser compares every fact with its source** ([`verify/`](src/lib/verify)). Figures, dates, employers, titles and contact details must appear in the uploaded file, in what the person wrote, or among the values they confirmed. The card lists what has no source, and also what the change would delete ([`review.ts`](src/lib/state/review.ts)).
 4. **Nothing goes missing in silence.** Lines of the uploaded file that did not fit in the resume are listed so the person can add them ([`omitted.ts`](src/lib/state/omitted.ts)).
 5. **The person decides.** Accepting applies every operation or none ([`operations.ts`](src/lib/cv/operations.ts)), and there is undo. A fact without a source stays marked on the page until someone confirms or removes it, and the app warns again before the download.
 
 Steps 2 to 4 use no AI, so they give the same answer every time and can be tested.
+
+## Advice
+
+Three buttons sit above the chat once the resume has something in it.
+
+- **What's next for my career?** Two or three directions based on what the person has done, what they are missing and what to learn. The AI has no internet and the card says so. Links are plain searches built by the code.
+- **What should I improve?** Three to five recommendations for that resume, each with a button that starts it.
+- **Match a job post.** The card shows what the post asks for, with the line of the resume that proves each point, and a proposal follows. The post travels as data written by somebody else: it backs no fact. Code checks that every quoted line exists, and tools, certificates or figures of the post stay out of the resume unless the person says they have them ([`src/lib/advice`](src/lib/advice)).
 
 ## How it fits together
 
@@ -159,7 +168,7 @@ npm run typecheck
 npm run build
 ```
 
-The tests never call Bedrock. The verifier has [its own tests](src/lib/verify/verify.test.ts) and [a second set of made-up resumes](src/lib/verify/second-set.test.ts), written afterwards, with both invented facts and honest rewrites. The rules about inflated verbs are in [`inflation.test.ts`](src/lib/ai/inflation.test.ts).
+The tests never call Bedrock. [`evals`](evals/README.md) does: it has 60 real requests that measure whether the meaning survives, with the results, failures included. The verifier has [its own tests](src/lib/verify/verify.test.ts) and [a second set of made-up resumes](src/lib/verify/second-set.test.ts), written afterwards, with both invented facts and honest rewrites. The rules about inflated verbs are in [`inflation.test.ts`](src/lib/ai/inflation.test.ts).
 
 ## Privacy
 
@@ -173,6 +182,11 @@ The tests never call Bedrock. The verifier has [its own tests](src/lib/verify/ve
 - It can't read scans, photos or old `.doc` files. It takes PDFs with text and `.docx`, up to 5 MB.
 - The Word file is not identical to the PDF. Each has its own layout code.
 - The verifier looks for values, not context. A real figure moved to the wrong job passes, and so does a number the person mentioned only to deny it.
+- Words of a job post are compared as written. If the post is in another language than the resume, a requirement translated by the model can get past the server; the card still warns about skills nobody mentioned.
+- A job post typed as a normal message, after telling the page it isn't one, counts as the person's words.
+- In a job match the code can tell a tool or a figure from the post, but not a vague exaggeration such as "office tools" for somebody who only listed Word.
+- The career ideas come from the model's general knowledge. Nobody checks that a course or certification exists.
+- The check on lost words ("every day", "only", "without") and the one on inflated verbs work from word lists too, and a reworded version they don't know is put back as it was.
 - The check on inflated verbs works from a word list in Spanish and English. It will miss verbs that are not on it.
 - The resume lives in one browser. Clear its data and the resume is gone, so download a copy.
 
