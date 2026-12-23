@@ -52,8 +52,9 @@
   .block:is(:hover, :focus-within) > .block-tools { z-index: 3; }
   /* The way to them crosses the white side of the sheet */
   .block:hover > .block-tools::before, .block:hover .line-tools::before { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: calc(var(--side) - 14px + var(--gap)); }
-  /* One at a time: the pointer wins over the focus, unless the focus is on a tool */
-  .sheet:has(.block:hover) .block:not(:hover, :has(.block-tools :focus-visible, .line-tools :focus-visible)) :is(.block-tools, .line-tools) { opacity: 0; pointer-events: none; transition-delay: 0s; }
+  /* One at a time. What somebody is writing in keeps its tools: on the way to them the pointer crosses other blocks,
+     and "Add achievement" must not end up in another job. */
+  .sheet:has(.block:focus-within) .block:not(:focus-within) :is(.block-tools, .line-tools) { opacity: 0; pointer-events: none; transition-delay: 0s; }
   .block .block-tools:has(.move-menu) { z-index: 6; opacity: 1; pointer-events: auto; }
   .block-tools .move-menu { left: auto; right: 0; }
 
