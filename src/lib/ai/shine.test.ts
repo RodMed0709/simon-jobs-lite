@@ -4,7 +4,7 @@ import { toolFor } from "./advice";
 import { repairAsked } from "./advice-repair";
 import { saidBy } from "./chat";
 import { sampleCv } from "./fixtures";
-import { addedClaim, needsAnswer, onlyLine, shineGap, shineText, type ShineAsk } from "./shine";
+import { addedClaim, needsAnswer, onlyLine, shineGap, shineText, type ShineAsk, lostMeaning } from "./shine";
 
 const cv = sampleCv();
 const [first, second] = cv.experience[0].bullets;
@@ -60,3 +60,19 @@ test("a line with an action has to come back written", () => {
   expect(toolFor(talk({ text: "ventas" }))).toBe("none");
   expect(toolFor(talk({ text: "ventas", answer: "vendía zapatos" }))).toEqual({ type: "tool", toolName: "proposeChanges" });
 });
+
+test.each([
+  ["Aidais mon chef avec les factures régulièrement.", "j'aidais mon chef avec les factures des fois"],
+  ["Preparei uma grande quantidade de tacos.", "comi um monte de tacos"],
+  ["Helped my boss with invoices", "helped my boss with invoices sometimes"],
+  ["Enjoyed tacos regularly during team outings.", "I ate so many tacos"],
+  ["Ate tacos regularly", "I ate so many tacos"],
+  ["Reparé computadoras durante los proyectos", "arreglaba las compus"],
+])("does not let through: %s", (text, said) => expect(lostMeaning(text, said)).toBeTruthy());
+test.each([
+  ["Aidé mon chef avec les factures de temps en temps.", "j'aidais mon chef avec les factures des fois"],
+  ["Consumed a great deal of tacos", "I ate so many tacos"],
+  ["Consumí una gran cantidad de tacos", "me comi un chorro de tacos"],
+  ["Coordinated the late shift", "coordinated the late shift"],
+  ["Spoke with upset customers throughout the day and calmed them down", "talked to angry customers all day and calmed them down"],
+])("lets through: %s", (text, said) => expect(lostMeaning(text, said)).toBeNull());

@@ -13,7 +13,7 @@ import { withoutOldRefusals } from "./invent-request";
 import { presentParts } from "./present";
 import { undecidedJob } from "./promotion";
 import { proposalGap } from "./proposal-rules";
-import { needsAnswer, shineText } from "./shine";
+import { needsAnswer, shineExamples, shineText } from "./shine";
 
 export const MAX_CHAT_OUTPUT_TOKENS = 2000;
 
@@ -86,7 +86,7 @@ const NOTES = {
   fact: "The person tapped that recommendation. Ask one short question for the missing fact, about one job or line by its name. No tool call yet.",
   shine: `The person jotted down <rough_line> and pressed a button so that you write it really well. Call proposeChanges now, with no text before it: one update of that item with all of its bullets in the same order, copied exactly, except that one.
 Write it as the best resume writer would, in the CV's language: start with an exact verb for that same action, no "I", correct spelling, polished words instead of slang, one complete and natural sentence. An action that is over goes in a finished past ("Preparé", not "Preparaba").
-Keep everything the line says: who it was with or for, how often, how much, when, and what they did with it. Same action and same rank: helping stays helping, and "llevaba" or "traía" a group is "Estuve a cargo de". A vague amount stays vague ("tons of" is "a great deal of", "un montón de" is "una gran cantidad de"), never a number.
+Keep everything the line says: who it was with or for, how often, how much, when, and what they did with it. People and things keep their name: a boss is not a director, and invoices are not accounting. Same action and same rank: helping stays helping, and "llevaba" or "traía" a group is "Estuve a cargo de". A vague amount stays vague ("tons of" is "a great deal of", "un montón de" is "una gran cantidad de"), never a number.
 Add nothing else: no results, purposes, praise, tools, skills or duties. A funny or odd line is true and belongs there because the person wants it: never judge it, ask about it or swap it for another; write it straight, with the same care.
 Examples: "i slept like a log every weekend" is "Slept soundly every weekend". "drove my aunt to places a lot" is "Drove my aunt to her destinations on a regular basis". "yo hacia un monton de tamales con mi tia" is "Preparé una gran cantidad de tamales junto con mi tía". "chatted with upset parents every morning and got them to relax" is "Spoke with upset parents every morning and calmed them down". "carried boxes all night and stacked them" is "Carried and stacked boxes throughout the night".
 Only when the line has no action in it, such as "good job", ask instead ONE short, friendly question about what they did, with no tool call and without explaining why. If they already answered, do not ask again: write it with the answer.`,
@@ -102,9 +102,9 @@ const languageNote = (lang: ChatInput["lang"]) =>
 const noteFor = (ask: Ask) => (ask.kind === "fix" ? ask.needs : ask.kind === "shine" && needsAnswer(ask) ? "shineAsk" : ask.kind);
 
 /** A small model follows what it read last, so the rules it forgets most travel next to the person's message. */
-function reminder({ messages, lang }: ChatInput): string {
+function reminder({ messages, lang, cv }: ChatInput): string {
   const ask = currentAsk(messages);
-  if (ask) return [languageNote(lang), NOTES[noteFor(ask)], "Do not mention this note."].join(" ");
+  if (ask) return [languageNote(lang), NOTES[noteFor(ask)], ask.kind === "shine" ? shineExamples[cv.lang] : "", "Do not mention this note."].filter(Boolean).join(" ");
   const undone = undoneReasons(messages);
   return [
     languageNote(lang),

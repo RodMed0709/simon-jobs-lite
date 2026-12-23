@@ -53,9 +53,9 @@ export function inflatedVerb(text: string, known: string): string | null {
 
 // "Customer support", "assistant" and "help desk" are names of jobs, not of helping.
 const HELP = either("ayud(?!ant)|apoy|colabor|particip|contribu|help(?! ?desk)|assist(?!an)|support(?:ed|ing)",
-  "aider(?!\\p{L})|aidais|aidant(?!\\p{L})|(?:ai|a|avons) aide(?!\\p{L})|j'aide(?!\\p{L})|aide (?:(?:parfois|souvent|aussi|regulierement) )?(?:a|au|aux|les|la|le|des)(?!\\p{L})|soutien(?!\\p{L})|collabore(?!d)|collaborat[oa](?!\\p{L})|half (?:bei|den|dem|der|beim|mit|neue)|helfe(?!\\p{L})|hilf|mithilfe|geholfen|unterstutz|mitgewirkt|mitgearbeitet|beteilig|ajud(?!ante)|apoi(?:ei|ou|ar|o(?!\\p{L})|ando)|aiut(?!ante)|supporto|supportat|affianc",
+  "aider(?!\\p{L})|aidais|aidant(?!\\p{L})|(?:ai|a|avons) aide(?!\\p{L})|j'aide(?!\\p{L})|aide (?:(?:parfois|souvent|aussi|regulierement) )?(?:a|au|aux|les|la|le|des|mon|ma|mes|notre|nos|une?)(?!\\p{L})|soutenu|epaule[er]?(?!\\p{L})|main[- ]forte|soutien(?!\\p{L})|collabore(?!d)|collaborat[oa](?!\\p{L})|half (?:bei|den|dem|der|beim|mit|neue)|helfe(?!\\p{L})|hilf|mithilfe|geholfen|unterstutz|mitgewirkt|mitgearbeitet|beteilig|ajud(?!ante)|apoi(?:ei|ou|ar|o(?!\\p{L})|ando)|aiut(?!ante)|supporto|supportat|affianc",
 );
-const HELPED = new RegExp(`(?<!\\p{L})(?:${HELP})|^support(?!\\p{L})`, "u");
+const HELPED = new RegExp(`(?<!\\p{L})(?:${HELP})|^(?:support|aide|seconde)(?!\\p{L})`, "u");
 const HELPED_CLAUSE = new RegExp(`(?<!\\p{L})(?:${HELP})\\p{L}*(?:\\s+\\p{L}+){0,3}`, "gu");
 const DENIED = /(?<!\p{L})(?:no|not|never|nunca|didn't|don't|pas|jamais|nicht|nie|nao|non)\s+(?:(?:me|se|lo|la|los|las|yo)\s+)?\p{L}+/gu;
 

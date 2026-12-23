@@ -99,3 +99,9 @@ describe("found by the measured set", () => {
     expect(proposalGap({ reason: "x", operations: [{ op: "addLanguage", item: { name: "French", level: "" } }] }, nurse, "hablo francés")).toBeNull();
   });
 });
+
+it("the usual ways to say that you helped, in French", () => {
+  const told = "j'aidais mon chef avec les factures des fois";
+  for (const text of ["Aidé mon chef avec les factures de temps en temps", "Épaulé mon chef avec les factures", "Secondé mon chef avec les factures"]) expect(takesCredit(text, told)).toBeNull();
+  expect(takesCredit("Préparé les factures de mon chef", told)).toBeTruthy();
+});
