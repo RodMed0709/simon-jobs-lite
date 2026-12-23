@@ -1,0 +1,157 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Flag } from "@/lib/cv/contracts";
+import { pendingProposals } from "@/lib/state/chat";
+import type { Doc } from "@/lib/state/doc";
+import { touchedBlocks } from "@/lib/state/preview";
+import { store } from "@/lib/state/store";
+import { findUnsupported } from "@/lib/verify";
+import { useDoc, useUi } from "../hooks";
+import { Chat, type ChatHandle } from "./chat";
+import { Progress } from "./progress";
+import { Sheet } from "./sheet";
+import { TabBar, type Tab } from "./tab-bar";
+import { Toolbar, type Panel } from "./toolbar";
+import type { About } from "./use-cv-chat";
+import { useUndoKeys } from "./use-undo-keys";
+
+/** An open CV: the chat on one side, the page on the other, and what each has to know about the other. */
+export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
+  const state = useDoc();
+  const { t } = useUi();
+  const [tab, setTab] = useState<Tab>("chat");
+  const [translating, setTranslating] = useState(false);
+  const [panel, setPanel] = useState<Panel>(null);
+  const chat = useRef<ChatHandle>(null);
+  const [about, setAbout] = useState<About | null>(null);
+  const [talkingAbout, setTalkingAbout] = useState<string | null>(null);
+  const [cheering, setCheering] = useState(false);
+  const pane = useRef<HTMLDivElement>(null);
+
+  const flags = useMemo<Flag[]>(() => findUnsupported(doc.cv, doc.sources), [doc.cv, doc.sources]);
+  const proposed = useMemo(
+    () => pendingProposals(doc.messages).flatMap((part) => touchedBlocks(part.input.operations)),
+    [doc.messages],
+  );
+
+  useEffect(() => {
+    if (!cheering) return;
+    const timer = setTimeout(() => setCheering(false), 2600);
+    return () => clearTimeout(timer);
+  }, [cheering]);
+
+  const { removed } = state;
+  useEffect(() => {
+    if (!removed) return;
+    const timer = setTimeout(store.dismissRemoved, 9000);
+    return () => clearTimeout(timer);
+  }, [removed]);
+
+  // One the axolotl on the page, wherever the talk is.
+  const helper = useMemo(() => {
+    if (cheering && state.changed[0]) return { block: state.changed[0], pose: "cheer" as const };
+    if (talkingAbout) return { block: talkingAbout, pose: "think" as const };
+    if (about) return { block: about.block, pose: "wave" as const };
+    if (proposed[0]) return { block: proposed[0], pose: "point" as const };
+    return null;
+  }, [about, cheering, proposed, state.changed, talkingAbout]);
+
+  function reveal(selector: string) {
+    requestAnimationFrame(() => {
+      const target = pane.current?.querySelector(selector);
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+    });
+  }
+
+  function showFlags() {
+    setTab("cv");
+    reveal("[data-flag]");
+  }
+
+  useUndoKeys(translating);
+
+  return (
+    <>
+      <main className="desk-grid" data-tab={tab}>
+        <Chat
+          ref={chat}
+          doc={doc}
+          t={t}
+          locked={translating}
+          onSee={(blocks) => {
+            if (blocks[0]) reveal(blocks.map((block) => `[data-block="${CSS.escape(block)}"]`).join(","));
+          }}
+          onOpenSheet={() => setTab("cv")}
+          about={about}
+          onAbout={setAbout}
+          onTalkingAbout={setTalkingAbout}
+          cheering={cheering}
+          onAccepted={() => setCheering(true)}
+        />
+        <div className="mat" ref={pane} id="cv" tabIndex={-1}>
+          <Toolbar
+            doc={doc}
+            state={state}
+            t={t}
+            flags={flags}
+            translating={translating}
+            setTranslating={setTranslating}
+            showFlags={showFlags}
+            panel={panel}
+            setPanel={(next) => {
+              // On a phone its notices and questions are on the CV tab.
+              if (next) setTab("cv");
+              setPanel(next);
+            }}
+            slot={slot}
+          />
+          <Progress cv={doc.cv} t={t} toCheck={flags.length} onCheck={showFlags} />
+          <p className="mat-help">{t.sheet.help}</p>
+          <div inert={translating} className={translating ? "is-waiting" : ""}>
+            <Sheet
+              cv={doc.cv}
+              style={doc.style}
+              accent={doc.accent}
+              t={t}
+              flags={flags}
+              proposed={proposed}
+              changed={state.changed}
+              helper={helper}
+              onAsk={(block, name) => {
+                setAbout({ block, name });
+                setTab("chat");
+              }}
+              onPolish={(block, name) => {
+                setTab("chat");
+                chat.current?.polish({ block, name });
+              }}
+            />
+          </div>
+        </div>
+      </main>
+      <div className="toast-place" role="status">
+        {removed ? (
+          <p className="toast" key={removed}>
+            {t.sheet.removed}
+            <span aria-hidden="true">·</span>
+            <button type="button" className="link" disabled={translating} onClick={store.undo}>{t.sheet.undo}</button>
+          </p>
+        ) : null}
+      </div>
+      <TabBar
+        t={t}
+        tab={tab}
+        panel={panel}
+        toCheck={flags.length}
+        onTab={(name) => {
+          setPanel(null);
+          setTab(name);
+        }}
+        onStyles={() => {
+          setTab("cv");
+          setPanel(panel === "style" ? null : "style");
+        }}
+      />
+    </>
+  );
+}

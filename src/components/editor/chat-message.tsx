@@ -1,0 +1,65 @@
+import type { Dictionary } from "@/i18n";
+import { isEmptyAnswer, isPending, isProposal, visibleParts, type ChatMessage } from "@/lib/state/chat";
+import type { Doc } from "@/lib/state/doc";
+import { touchedBlocks } from "@/lib/state/preview";
+import { Axolotl } from "../brand/axolotl";
+import { Prose } from "./prose";
+import { ProposalCard } from "./proposal-card";
+import type { useCvChat } from "./use-cv-chat";
+
+type Props = {
+  message: ChatMessage;
+  isLast: boolean;
+  doc: Doc;
+  t: Dictionary;
+  chat: ReturnType<typeof useCvChat>;
+  disabled: boolean;
+  cheering: boolean;
+  onOpenSheet: () => void;
+  onSee: (blocks: string[]) => void;
+};
+
+/** A note from the person, or an answer of the axolotl with its proposals. */
+export function Message({ message, isLast, doc, t, chat, disabled, cheering, onOpenSheet, onSee }: Props) {
+  const { busy } = chat;
+  const parts = visibleParts(message, busy && isLast);
+  return message.role === "user" ? (
+    <div className={`note ${message.metadata?.quick ? "note-quick" : ""}`}>
+      <span className="sr">{t.chat.you}: </span>
+      {message.metadata?.about ? <small>{message.parts[0]?.type === "text" ? message.parts[0].text : null}</small> : null}
+      {message.parts.slice(message.metadata?.about ? 1 : 0).map((part) => (part.type === "text" ? part.text : ""))}
+    </div>
+  ) : (
+    <div className="says">
+      <Axolotl size={44} pose={!isLast ? "idle" : busy ? "write" : cheering ? "cheer" : message.parts.some(isPending) ? "point" : "idle"} />
+      <div className="says-body">
+        {isLast && !busy && !chat.failure && isEmptyAnswer({ ...message, parts }) ? <p>{t.proposal.broken}</p> : null}
+        {chat.status === "streaming" && isLast && !parts.some((part) => part.type === "text" || isProposal(part)) ? <span className="scribble" aria-hidden="true" /> : null}
+        {parts.map((part, i) =>
+          part.type === "text" ? (
+            <Prose key={i} text={part.text} />
+          ) : isProposal(part) ? (
+            <ProposalCard
+              key={part.toolCallId}
+              part={part}
+              cv={doc.cv}
+              sources={doc.sources}
+              t={t}
+              disabled={disabled}
+              stale={chat.stale.includes(part.toolCallId)}
+              onAccept={() => isPending(part) && chat.decide(part, "accepted")}
+              onReject={() => isPending(part) && chat.decide(part, "rejected")}
+              onAnother={() => chat.redo(part, t.chat.anotherText)}
+              onShorter={() => chat.redo(part, t.chat.shorterText)}
+              onSee={() => {
+                if (part.state !== "output-available") return;
+                onOpenSheet();
+                onSee(touchedBlocks(part.input.operations));
+              }}
+            />
+          ) : null,
+        )}
+      </div>
+    </div>
+  );
+}
