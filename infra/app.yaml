@@ -1,0 +1,87 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  What the app needs next to Amplify Gen 3: the table that counts daily AI requests, and one role per
+  environment that can do nothing else than run this app.
+
+Parameters:
+  AppName:
+    Type: String
+    Description: Same as "name" in amplify.jsonc.
+  Model:
+    Type: String
+    Default: anthropic.claude-haiku-4-5-20251001-v1:0
+    Description: Bedrock model. The app calls it through its "us." inference profile.
+
+Resources:
+  Limits:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AppName}-limits"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: pk, AttributeType: S }]
+      KeySchema: [{ AttributeName: pk, KeyType: HASH }]
+      # Counters delete themselves a day later.
+      TimeToLiveSpecification: { AttributeName: expiresAt, Enabled: true }
+
+  AppPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: CountRequests
+            Effect: Allow
+            Action: dynamodb:UpdateItem
+            Resource: !GetAtt Limits.Arn
+          - Sid: CallTheModel
+            Effect: Allow
+            Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+            Resource:
+              - !Sub "arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.${Model}"
+              # The profile sends each call to one of these regions.
+              - !Sub "arn:aws:bedrock:us-east-1::foundation-model/${Model}"
+              - !Sub "arn:aws:bedrock:us-east-2::foundation-model/${Model}"
+              - !Sub "arn:aws:bedrock:us-west-2::foundation-model/${Model}"
+          - Sid: WriteAmplifyLogs
+            Effect: Allow
+            Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents]
+            Resource: !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/amplifygen3/${AppName}/*"
+          - Sid: RefreshAmplifyCache
+            Effect: Allow
+            Action: [amplifygen3:StartCacheRevalidation, amplifygen3:ResetCache]
+            Resource: !Sub "arn:aws:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${AppName}/environment/*/deployment/*"
+
+  PreviewRole:
+    Type: AWS::IAM::Role
+    Properties:
+      ManagedPolicyArns: [!Ref AppPolicy]
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: amplifygen3.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+                aws:SourceArn: !Sub "arn:aws:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${AppName}/environment/preview"
+
+  ProductionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      ManagedPolicyArns: [!Ref AppPolicy]
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: amplifygen3.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+                aws:SourceArn: !Sub "arn:aws:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${AppName}/environment/production"
+
+Outputs:
+  LimitsTable: { Value: !Ref Limits }
+  PreviewRoleArn: { Value: !GetAtt PreviewRole.Arn }
+  ProductionRoleArn: { Value: !GetAtt ProductionRole.Arn }

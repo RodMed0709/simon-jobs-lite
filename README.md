@@ -75,38 +75,49 @@ Chat, file import and translation call Amazon Bedrock and cost money. They use t
 
 In production, the app refuses AI requests if the table or the secret is missing. An open page with no limits could run up a large bill.
 
-## Deploy to AWS Amplify Gen 3
+## Built on AWS Amplify Gen 3
 
-[`amplify.jsonc`](amplify.jsonc) has the build settings. You need AWS CLI v2 with the `amplifygen3` commands.
+| Amplify does | How this app uses it |
+|---|---|
+| Hosting and server code | The Next.js pages and the three AI routes, with answers streamed as they are written |
+| Environments | `preview` to try each version and `production` for the public site, each with its own variables and role |
+| Variables and secrets | Daily limits can change without touching code; the hashing secret is never in the repository |
+| Managed firewall and HTTPS | On by default in both environments |
+| Address of the visitor | Amplify's CDN sets it, so the daily limits can't be dodged with a forged header |
 
-1. Change `name` in `amplify.jsonc` to your own app name.
-2. Create a DynamoDB table with a string partition key called `pk`, no sort key, and TTL on `expiresAt`.
-3. Create the app. DynamoDB has no built-in Amplify integration, so the environment needs `full` role permissions:
+The AI is Claude on Amazon Bedrock, called with the environment's role: there is no API key anywhere. The daily counters live in DynamoDB. We looked at Amplify's own database for them, but on the free plan it pauses after a week without use, and then the chat would stop answering.
+
+### Deploy your own
+
+You need AWS CLI v2 with the `amplifygen3` commands, and access to the model in Bedrock.
+
+1. Put your app's name in `name` in [`amplify.jsonc`](amplify.jsonc).
+2. Create the table and the two roles, described in [`infra/app.yaml`](infra/app.yaml), and note its three outputs:
+
+   ```bash
+   aws cloudformation deploy --stack-name my-app --template-file infra/app.yaml \
+     --parameter-overrides AppName=my-app --capabilities CAPABILITY_IAM
+   aws cloudformation describe-stacks --stack-name my-app --query "Stacks[0].Outputs"
+   ```
+
+3. Create the app and give it its role. DynamoDB has no built-in Amplify integration, so the server code uses the whole role (`full`), which is why that role can do so little:
 
    ```bash
    aws amplifygen3 create --role-permissions-mode full
+   aws amplifygen3 env edit --env preview --role-arn <PreviewRoleArn>
    ```
 
-4. In `full` mode the server can use everything its role allows, and the default role is broad. Replace it with one limited to Amplify's logs and cache, `dynamodb:UpdateItem` on your table and the two Bedrock actions on your model:
+4. Set the variables and deploy:
 
    ```bash
-   aws amplifygen3 env edit --env preview --role-arn <role-arn>
-   ```
-
-5. Set the variables. Repeat for `BEDROCK_REGION` and `AI_MODEL_ID`:
-
-   ```bash
-   aws amplifygen3 var set LIMITS_TABLE <table-name> -e preview
+   aws amplifygen3 var set LIMITS_TABLE <LimitsTable> -e preview
+   aws amplifygen3 var set BEDROCK_REGION us-east-1 -e preview
+   aws amplifygen3 var set AI_MODEL_ID us.anthropic.claude-haiku-4-5-20251001-v1:0 -e preview
    openssl rand -hex 32 | aws amplifygen3 var set LIMITS_SECRET --secret -e preview
-   ```
-
-6. Deploy:
-
-   ```bash
    aws amplifygen3 deploy
    ```
 
-That publishes to `preview`. For production, repeat steps 4 and 5 with `production` and run `aws amplifygen3 deploy -e production`.
+For the public site, repeat the last two steps with `production` and its role, and finish with `aws amplifygen3 deploy -e production`.
 
 ## Tests
 
