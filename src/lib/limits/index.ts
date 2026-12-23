@@ -67,7 +67,8 @@ const MIN_SECRET_LENGTH = 32;
 
 const UNAVAILABLE: LimitResult = { ok: false, error: "model_error", status: 503 };
 
-let memoryStore: MemoryLimitStore | undefined;
+// Next bundles each route on its own; the global lets them count together while developing.
+const shared = globalThis as typeof globalThis & { simonLimits?: MemoryLimitStore };
 let dynamoStore: { table: string; store: DynamoLimitStore } | undefined;
 let developmentSecret: string | undefined;
 
@@ -80,7 +81,7 @@ function defaultStore(production: boolean): LimitStore | null {
     }
     return dynamoStore.store;
   }
-  return production ? null : (memoryStore ??= new MemoryLimitStore());
+  return production ? null : (shared.simonLimits ??= new MemoryLimitStore());
 }
 
 function hashSecret(production: boolean): string | null {
