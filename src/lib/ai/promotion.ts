@@ -31,3 +31,10 @@ export function copiedDuty(bullet: string, cv: Cv, said: string): boolean {
   const duty = plain(bullet).trim();
   return !plain(said).includes(duty) && cv.experience.some((job) => job.bullets.some((other) => plain(other).trim() === duty));
 }
+
+/** The job at the same company, still waiting for the person's decision, that a new promotion would build on. */
+export function undecidedJob(operations: Operation[], pending: Operation[]): string | null {
+  const jobs = (list: Operation[]) => list.flatMap((operation) => (operation.op === "addExperience" ? [operation.item] : []));
+  const waiting = jobs(pending).find((old) => jobs(operations).some((job) => plain(job.company) === plain(old.company) && plain(job.role) !== plain(old.role)));
+  return waiting?.role ?? null;
+}

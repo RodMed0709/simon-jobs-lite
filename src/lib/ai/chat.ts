@@ -2,9 +2,10 @@
 
 import { convertToModelMessages, tool, type ModelMessage, type UIMessage } from "ai";
 import { z } from "zod";
-import { proposalSchema } from "../cv/proposal";
+import { proposalSchema, type Operation } from "../cv/proposal";
 import type { ChatInput } from "./chat-request";
 import { dataJson } from "./http";
+import { undecidedJob } from "./promotion";
 import { proposalGap } from "./proposal-rules";
 
 export const MAX_CHAT_OUTPUT_TOKENS = 2000;
@@ -23,6 +24,16 @@ export function saidBy(messages: UIMessage[]): string {
     .join("\n");
 }
 
+/** What earlier proposals would change, while the person has not decided on them. */
+function pendingOperations(messages: UIMessage[]): Operation[] {
+  return messages.flatMap((message) => message.parts).flatMap((part) => {
+    if (part.type !== "tool-proposeChanges" || !("output" in part)) return [];
+    const undecided = (part.output as { decision?: string } | undefined)?.decision === "pending";
+    const proposal = undecided ? proposalSchema.safeParse(part.input) : null;
+    return proposal?.success ? proposal.data.operations : [];
+  });
+}
+
 export function chatTools({ cv, messages }: Pick<ChatInput, "cv" | "messages">) {
   const said = saidBy(messages);
   return {
@@ -30,7 +41,10 @@ export function chatTools({ cv, messages }: Pick<ChatInput, "cv" | "messages">) 
       description:
         "Propose edits to the CV. The person sees them and accepts or rejects them; nothing changes until they accept.",
       inputSchema: proposalSchema.superRefine((proposal, context) => {
-        const gap = proposalGap(proposal, cv, said);
+        const waiting = undecidedJob(proposal.operations, pendingOperations(messages));
+        const gap = waiting
+          ? `The person has not accepted or rejected "${waiting}" yet, and this job comes after it. Do not propose now: ask them to decide on that one first.`
+          : proposalGap(proposal, cv, said);
         if (gap) context.addIssue({ code: "custom", message: gap });
       }),
       // No execute: the browser answers.

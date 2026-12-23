@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { emptyCv } from "../cv/schema";
-import { copiedDuty, jobLeftOpen, overwritesJob } from "./promotion";
+import { copiedDuty, jobLeftOpen, overwritesJob, undecidedJob } from "./promotion";
 
 const job = { id: "e", role: "Subgerenta", company: "Luna", location: "", start: "Mar 2026", end: "Actual", bullets: [] };
 
@@ -24,4 +24,10 @@ it("does not carry a duty over to the new job on its own", () => {
   expect(copiedDuty("Hago el rol de guardias", cv, "me ascendieron")).toBe(true);
   expect(copiedDuty("Hago el rol de guardias", cv, "todavía hago el rol de guardias")).toBe(false);
   expect(copiedDuty("Llevo la caja", cv, "ahora llevo la caja")).toBe(false);
+});
+it("waits for the decision on the job in between", () => {
+  const add = (role: string, company = "Luna") => ({ op: "addExperience" as const, item: { role, company, location: "", start: "2026", end: "Actual", bullets: [] } });
+  expect(undecidedJob([add("Directora")], [add("Gerenta")])).toBe("Gerenta");
+  expect(undecidedJob([add("Gerenta")], [add("Gerenta")])).toBeNull();
+  expect(undecidedJob([add("Maestra", "Escuela Sol")], [add("Gerenta")])).toBeNull();
 });
