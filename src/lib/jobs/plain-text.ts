@@ -14,12 +14,13 @@ function decode(text: string): string {
 const INVISIBLE = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u{e0000}-\u{e007f}]/gu;
 
 export function htmlToText(html: string): string {
+  // A tag ends at the next "<" too: thousands of tags left open would otherwise keep the server busy for minutes.
   const text = html
     .replace(/<!--[^]*?(?:-->|$)/g, "")
     .replace(/<(script|style|template|iframe)\b[^]*?(?:<\/\1\s*>|$)/gi, "")
-    .replace(/<li\b[^>]*>/gi, "\n• ")
-    .replace(/<\/?(?:p|div|ul|ol|h[1-6]|br|tr|table|section)\b[^>]*>/gi, "\n")
-    .replace(/<\/?[a-z][^>]*>/gi, "");
+    .replace(/<li\b[^<>]*>/gi, "\n• ")
+    .replace(/<\/?(?:p|div|ul|ol|h[1-6]|br|tr|table|section)\b[^<>]*>/gi, "\n")
+    .replace(/<\/?[a-z][^<>]*>/gi, "");
   // Decoded last: an escaped tag stays as text.
   return tidy(decode(text));
 }

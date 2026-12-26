@@ -161,3 +161,10 @@ describe("asking the sources", () => {
     expect((await findJobs({ words: ["nurse"], country: null }, NOW)).down).toEqual(["himalayas", "jobicy"]);
   });
 });
+
+it("an ad with thousands of tags left open does not stop the server", () => {
+  const start = performance.now();
+  for (const tag of ["<li ", "<p ", "<a "]) htmlToText(tag.repeat(100_000));
+  expect(performance.now() - start).toBeLessThan(1500);
+  expect(htmlToText('<ul class="a"><li>Uno</li></ul><p>Dos</p>')).toBe("• Uno\n\nDos");
+});

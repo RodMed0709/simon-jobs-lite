@@ -2,8 +2,8 @@ import mammoth from "mammoth";
 import { ImportError } from "./errors";
 import { checkUnpackedSize, listZip, readZipText, type ZipEntry } from "./zip";
 
-/** A small file can unpack into gigabytes. No real CV has this much XML. */
-const MAX_XML_BYTES = 40 * 1024 * 1024;
+/** A small file can unpack into gigabytes. No real CV holds this much. */
+const MAX_UNPACKED_BYTES = 40 * 1024 * 1024;
 
 export async function readDocx(bytes: Uint8Array): Promise<string> {
   const entries = listZip(bytes);
@@ -11,7 +11,8 @@ export async function readDocx(bytes: Uint8Array): Promise<string> {
   if (entries.some((e) => e.encrypted)) throw new ImportError("encrypted");
 
   try {
-    await checkUnpackedSize(bytes, entries.filter((e) => /\.(xml|rels)$/.test(e.name)), MAX_XML_BYTES);
+    // Every entry, whatever its name: the file itself says which one is the document, and it may call it a picture.
+    await checkUnpackedSize(bytes, entries, MAX_UNPACKED_BYTES);
     const arrayBuffer = bytes.slice().buffer;
     // The browser build reads `arrayBuffer`, the Node build (tests) reads `buffer`.
     const input = { arrayBuffer, buffer: arrayBuffer } as unknown as { arrayBuffer: ArrayBuffer };
@@ -45,14 +46,25 @@ async function readParts(bytes: Uint8Array, entries: ZipEntry[], name: RegExp): 
   return [...new Set(texts.filter(Boolean))];
 }
 
+/** Takes out every `open`...`close`. A pattern would search the whole text again for each one left open. */
+function without(text: string, open: string, close: string): string {
+  let kept = "";
+  let at = 0;
+  for (;;) {
+    const start = text.indexOf(open, at);
+    const end = start < 0 ? -1 : text.indexOf(close, start);
+    if (end < 0) return kept + text.slice(at);
+    kept += text.slice(at, start);
+    at = end + close.length;
+  }
+}
+
 function wordXmlToText(xml: string): string {
-  const text = xml
-    .replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, "")
-    .replace(/<w:instrText[\s\S]*?<\/w:instrText>/g, "")
+  const text = without(without(xml, "<mc:Fallback>", "</mc:Fallback>"), "<w:instrText", "</w:instrText>")
     .replace(/>\s+</g, "><")
-    .replace(/<w:(tab|ptab)\b[^>]*\/>/g, "  ")
-    .replace(/<w:(br|cr)\b[^>]*\/>|<\/w:p>/g, "\n")
-    .replace(/<[^>]+>/g, "");
+    .replace(/<w:(tab|ptab)\b[^<>]*\/>/g, "  ")
+    .replace(/<w:(br|cr)\b[^<>]*\/>|<\/w:p>/g, "\n")
+    .replace(/<[^<>]+>/g, "");
   return decodeEntities(text).trim();
 }
 
