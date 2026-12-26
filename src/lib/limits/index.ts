@@ -10,10 +10,7 @@ export type AiKind = "chat" | "import" | "translate";
 export type LimitKind = AiKind | "jobs" | "mail" | "confirm";
 const AI_KINDS: readonly LimitKind[] = ["chat", "import", "translate"];
 const isAi = (kind: LimitKind): kind is AiKind => AI_KINDS.includes(kind);
-/**
- * Whose allowance pays. "open": registration is off and everybody shares one. With it on, "guest" is somebody trying
- * the sample, on a small budget of its own, and an account pays from what is left.
- */
+/** Whose allowance pays: the address ("open"), an account, or only the part kept for the sample ("guest"). */
 export type Payer = "open" | "guest" | { account: string };
 export type LimitResult =
   /** Call `settle` with what the model really used, to give back the rest of the money set aside. */
@@ -22,7 +19,7 @@ export type LimitResult =
 
 export const IP_LIMITS: Record<LimitKind, number> = { chat: 400, import: 30, translate: 30, jobs: 100, mail: 20, confirm: 60 };
 export const GLOBAL_LIMITS: Record<LimitKind, number> = { chat: 7000, import: 1500, translate: 1500, jobs: 3000, mail: 100, confirm: 3000 };
-/** With the sample and no account. An import is never the sample. */
+/** From the part kept for the sample. An import is never the sample. */
 export const GUEST_IP_LIMITS: Record<AiKind, number> = { chat: 60, import: 0, translate: 6 };
 export const GUEST_GLOBAL_LIMITS: Record<AiKind, number> = { chat: 1500, import: 0, translate: 150 };
 /** Codes to one inbox, so nobody can fill somebody else's. */
@@ -38,8 +35,10 @@ const ROOM_PER_CONFIRMED = 2;
 /** Dollars of AI a day: for the whole site, and for one address so nobody can use up everyone's. */
 export const DAILY_BUDGET_USD = 15;
 export const IP_BUDGET_USD = 3;
-/** Part of the day's dollars kept for the sample once registration is on. The two never touch each other's share. */
+/** Part of the day's dollars that only the sample can use, so it still answers after somebody used up the rest. */
 export const GUEST_BUDGET_USD = 5;
+/** Without GUEST_BUDGET_USD, a small day keeps this part of itself instead. */
+const GUEST_SHARE = 1 / 3;
 export const GUEST_IP_BUDGET_USD = 1;
 
 const GLOBAL_VARIABLES: Record<LimitKind, string> = {
@@ -131,29 +130,30 @@ function refuse(reason: string): LimitResult {
   return UNAVAILABLE;
 }
 
-type Settings = { max: number; maxPerIp: number; budget: number; ipBudget: number };
+type Settings = { max: number; maxPerIp: number; budget: number; ipBudget: number; guestBudget: number };
 
 /** The limits for this payer, or the name of the variable that is wrong. */
 function settingsFor(kind: LimitKind, payer: Payer): Settings | string {
   const budget = budgetFrom("DAILY_BUDGET_USD", DAILY_BUDGET_USD);
-  const guestBudget = budgetFrom("GUEST_BUDGET_USD", GUEST_BUDGET_USD);
-  const ipBudget = budgetFrom("IP_BUDGET_USD", IP_BUDGET_USD);
   if (budget === null) return "DAILY_BUDGET_USD";
+  const guestBudget = budgetFrom("GUEST_BUDGET_USD", Math.min(GUEST_BUDGET_USD, (budget / 1e6) * GUEST_SHARE));
+  const ipBudget = budgetFrom("IP_BUDGET_USD", IP_BUDGET_USD);
   if (ipBudget === null) return "IP_BUDGET_USD";
-  if (payer !== "open" && (guestBudget === null || guestBudget > budget)) return "GUEST_BUDGET_USD";
+  if (guestBudget === null || guestBudget > budget) return "GUEST_BUDGET_USD";
   if (payer === "guest" && isAi(kind)) {
-    return { max: GUEST_GLOBAL_LIMITS[kind], maxPerIp: GUEST_IP_LIMITS[kind], budget: guestBudget!, ipBudget: usd(GUEST_IP_BUDGET_USD) };
+    return { max: GUEST_GLOBAL_LIMITS[kind], maxPerIp: GUEST_IP_LIMITS[kind], budget: guestBudget, ipBudget: usd(GUEST_IP_BUDGET_USD), guestBudget };
   }
   const max = limitFrom(GLOBAL_VARIABLES[kind], GLOBAL_LIMITS[kind]);
   const maxPerIp = limitFrom(IP_VARIABLES[kind], IP_LIMITS[kind]);
   if (max === null) return GLOBAL_VARIABLES[kind];
   if (maxPerIp === null) return IP_VARIABLES[kind];
-  return { max, maxPerIp, budget: payer === "open" ? budget : budget - guestBudget!, ipBudget };
+  return { max, maxPerIp, budget: budget - guestBudget, ipBudget, guestBudget };
 }
 
 /** One counter to raise, its ceiling and what to answer when it is reached. */
 type Counter = [key: string, max: number, error: "limit_ip" | "limit_global"];
 
+/** A negative amount is a debt: it is written down even past the ceiling. */
 const giveBack = (store: LimitStore, counters: Counter[], amount: number, expiresAt: number) =>
   Promise.all(counters.map(([key]) => store.increment(key, Number.MAX_SAFE_INTEGER, expiresAt, -amount)));
 
@@ -173,13 +173,14 @@ const addressOf = (request: Request, production: boolean) =>
 /**
  * Counts one request of this kind, sets aside the most it can cost and says whether it may go on.
  * Because the money is taken before calling the model, the day never costs more than its budget.
+ * With `sample`, a request that finds the day used up can still pay from the part kept for the sample.
  * In production any missing setting or store failure refuses the request.
  */
 export async function checkLimit(
   request: Request,
   kind: LimitKind,
   body: unknown,
-  options: { store?: LimitStore; now?: Date; payer?: Payer } = {},
+  options: { store?: LimitStore; now?: Date; payer?: Payer; sample?: boolean } = {},
 ): Promise<LimitResult> {
   const production = process.env.NODE_ENV === "production";
   const store = options.store ?? defaultStore(production);
@@ -202,36 +203,54 @@ export async function checkLimit(
     const requests: Counter[] = [
       [`ip#${name}#${day}#${hash(ipBucket(ip))}`, settings.maxPerIp, "limit_ip"],
       ...(network ? [[`net#${name}#${day}#${hash(network)}`, settings.maxPerIp * NETWORK_FACTOR, "limit_ip"] satisfies Counter] : []),
-      // Asking for a code is not sending one: `takeMail` counts those.
-      ...(kind === "mail" ? [] : [[`global#${name}#${day}`, settings.max, "limit_global"] satisfies Counter]),
     ];
+    const everyone: Counter = [`global#${name}#${day}`, settings.max, "limit_global"];
+    // Asking for a code is not sending one: `takeMail` counts those.
+    if (!isAi(kind) && kind !== "mail") requests.push(everyone);
     for (const [key, max, error] of requests) {
       if (!(await store.increment(key, max, expiresAt))) return { ok: false, error, status: 429 };
     }
     if (!isAi(kind)) return { ok: true, settle: async () => {} };
 
     const cost = highestCost(kind, body);
-    const purses: Counter[] = [
-      [`ip#${money}#${day}#${hash(ipBucket(ip))}`, settings.ipBudget, "limit_ip"],
-      ...(network ? [[`net#${money}#${day}#${hash(network)}`, settings.ipBudget * NETWORK_MONEY_FACTOR, "limit_ip"] satisfies Counter] : []),
+    const pursesOf = (money: string, perIp: number): Counter[] => [
+      [`ip#${money}#${day}#${hash(ipBucket(ip))}`, perIp, "limit_ip"],
+      ...(network ? [[`net#${money}#${day}#${hash(network)}`, perIp * NETWORK_MONEY_FACTOR, "limit_ip"] satisfies Counter] : []),
+    ];
+    const own: Counter[] = [
+      ...pursesOf(money, settings.ipBudget),
       // Changing address does not give an account a new allowance.
       ...(typeof payer === "object" ? [[`user#${money}#${day}#${hash(payer.account)}`, settings.ipBudget, "limit_ip"] satisfies Counter] : []),
-      [`global#${money}#${day}`, settings.budget, "limit_global"],
     ];
-    const full = await take(store, purses, cost, expiresAt);
-    if (full) {
-      const [, , error] = full;
-      if (error === "limit_global") console.warn(JSON.stringify({ event: "daily_budget_reached", day, guest: payer === "guest" || undefined }));
-      return { ok: false, error, status: 429 };
-    }
-    return {
-      ok: true,
-      async settle(usage) {
-        const rest = cost - costOf(usage);
-        // If this fails the money stays set aside: the day gets shorter, never more expensive.
-        if (rest > 0) await giveBack(store, purses, rest, expiresAt).catch(() => {});
-      },
+    /** Null when the money of the day, or its number of requests, is used up. */
+    const pay = async (purses: Counter[], count: Counter): Promise<LimitResult | null> => {
+      const full = await take(store, purses, cost, expiresAt);
+      if (full?.[2] === "limit_ip") return { ok: false, error: "limit_ip", status: 429 };
+      if (full) return null;
+      if (!(await store.increment(count[0], count[1], expiresAt))) {
+        await giveBack(store, purses, cost, expiresAt);
+        return null;
+      }
+      return {
+        ok: true,
+        async settle(usage) {
+          const spent = costOf(usage);
+          // Without a figure, or if this fails, the money stays set aside: the day gets shorter, never more expensive.
+          if (spent !== null && spent !== cost) await giveBack(store, purses, cost - spent, expiresAt).catch(() => {});
+        },
+      };
     };
+
+    const paid = await pay([...own, [`global#${money}#${day}`, settings.budget, "limit_global"]], everyone);
+    if (paid) return paid;
+    console.warn(JSON.stringify({ event: "daily_budget_reached", day, guest: payer === "guest" || undefined }));
+    if (options.sample && payer !== "guest") {
+      // The address still pays from its own allowance, so the sample does not give anybody more.
+      const kept: Counter[] = [...own, ...pursesOf("guest-usd", usd(GUEST_IP_BUDGET_USD)), [`global#guest-usd#${day}`, settings.guestBudget, "limit_global"]];
+      const rest = await pay(kept, [`global#guest-${kind}#${day}`, GUEST_GLOBAL_LIMITS[kind], "limit_global"]);
+      if (rest) return rest;
+    }
+    return { ok: false, error: "limit_global", status: 429 };
   } catch (error) {
     return refuse(error instanceof Error ? error.name : "store");
   }

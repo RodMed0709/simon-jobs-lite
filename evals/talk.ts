@@ -18,7 +18,7 @@ console.info = (...args: unknown[]) => {
   const line = String(args[0]);
   if (!line.startsWith('{"event":"usage"')) return info(...args);
   const { input, output, cached, stored } = JSON.parse(line);
-  spent.usd += costOf([{ inputTokens: input, outputTokens: output, inputTokenDetails: { cacheReadTokens: cached, cacheWriteTokens: stored } }]) / 1e6;
+  spent.usd += (costOf([{ inputTokens: input, outputTokens: output, inputTokenDetails: { cacheReadTokens: cached, cacheWriteTokens: stored } }]) ?? 0) / 1e6;
   spent.calls++;
   spent.input = Math.max(spent.input, input);
   spent.output = Math.max(spent.output, output);
