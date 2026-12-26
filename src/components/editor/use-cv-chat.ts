@@ -3,6 +3,7 @@ import { DefaultChatTransport } from "ai";
 import { useEffect, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import type { Ask } from "@/lib/advice/schema";
+import { track } from "@/lib/analytics";
 import { applyOperations } from "@/lib/cv/operations";
 import { accounts } from "@/lib/state/account";
 import { chatBody, closeReplaced, failureOf, isProposal, rewind, settle, shouldContinue, throwIfBlocked, type ChatMessage, type ProposalPart } from "@/lib/state/chat";
@@ -81,6 +82,7 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
     setInterrupted(false);
     // Words that go with an ask are ours, an ad or a wish: they back nothing.
     if (!isQuick && !ask) store.say(text);
+    if (ask?.kind === "job") track("job_match");
     // The name of the block travels as its own part: only what the person typed counts as said.
     const said = [...(target ? [t.chat.about(target.name)] : []), text].map((value) => ({ type: "text" as const, text: value }));
     const parts = [...said, ...(ask ? [{ type: "data-ask" as const, data: ask }] : [])];
@@ -107,6 +109,7 @@ export function useCvChat({ doc, t, locked, about, onAbout, onTalkingAbout, onAc
         return;
       }
       onAccepted(store.get().changed);
+      track("proposal_accept");
     }
     setCut(false);
     // The library only answers calls of the last message. An older one is closed without giving the turn back.

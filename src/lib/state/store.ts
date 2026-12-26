@@ -1,6 +1,7 @@
 /** The open CV: every change to it goes through here, is checked, can be undone and is saved in the browser. */
 
 import { onlyTranslated } from "./translated";
+import { track } from "../analytics";
 import type { Flag } from "../cv/contracts";
 import { cvSchema, emptyCv, type Cv, type Lang, type SectionRef } from "../cv/schema";
 import { applyOperations } from "../cv/operations";
@@ -172,6 +173,7 @@ export function createStore(storage: () => Storage | null) {
     open(doc: Doc) {
       get();
       update({ ...loading, status: "ready", doc });
+      track("cv_start", { start: doc.origin });
     },
     /** Leaves nothing behind in this browser except the interface language. */
     erase() {
