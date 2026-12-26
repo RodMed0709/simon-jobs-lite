@@ -38,7 +38,7 @@ The first deploy and the public site at its own address happened on the same day
   "env": { "production": {}, "preview": {} },
   "deploy": {
     "install": "npm ci",
-    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "build": "npx @aws-amplifygen3/adapter-nextjs@1.1.1",
     "output_directory": ".amplify"
   }
 }
@@ -138,7 +138,7 @@ Chat, file import and translation call Amazon Bedrock and cost money. They use t
 | `LIMITS_TABLE` | DynamoDB table for the counters. Required in production. |
 | `LIMITS_SECRET` | Secret of 32 characters or more, used to hash IP addresses. Required in production. |
 | `LIMITS_REGION` | Region of that table, if it is not the default one. |
-| `DAILY_BUDGET_USD`, `IP_BUDGET_USD` | Most dollars of AI per day, for the whole site (15) and for one address (3). The highest possible cost is set aside before each call, so the day cannot go over. Prices are in `src/lib/limits/cost.ts`. |
+| `DAILY_BUDGET_USD`, `IP_BUDGET_USD` | Most dollars of AI per day, for the whole site (15) and for one address (3). The highest possible cost is set aside before each call, so the day cannot go over. `GUEST_BUDGET_USD` (5) is the part of the day that only the sample resume can use. Prices are in `src/lib/limits/cost.ts`. |
 | `LIMIT_IP_CHAT`, `LIMIT_IP_IMPORT`, `LIMIT_IP_TRANSLATE` | Daily requests per address. Optional. |
 | `LIMIT_GLOBAL_CHAT`, `LIMIT_GLOBAL_IMPORT`, `LIMIT_GLOBAL_TRANSLATE` | Daily requests for the whole site. Optional. |
 | `ACCOUNTS` | `on` asks people to confirm an email before using the AI on their own resume. Off by default. It needs the settings in [docs/ACCOUNTS.md](docs/ACCOUNTS.md). |
