@@ -49,3 +49,23 @@ it("refuses a part for the sample larger than the day", async () => {
   expect(await ask({ account: "a" }, 1)).toMatchObject({ status: 503 });
   expect(await ask("open", 1)).toMatchObject({ ok: true });
 });
+
+it("somebody without an account shares the accounts' part, so the day never costs more", async () => {
+  const visitors = await fit(() => "address", 0);
+  expect(visitors).toBeGreaterThan(0);
+  expect(await ask({ account: "a" }, 1000)).toMatchObject({ error: "limit_global" });
+  // Four dollars of six: the sample keeps its two.
+  const guests = await fit(() => "guest", 2000);
+  expect(Math.abs(visitors - 2 * guests)).toBeLessThanOrEqual(2);
+});
+
+it("the sample gives an address no larger day", async () => {
+  vi.stubEnv("IP_BUDGET_USD", "0.5");
+  const alone = await fit(() => "address", 0);
+  store = new MemoryLimitStore(() => NOW.getTime());
+  let n = 0;
+  while ((await ask("address", 7)).ok) n++;
+  expect(await ask("guest", 7)).toMatchObject({ error: "limit_ip" });
+  expect(n).toBeLessThan(alone);
+  expect(await ask("guest", 8)).toMatchObject({ ok: true });
+});
