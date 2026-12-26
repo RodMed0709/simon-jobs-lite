@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/RodMed0709/simon-jobs-lite/actions/workflows/ci.yml/badge.svg)](https://github.com/RodMed0709/simon-jobs-lite/actions/workflows/ci.yml)
 
-Update your resume (CV) by chatting. Tell the pencil what changed at work, read its proposal next to the text you already had, and accept or reject it. Then download a PDF or a Word file. Free, and the sample resume needs no sign-up.
+Update your resume (CV) by chatting. Tell the pencil what changed at work, read its proposal next to the text you already had, and accept or reject it. Then download a PDF or a Word file. It is free and open to use. Where registration is on, downloading your own resume asks for a name and an email, with five downloads per address; the sample downloads without any of that.
 
 **Try it:** https://simonjobslite.com ("Try it with a sample resume" opens a made-up resume without calling the AI)
 
@@ -18,7 +18,7 @@ It is for people whose resume is out of date and who find it hard to write about
 
 ## Try it in 2 minutes
 
-1. Open https://simonjobslite.com and choose **Try it with a sample resume**. No file and no account.
+1. Open https://simonjobslite.com and choose **Try it with a sample resume**. No file and no account, not even to download it.
 2. The first card shows a version the page stopped, because it said "cut cloud costs by 25%" and nobody gave that figure. The sample's talk is written by us; the check that finds the figure is the real one. Accept the good proposal below it.
 3. Write "put skills before experience" or "add a Volunteering section". From here on the AI answers.
 4. Choose **Find jobs for me**, open one and match your resume to it. Or choose **Match a job post** and paste any ad. What you don't have is never written as if you did.
@@ -141,7 +141,7 @@ Chat, file import and translation call Amazon Bedrock and cost money. They use t
 | `DAILY_BUDGET_USD`, `IP_BUDGET_USD` | Most dollars of AI per day, for the whole site (15) and for one address (3). The highest possible cost is set aside before each call, so the day cannot go over. Prices are in `src/lib/limits/cost.ts`. |
 | `LIMIT_IP_CHAT`, `LIMIT_IP_IMPORT`, `LIMIT_IP_TRANSLATE` | Daily requests per address. Optional. |
 | `LIMIT_GLOBAL_CHAT`, `LIMIT_GLOBAL_IMPORT`, `LIMIT_GLOBAL_TRANSLATE` | Daily requests for the whole site. Optional. |
-| `ACCOUNTS` | `on` asks people to confirm an email before using the AI on their own resume. Off by default. It needs the settings in [docs/ACCOUNTS.md](docs/ACCOUNTS.md). |
+| `ACCOUNTS` | `on` asks people to confirm an email before they download their own resume. Using the page and the sample stay open. Off by default. It needs the settings in [docs/ACCOUNTS.md](docs/ACCOUNTS.md). |
 | `ALLOWED_ORIGINS` | Other origins that may call the API, separated by commas. Optional. |
 
 In production, the app refuses AI requests if the table or the secret is missing. An open page with no limits could run up a large bill.
@@ -202,7 +202,7 @@ The tests never call Bedrock. [`evals`](evals/README.md) does: it has 60 real re
 - A job search sends up to three job titles and a country to our server, which asks Himalayas and Jobicy. The person sees and edits those words first.
 - The app's own logs hold token counts and error names, not resume text.
 - The counters use a keyed hash of the IP address that changes every day.
-- Registration is written but off. When a copy turns it on, the server keeps a name, an email, three dates, the page language and hashed sessions, and people can delete all of it from their account page. The sample resume stays open to everybody. How it works, and what it does not prevent: [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
+- Registration is off by default. When a copy turns it on, downloading your own resume asks for a name and an email, and the server keeps a name, an email, three dates, the page language and hashed sessions, and people can delete all of it from their account page. The sample resume stays open to everybody. How it works, and what it does not prevent: [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
 
 ## Known limits
 
@@ -221,7 +221,7 @@ The tests never call Bedrock. [`evals`](evals/README.md) does: it has 60 real re
 
 ## Where it comes from
 
-The idea comes from a feature of [Simón Jobs](https://simonjobs.com.mx), a product by the same author in invitation-only beta. This app was written separately and from scratch for the AWS "Amplify your Ideas" competition, using Claude Code and the `aws-amplify` skill.
+The idea comes from a feature of [Simón Jobs](https://simonjobs.com.mx), a separate product by the same author that helps people fill in job applications. This app was written separately and from scratch for the AWS "Amplify your Ideas" competition, using Claude Code and the `aws-amplify` skill.
 
 ## License
 
