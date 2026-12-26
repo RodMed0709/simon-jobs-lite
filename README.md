@@ -142,6 +142,7 @@ Chat, file import and translation call Amazon Bedrock and cost money. They use t
 | `LIMIT_IP_CHAT`, `LIMIT_IP_IMPORT`, `LIMIT_IP_TRANSLATE` | Daily requests per address. Optional. |
 | `LIMIT_GLOBAL_CHAT`, `LIMIT_GLOBAL_IMPORT`, `LIMIT_GLOBAL_TRANSLATE` | Daily requests for the whole site. Optional. |
 | `ACCOUNTS` | `on` asks people to confirm an email before using the AI on their own resume. Off by default. It needs the settings in [docs/ACCOUNTS.md](docs/ACCOUNTS.md). |
+| `GA_MEASUREMENT_ID` | Google Analytics 4 id. Off by default. With it, each person is asked first. See [docs/ANALYTICS.md](docs/ANALYTICS.md). |
 | `ALLOWED_ORIGINS` | Other origins that may call the API, separated by commas. Optional. |
 
 In production, the app refuses AI requests if the table or the secret is missing. An open page with no limits could run up a large bill.
@@ -202,6 +203,7 @@ The tests never call Bedrock. [`evals`](evals/README.md) does: it has 60 real re
 - A job search sends up to three job titles and a country to our server, which asks Himalayas and Jobicy. The person sees and edits those words first.
 - The app's own logs hold token counts and error names, not resume text.
 - The counters use a keyed hash of the IP address that changes every day.
+- Google Analytics is off unless a copy sets an id. Then it loads only for people who accept, and it never receives resume text, chat, job ads, names or emails: [docs/ANALYTICS.md](docs/ANALYTICS.md).
 - Registration is written but off. When a copy turns it on, the server keeps a name, an email, three dates, the page language and hashed sessions, and people can delete all of it from their account page. The sample resume stays open to everybody. How it works, and what it does not prevent: [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
 
 ## Known limits

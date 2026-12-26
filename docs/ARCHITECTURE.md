@@ -8,7 +8,7 @@ The code says `cv` where the page says "resume".
 
 | Folder | What is there |
 |---|---|
-| `src/app` | Two pages (`/`, `/editor`) and four routes (`/api/chat`, `/api/import`, `/api/translate`, and `/api/jobs`, which uses no AI). With registration on, also `/account`, `/privacy` and `/api/users` |
+| `src/app` | Two pages (`/`, `/editor`) and four routes (`/api/chat`, `/api/import`, `/api/translate`, and `/api/jobs`, which uses no AI). With registration on, also `/account`, `/privacy` and `/api/users`; with measuring on, `/privacy` |
 | `src/app/styles` | CSS by area. `tokens.css` has the design variables; `responsive.css` loads last because it overrides the rest |
 | `src/components/home` | The front page: upload a file, start from scratch, see the example |
 | `src/components/editor` | The editor. `desk.tsx` joins the chat (`chat.tsx`), the list of sections (`outline.tsx`), the page (`sheet.tsx`) and its tools (`toolbar.tsx`) |
@@ -22,6 +22,7 @@ The code says `cv` where the page says "resume".
 | `src/lib/photo` | Browser only: reading, cutting and keeping the photo of the "photo" style |
 | `src/lib/limits` | Daily counters per address, per account and for the whole site |
 | `src/lib/users` | Registration, off by default: codes by email, sessions and who may use the AI. Behind two interfaces, `store.ts` and `mailer.ts`. See [ACCOUNTS.md](ACCOUNTS.md) |
+| `src/lib/analytics`, `src/components/analytics` | Google Analytics, off by default and only after a yes: the closed list of events, the permission and the security policy. See [ANALYTICS.md](ANALYTICS.md) |
 | `src/components/account` | The sign-up dialog, the account page and the privacy notice |
 | `src/i18n` | Every text of the interface, one file per language. The browser loads only the one in use |
 | `evals` | Real requests to the model, run by hand. They cost money |
