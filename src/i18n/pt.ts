@@ -497,6 +497,29 @@ export const pt: Dictionary = {
     paste: "Colar uma vaga",
     close: "Fechar",
   },
+  /** The question about Google Analytics and what the privacy page says of it. */
+  analytics: {
+    ask: "Podemos contar as visitas com o Google Analytics? Não enviamos a ele seu currículo nem o que você escreve.",
+    more: "O que é medido",
+    accept: "Aceitar",
+    reject: "Recusar",
+    link: "Medição de visitas",
+    title: "Medição de visitas",
+    now: {
+      yes: "Você aceitou que contemos suas visitas.",
+      no: "Não contamos suas visitas.",
+      none: "Você ainda não escolheu. Enquanto isso, não contamos nada.",
+      signal: "Seu navegador pede para não rastrear você (Global Privacy Control), então não contamos suas visitas.",
+    },
+    who: (name: string, address: string, email: string) => `${name}, com endereço em ${address}, responde por estes dados. Para qualquer assunto de privacidade, escreva para ${email}.`,
+    text: [
+      "Se você aceitar, o Google Analytics nos diz quantas visitas há, quais páginas são abertas e quais funções são usadas, como aceitar uma mudança, adaptar o currículo a uma vaga ou baixá-lo. Se você recusar, nada do Google é carregado e tudo funciona igual.",
+      "Não enviamos a ele seu currículo, sua conversa, as vagas que você vê ou cola, seu nome, seu e-mail, seu telefone nem o nome dos seus arquivos.",
+      "Ao se conectar, o Google recebe seu endereço de internet e dele tira uma região aproximada. Também recebe o tipo de aparelho e de navegador, o idioma e o site de onde você veio. As funções de publicidade estão desligadas.",
+      "O Google guarda dois cookies no seu navegador, _ga e outro que começa com _ga_, por no máximo 180 dias. Nós guardamos mais um, também por 180 dias, que só lembra sua resposta.",
+      "Você pode mudar de ideia aqui quando quiser. Se recusar, paramos de contar e apagamos os cookies do Google deste navegador. O que já foi contado não é apagado.",
+    ],
+  },
   ideas: {
     use: (text) => `Pôr este exemplo no campo: ${text}`,
     phone: "Adicione meu telefone. Pergunte qual é.",

@@ -496,6 +496,29 @@ export const es = {
     paste: "Pegar una vacante",
     close: "Cerrar",
   },
+  /** The question about Google Analytics and what the privacy page says of it. */
+  analytics: {
+    ask: "¿Nos dejas contar las visitas con Google Analytics? No le mandamos tu CV ni lo que escribes.",
+    more: "Qué se mide",
+    accept: "Aceptar",
+    reject: "Rechazar",
+    link: "Medición de visitas",
+    title: "Medición de visitas",
+    now: {
+      yes: "Aceptaste que contemos tus visitas.",
+      no: "No contamos tus visitas.",
+      none: "Todavía no eliges. Mientras tanto no contamos nada.",
+      signal: "Tu navegador nos pide no seguirte (Global Privacy Control), así que no contamos tus visitas.",
+    },
+    who: (name: string, address: string, email: string) => `${name}, con domicilio en ${address}, responde por estos datos. Para cualquier tema de privacidad escribe a ${email}.`,
+    text: [
+      "Si aceptas, Google Analytics nos dice cuántas visitas hay, qué páginas se abren y qué funciones se usan, como aceptar un cambio, adaptar el CV a una vacante o descargarlo. Si no aceptas, no se carga nada de Google y todo funciona igual.",
+      "No le mandamos tu CV, tu plática, las vacantes que ves o pegas, tu nombre, tu correo, tu teléfono ni el nombre de tus archivos.",
+      "Al conectarse, Google recibe tu dirección de internet, y de ella saca una zona aproximada. También recibe el tipo de aparato y de navegador, el idioma y el sitio desde el que llegaste. Las funciones de publicidad están apagadas.",
+      "Google guarda en tu navegador dos cookies, _ga y otra que empieza con _ga_, por un máximo de 180 días. Nosotros guardamos otra, también por 180 días, que solo recuerda tu respuesta.",
+      "Puedes cambiar de opinión aquí cuando quieras. Si rechazas, dejamos de contar y borramos de este navegador las cookies de Google. Lo que ya se contó no se borra.",
+    ],
+  },
   ideas: {
     use: (text: string) => `Poner este ejemplo en el cuadro: ${text}`,
     phone: "Agrega mi teléfono. Pregúntame cuál es.",

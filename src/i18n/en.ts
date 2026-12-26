@@ -497,6 +497,29 @@ export const en: Dictionary = {
     paste: "Paste a job post",
     close: "Close",
   },
+  /** The question about Google Analytics and what the privacy page says of it. */
+  analytics: {
+    ask: "May we count visits with Google Analytics? We don't send it your resume or anything you type.",
+    more: "What we measure",
+    accept: "Accept",
+    reject: "Decline",
+    link: "Visit measurement",
+    title: "Visit measurement",
+    now: {
+      yes: "You agreed to let us count your visits.",
+      no: "We are not counting your visits.",
+      none: "You haven't chosen yet. Until you do, we count nothing.",
+      signal: "Your browser asks us not to track you (Global Privacy Control), so we are not counting your visits.",
+    },
+    who: (name: string, address: string, email: string) => `${name}, with address at ${address}, is responsible for this data. For anything about privacy, write to ${email}.`,
+    text: [
+      "If you accept, Google Analytics tells us how many visits there are, which pages are opened and which features are used, such as accepting a change, tailoring the resume to a job or downloading it. If you decline, nothing from Google is loaded and everything works the same.",
+      "We don't send it your resume, your chat, the jobs you view or paste, your name, your email, your phone number or the names of your files.",
+      "When it connects, Google receives your internet address and works out an approximate area from it. It also receives the type of device and browser, the language and the site you came from. Advertising features are off.",
+      "Google keeps two cookies in your browser, _ga and another that starts with _ga_, for 180 days at most. We keep one more, also for 180 days, that only remembers your answer.",
+      "You can change your mind here at any time. If you decline, we stop counting and erase Google's cookies from this browser. What was already counted is not erased.",
+    ],
+  },
   ideas: {
     use: (text) => `Put this example in the box: ${text}`,
     phone: "Add my phone number. Ask me for it.",

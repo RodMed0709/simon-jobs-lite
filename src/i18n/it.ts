@@ -497,6 +497,29 @@ export const it: Dictionary = {
     paste: "Incolla un'offerta",
     close: "Chiudi",
   },
+  /** The question about Google Analytics and what the privacy page says of it. */
+  analytics: {
+    ask: "Possiamo contare le visite con Google Analytics? Non gli inviamo il tuo CV né quello che scrivi.",
+    more: "Cosa si misura",
+    accept: "Accetta",
+    reject: "Rifiuta",
+    link: "Misurazione delle visite",
+    title: "Misurazione delle visite",
+    now: {
+      yes: "Hai accettato che contiamo le tue visite.",
+      no: "Non contiamo le tue visite.",
+      none: "Non hai ancora scelto. Nel frattempo non contiamo nulla.",
+      signal: "Il tuo browser ci chiede di non tracciarti (Global Privacy Control), quindi non contiamo le tue visite.",
+    },
+    who: (name: string, address: string, email: string) => `${name}, con indirizzo in ${address}, è responsabile di questi dati. Per qualsiasi questione di privacy scrivi a ${email}.`,
+    text: [
+      "Se accetti, Google Analytics ci dice quante visite ci sono, quali pagine si aprono e quali funzioni si usano, come accettare una modifica, adattare il CV a un'offerta o scaricarlo. Se rifiuti, non si carica nulla di Google e tutto funziona allo stesso modo.",
+      "Non gli inviamo il tuo CV, la tua chat, le offerte che guardi o incolli, il tuo nome, la tua e-mail, il tuo telefono né il nome dei tuoi file.",
+      "Quando si collega, Google riceve il tuo indirizzo internet e ne ricava una zona approssimativa. Riceve anche il tipo di dispositivo e di browser, la lingua e il sito da cui arrivi. Le funzioni pubblicitarie sono spente.",
+      "Google conserva due cookie nel tuo browser, _ga e un altro che inizia con _ga_, per 180 giorni al massimo. Noi ne conserviamo un altro, anch'esso per 180 giorni, che ricorda solo la tua risposta.",
+      "Puoi cambiare idea qui quando vuoi. Se rifiuti, smettiamo di contare e cancelliamo da questo browser i cookie di Google. Quello che è già stato contato non si cancella.",
+    ],
+  },
   ideas: {
     use: (text) => `Metti questo esempio nel campo: ${text}`,
     phone: "Aggiungi il mio numero di telefono. Chiedimelo.",

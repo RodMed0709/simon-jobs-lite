@@ -1,9 +1,12 @@
 import { notFound } from "next/navigation";
 import { PrivacyPage } from "@/components/account/account-page";
+import { AnalyticsNotice, AnalyticsPrivacyPage } from "@/components/analytics/analytics";
+import { measurementId } from "@/lib/analytics/config";
 import { accountsOn, responsible } from "@/lib/users/config";
 
-/** It describes registration, so it exists only with it. */
+/** It describes registration and measuring, so it exists only with one of them. */
 export default function Page() {
-  if (!accountsOn()) notFound();
-  return <PrivacyPage responsible={responsible()} />;
+  if (accountsOn()) return <PrivacyPage responsible={responsible()}><AnalyticsNotice /></PrivacyPage>;
+  if (!measurementId()) notFound();
+  return <AnalyticsPrivacyPage responsible={responsible()} />;
 }

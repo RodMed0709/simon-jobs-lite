@@ -2,7 +2,7 @@
 
 import { localeOf } from "@/lib/lang";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { accounts } from "@/lib/state/account";
 import { MAX_NAME, type Account } from "@/lib/users/schema";
@@ -102,7 +102,7 @@ function Details({ account, onGone }: { account: Account; onGone: () => void }) 
 
 type Responsible = Record<"name" | "address" | "email", string | null>;
 
-export function PrivacyPage({ responsible }: { responsible: Responsible }) {
+export function PrivacyPage({ responsible, children }: { responsible: Responsible; children?: ReactNode }) {
   const { t } = useUi();
   const blanks: Dictionary["notice"]["blanks"] = t.notice.blanks;
   const filled = { name: responsible.name ?? blanks.name, address: responsible.address ?? blanks.address, email: responsible.email ?? blanks.email };
@@ -118,6 +118,7 @@ export function PrivacyPage({ responsible }: { responsible: Responsible }) {
             {paragraphs.map((text) => <p key={text}>{text}</p>)}
           </section>
         ))}
+        {children}
         <p><Link href="/account">{t.account.mine}</Link></p>
         <p><Link href="/">{t.editor.goHome}</Link></p>
       </main>
