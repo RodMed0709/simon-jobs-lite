@@ -78,6 +78,7 @@ describe("checkLimit", () => {
   });
 
   it("applies the global limit, which a blocked address does not use up", async () => {
+    vi.stubEnv("IP_BUDGET_USD", "10");
     vi.stubEnv("LIMIT_GLOBAL_IMPORT", String(IP_LIMITS.import + 1));
     const store = new MemoryLimitStore(() => NOW.getTime());
     for (let i = 0; i < IP_LIMITS.import + 5; i++) await checkLimit(request(), "import", {}, { store, now: NOW });
@@ -88,7 +89,7 @@ describe("checkLimit", () => {
   it("never stores the address and expires in 24 hours", async () => {
     const increment = vi.fn<LimitStore["increment"]>(async () => true);
     await checkLimit(request(), "chat", {}, { store: { increment }, now: NOW });
-    expect(increment.mock.calls.map(([, max]) => max)).toEqual([IP_LIMITS.chat, GLOBAL_LIMITS.chat, usd(IP_BUDGET_USD), usd(DAILY_BUDGET_USD)]);
+    expect(increment.mock.calls.map(([, max]) => max)).toEqual([IP_LIMITS.chat, usd(IP_BUDGET_USD), usd(DAILY_BUDGET_USD - GUEST_BUDGET_USD), GLOBAL_LIMITS.chat]);
     expect(increment.mock.calls[0][0]).toMatch(/^ip#chat#2026-12-22#[0-9a-f]{64}$/);
     expect(increment.mock.calls[0][2]).toBe(NOW.getTime() / 1000 + 86_400);
   });
@@ -128,7 +129,7 @@ describe("checkLimit", () => {
   it("works in development without any setting", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("LIMITS_SECRET", "");
-    expect(await checkLimit(new Request("http://localhost"), "translate", {})).toMatchObject({ ok: true });
+    expect(await checkLimit(new Request("http://localhost"), "chat", {})).toMatchObject({ ok: true });
   });
 });
 
@@ -167,6 +168,7 @@ describe("daily budget", () => {
     expect(results.at(-1)).toMatchObject({ ok: false, error: "limit_global" });
   });
   it("gives back what the model did not use", async () => {
+    vi.stubEnv("GUEST_BUDGET_USD", "0");
     // Enough for one request at its highest cost, not for two.
     vi.stubEnv("DAILY_BUDGET_USD", ((1.5 * highestCost("chat", body)) / 1e6).toFixed(2));
     const store = new MemoryLimitStore(() => NOW.getTime());
@@ -185,7 +187,7 @@ describe("daily budget", () => {
     expect(await checkLimit(address(2), "chat", body, { store, now: NOW })).toMatchObject({ ok: true });
   });
   describe.each<[string, Payer | ((n: number) => Payer), number, number]>([
-    ["everybody, with accounts off", "open", IP_BUDGET_USD, DAILY_BUDGET_USD],
+    ["everybody, with accounts off", "open", IP_BUDGET_USD, DAILY_BUDGET_USD - GUEST_BUDGET_USD],
     ["guests", "guest", GUEST_IP_BUDGET_USD, GUEST_BUDGET_USD],
     ["a different account each time", (n) => ({ account: `a${n}` }), IP_BUDGET_USD, DAILY_BUDGET_USD - GUEST_BUDGET_USD],
   ])("one home with many IPv6 addresses: %s", (_name, payer, perAddress, perDay) => {
@@ -218,6 +220,7 @@ describe("daily budget", () => {
   });
 
   it("gives the network back what was not used, also when a later counter refuses", async () => {
+    vi.stubEnv("GUEST_BUDGET_USD", "0");
     vi.stubEnv("DAILY_BUDGET_USD", ((1.5 * highestCost("chat", body)) / 1e6).toFixed(2));
     const counts = new Map<string, number>();
     const memory = new MemoryLimitStore(() => NOW.getTime());

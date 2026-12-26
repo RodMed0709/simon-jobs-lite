@@ -20,6 +20,10 @@ const MAX_CV_CHARS = 30_000;
 const CHUNK_CHARS = 6000;
 export { translateDate };
 export const MAX_TRANSLATE_OUTPUT_TOKENS = 4000;
+/** The first one, and two more for the texts that came back wrong. */
+export const TRANSLATE_ROUNDS = 3;
+/** Room for the reason that goes with a text sent again. */
+const NOTE_BYTES = 200;
 
 const requestSchema = z.object({ cv: cvSchema, to: langSchema });
 
@@ -147,7 +151,17 @@ function chunk(items: { k: number; t: string; n?: string; now?: true }[]) {
 
 const FACTS_NOTE = "A number, name or address changed. Copy them exactly, and write each figure the way the new language writes it.";
 
+/** The most one round can send: how many calls and how many bytes in all. */
+export function translationSize(cv: Cv): { calls: number; bytes: number } {
+  const items = translatableFields(cv).map(({ text, now }, k) => ({ k, t: text, now }));
+  const parts = chunk(items);
+  return { calls: parts.length, bytes: parts.reduce((sum, part) => sum + Buffer.byteLength(dataJson(part)), items.length * NOTE_BYTES) };
+}
+
 const outputSchema = z.object({ items: z.array(z.object({ k: z.number(), t: z.string() })) });
+
+/** A call that failed may have been billed without saying how much. */
+const UNKNOWN_USAGE = { inputTokens: undefined, outputTokens: undefined } as LanguageModelUsage;
 
 export type TranslateResult = {
   cv: Cv;
@@ -185,7 +199,8 @@ export async function translateCv(
 
   const translatePending = async () => {
     const items = [...pending].map((k) => ({ k, t: fields[k].text, n: notes.get(k), now: fields[k].now }));
-    await Promise.all(
+    // Waits for every call, also when one fails: what they cost has to be counted.
+    const calls = await Promise.allSettled(
       chunk(items).map(async (part) => {
         const result = await generateText({
           model,
@@ -196,6 +211,9 @@ export async function translateCv(
           maxOutputTokens: MAX_TRANSLATE_OUTPUT_TOKENS,
           maxRetries: 1,
           abortSignal,
+        }).catch((error: unknown) => {
+          usage.push(UNKNOWN_USAGE);
+          throw error;
         });
         usage.push(result.usage);
         const sent = new Set(part.map((item) => item.k));
@@ -237,11 +255,13 @@ export async function translateCv(
         }
       }),
     );
+    const failed = calls.find((call) => call.status === "rejected");
+    if (failed) throw failed.reason;
   };
 
   await translatePending();
   // Two more tries for the few that changed a fact. If they fail, those keep the original text.
-  for (let i = 0; i < 2 && pending.size > 0; i++) await translatePending().catch(() => {});
+  for (let i = 1; i < TRANSLATE_ROUNDS && pending.size > 0; i++) await translatePending().catch(() => {});
 
   for (const item of [...cv.experience, ...cv.education, ...entriesOf(cv)]) {
     item.start = translateDate(item.start, to).slice(0, 40);

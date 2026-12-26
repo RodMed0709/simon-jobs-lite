@@ -20,7 +20,7 @@ The code says `cv` where the page says "resume".
 | `src/lib/state` | Browser only: the saved document, the store with undo, and what the chat and proposal cards show |
 | `src/lib/import`, `src/lib/export` | Reading PDF and DOCX, and creating them, in the browser |
 | `src/lib/photo` | Browser only: reading, cutting and keeping the photo of the "photo" style |
-| `src/lib/limits` | Daily counters per address, per account and for the whole site |
+| `src/lib/limits` | Daily counters per address, per account and for the whole site. See [SECURITY.md](SECURITY.md) |
 | `src/lib/users` | Registration, off by default: codes by email, sessions and who may use the AI. Behind two interfaces, `store.ts` and `mailer.ts`. See [ACCOUNTS.md](ACCOUNTS.md) |
 | `src/components/account` | The sign-up dialog, the account page and the privacy notice |
 | `src/i18n` | Every text of the interface, one file per language. The browser loads only the one in use |
@@ -108,6 +108,7 @@ The six fixed sections have their own shape. Any other one (projects, volunteeri
 | Moving something between sections keeps every word, or is refused | `lib/cv/convert.ts`, `lib/cv/structure.ts` | `structure.test.ts` |
 | The photo never leaves the browser, and its metadata is dropped | `lib/photo`: it lives in IndexedDB, apart from the CV every request is built from | `photo.test.ts` |
 | With registration on, the AI only works on a resume of one's own after confirming an email | `lib/users/access.ts` | `app/api/users/skip.test.ts` |
+| A day of AI never costs more than its budget, and the sample keeps a part of it | `lib/limits` | `app/api/spend.test.ts` |
 | A proposal applies whole or not at all | `lib/cv/operations.ts` | `operations.test.ts` |
 
 A source is the text of the uploaded file, what the person typed, or a value they confirmed (`Sources` in `lib/cv/contracts.ts`).
