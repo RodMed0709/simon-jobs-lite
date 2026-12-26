@@ -15,21 +15,28 @@ h1, h2, h3 { font-family: var(--display); text-wrap: balance; }
 
 /* Buttons */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 18px;
   border: 2px solid transparent; border-radius: var(--radius); font-weight: 700; line-height: 1.2; text-align: center;
   text-decoration: none; transition: background-color var(--fast), color var(--fast), transform var(--fast), box-shadow var(--fast);
 }
+.btn > svg { flex: none; }
 .btn:disabled { opacity: 0.55; }
+.btn[aria-busy="true"] { opacity: 1; cursor: progress; }
+/* Waiting: the line of the pencil runs along the bottom of the button */
+.btn[aria-busy="true"]::after { content: ""; position: absolute; inset: auto 12px 5px; height: 3px; border-radius: 2px; background: currentColor; transform-origin: left; animation: fill calc(var(--slow) * 4) ease-in-out infinite; }
+@keyframes fill { from { transform: scaleX(0); } 70%, to { transform: scaleX(1); } }
 .btn-main, .btn-accept { background: var(--main); color: var(--on-main); }
 .btn-main:hover:not(:disabled), .btn-accept:hover:not(:disabled) { background: var(--green); }
 /* Solid buttons sink when pressed */
 .btn-main, .btn-accept { box-shadow: 0 4px 0 var(--main-dark); }
 .btn-main:active:not(:disabled), .btn-accept:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--main-dark); }
-.btn-plain { background: var(--paper); color: var(--ink); border-color: var(--rule); }
-.btn-plain:hover:not(:disabled) { background: var(--green-soft); border-color: var(--green); }
+/* One solid button per screen. The others are paper with a line of ink, and sink less */
+.btn:is(.btn-plain, .btn-line) { background: var(--paper); color: var(--ink); border-color: var(--main); }
+.btn:is(.btn-plain, .btn-line, .btn-danger):active:not(:disabled) { transform: translateY(2px); }
+.btn-plain[aria-pressed="true"] { background: var(--marker); }
+.btn-plain:hover:not(:disabled, [aria-pressed="true"]) { background: var(--green-soft); }
 .btn-danger { background: var(--danger); color: var(--on-danger); }
 .btn-danger:hover { background: var(--danger-dark); }
-.btn-line { color: var(--ink); background: var(--paper); border-color: var(--rule); }
 .btn-line:hover:not(:disabled) { background: var(--green-soft); }
 .btn-big { min-height: 56px; padding: 12px 30px; font-size: 20px; }
 .btn-small { min-height: 36px; padding: 4px 12px; font-size: 15px; }

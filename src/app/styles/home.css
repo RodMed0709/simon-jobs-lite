@@ -12,12 +12,12 @@
   padding: clamp(40px, 6vw, 84px) clamp(16px, 6vw, 96px) clamp(48px, 6vw, 80px); border-bottom: 1px solid var(--rule);
 }
 .hero-words { max-width: 640px; justify-self: end; width: 100%; }
-.hero h1 { margin: 0; font-size: clamp(42px, 5.4vw, 84px); line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
+.hero h1 { margin: 0; font-size: clamp(42px, 4.9vw, 78px); line-height: 1.02; font-weight: 700; letter-spacing: -0.03em; }
 .hero h1 mark { display: inline-block;  margin-top: 0.1em; padding: 0 0.12em 0.08em; color: var(--ink); background: linear-gradient(var(--wood), var(--wood)) left / 100% 100% no-repeat; animation: mark calc(var(--slow) * 2) ease-out var(--slow) both; transform: rotate(-1.6deg); }
 .lead { margin: 28px 0 0; max-width: 32em; font-size: clamp(18px, 1.5vw, 21px); }
 .hero-resume { margin-top: 26px; }
 .hero-note { margin: 20px 0 0; padding: 10px 14px; background: var(--peach); color: var(--ink); }
-.desk { max-width: 520px; width: 100%; padding-top: 136px; }
+.desk { max-width: 520px; width: 100%; padding-top: 158px; }
 /* A yellow sheet behind makes the white one stand out */
 .drop-stage { position: relative; animation: land calc(var(--slow) * 2) cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .drop-stage::before { content: ""; position: absolute; inset: 10px -10px -14px 4px; background: var(--wood); transform: rotate(-2.6deg); box-shadow: 0 14px 28px rgb(13 74 53 / 0.22); }
@@ -40,7 +40,8 @@
   padding: 52px 26px 26px; text-align: center; transform: rotate(1.4deg); transition: transform var(--normal);
 }
 .drop.is-over { transform: rotate(0) scale(1.02); background-color: transparent; }
-.drop-mascot { position: absolute; top: -154px; left: 14px; }
+/* Standing on the edge of the paper */
+.drop-mascot { position: absolute; top: -176px; left: 14px; }
 .drop-lines { width: 78%; display: grid; gap: 9px; margin-bottom: 8px; }
 .drop-lines i { height: 9px; background: var(--paper-line-strong); transform-origin: left; animation: jot calc(var(--slow) * 22) ease-out infinite; }
 .drop-lines i:nth-child(2) { animation-delay: var(--slow); }
@@ -52,21 +53,29 @@
 .drop-title { margin: 0; padding: 0 8px; font: 700 clamp(28px, 2.9vw, 38px) / 1.12 var(--display); text-wrap: balance; }
 .drop-hint { margin: 0; font-weight: 600; }
 .drop .scribble { color: var(--green); }
-/* The other two ways in */
-.other-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 40px; }
+/* The other two ways in: the example stands out, starting from scratch is a line of text */
+.other-ways { display: grid; gap: 4px; margin-top: 34px; }
+.desk-note { margin: 14px 18px 0; font-size: 15.5px; }
 .way {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; text-align: left; color: var(--ink); background: var(--paper);
-  border: 3px solid var(--main); border-radius: var(--radius-bubble); box-shadow: 0 6px 0 var(--main); transition: transform var(--fast), box-shadow var(--fast);
+  display: grid; align-items: center; min-height: 44px; padding: 8px 18px; text-align: left; color: var(--ink); background: none;
+  border: 0; border-radius: var(--radius-bubble); transition: transform var(--fast), box-shadow var(--fast), background-color var(--fast);
 }
-.way strong { font-size: 19px; line-height: 1.15; }
+.way strong { font-size: 19px; line-height: 1.2; }
 .way span { font-size: 15.5px; line-height: 1.3; }
-.way svg { color: var(--green); transition: transform var(--normal); }
-.way-sample { background: var(--marker); }
-.way:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 9px 0 var(--main); }
-.way:hover:not(:disabled) svg { transform: rotate(-10deg) scale(1.2); }
-.way:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--main); }
+.way-sample { grid-template-columns: auto 1fr auto; gap: 0 14px; padding-block: 14px; background: var(--marker); border: 3px solid var(--main); box-shadow: 0 5px 0 var(--main); }
+.way-sample svg { grid-row: 1 / 3; color: var(--main); transition: transform var(--normal); }
+.way-sample svg:last-child { grid-column: 3; }
+.way-sample span { grid-column: 2; }
+.way-sample:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 7px 0 var(--main); }
+.way-sample:hover:not(:disabled) svg:last-child { transform: translateX(4px); }
+.way-sample:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--main); }
+.way-scratch { margin-top: 8px; }
+.way-scratch strong { font-size: 17px; text-decoration: underline; text-underline-offset: 3px; }
+.way-scratch:hover:not(:disabled) { background: var(--green-soft); }
+.way-scratch:active:not(:disabled) { transform: translateY(2px); }
+.way-wait { display: flex; align-items: center; gap: 12px; margin: 6px 18px 0; font-weight: 600; }
 .way:disabled { opacity: 0.55; }
-.privacy { list-style: none; margin: 26px 0 0; padding: 14px 18px; display: grid; gap: 10px; background: var(--main); color: var(--on-main); border-radius: var(--radius-bubble); font-size: 16.5px; font-weight: 600; }
+.privacy { list-style: none; margin: 18px 0 0; padding: 14px 18px; display: grid; gap: 10px; background: var(--main); color: var(--on-main); border-radius: var(--radius-bubble); font-size: 16.5px; font-weight: 600; }
 .privacy li { display: flex; align-items: center; gap: 12px; }
 .privacy svg { flex: none; color: var(--marker); }
 
@@ -77,8 +86,18 @@
 .demo-clips p { margin: 0; color: var(--ink-soft); }
 .demo-note { margin: 22px 0 0; color: var(--ink-soft); font-size: 15px; }
 .demo video { display: block; width: 100%; height: auto; border: 3px solid var(--main); border-radius: var(--radius-bubble); box-shadow: 0 6px 0 var(--main); background: var(--hero); }
-.how { width: 100%; padding: clamp(44px, 6vw, 80px) clamp(16px, 6vw, 96px) 0; max-width: 1200px; margin: 0 auto; }
-.how h2 { margin: 0 0 28px; font-size: clamp(28px, 3vw, 40px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+.how { width: 100%; padding: clamp(44px, 6vw, 80px) clamp(16px, 6vw, 96px) 24px; max-width: 1200px; margin: 0 auto; }
+.how h2 { margin: 0; font-size: clamp(28px, 3vw, 40px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+.how-try { margin: 10px 0 34px; font-size: clamp(18px, 1.5vw, 21px); }
+.how-write { position: relative; }
+.how-pencil { position: absolute; top: -66px; right: 10px; }
+.how-answer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.how-answer .btn { padding-inline: 8px; }
+.how-sheet { margin-bottom: 16px; padding: 14px 16px; border: 1.5px solid var(--paper-line-strong); }
+.how-sheet p { margin: 0; }
+.how-sheet p:first-child { margin-bottom: 8px; padding: 4px 6px; font: 600 17px/1.35 var(--cv-serif); }
+.how-sheet .is-new { background: var(--mint); animation: drop-in var(--slow) ease-out; }
+@keyframes drop-in { from { transform: translateY(-10px); } }
 .how ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 0.9fr 1.15fr 1fr; gap: 32px clamp(28px, 4vw, 64px); }
 .how ol { counter-reset: step; }
 .how li { counter-increment: step; padding: 22px; background: var(--paper); border: 3px solid var(--main); border-radius: var(--radius-bubble); box-shadow: 0 6px 0 var(--main); }
@@ -94,15 +113,15 @@
 .how .slip span { color: var(--ink-soft); }
 .how-decide p { margin: 0; }
 .home-foot { padding: 20px clamp(16px, 6vw, 96px); border-top: 1px solid var(--rule); font-size: 15px; }
-.home-foot a { display: inline-block; padding: 8px 0; color: var(--ink-soft); }
+.home-foot a { display: inline-block; padding: 11px 0; color: var(--ink-soft); }
 
 @media (min-width: 961px) {
   .hero { align-items: center; }
 }
 /* On a short laptop screen every way in fits without scrolling */
 @media (min-width: 961px) and (max-height: 860px) {
-  .hero { padding-block: 16px 36px; }
+  .hero { padding-block: 12px 36px; }
   .drop { min-height: 290px; padding-top: 40px; }
   .drop-lines { display: none; }
-  .other-ways { margin-top: 32px; }
+  .other-ways { margin-top: 28px; }
 }

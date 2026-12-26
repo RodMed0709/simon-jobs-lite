@@ -22,6 +22,11 @@
 .versus tbody th { width: 22%; padding-left: 0; }
 .versus td:nth-child(2) { width: 36%; color: var(--ink-soft); }
 .versus :is(th, td):nth-child(3) { background: var(--green-soft); font-weight: 600; }
+/* The other product: a note at the end, quieter than everything above it */
+.sibling { width: min(100% - 32px, 760px); margin: clamp(48px, 6vw, 88px) auto 0; padding: clamp(24px, 3vw, 36px); background: var(--paper); border: 1.5px solid var(--rule); border-radius: var(--radius-bubble); }
+.sibling h2 { margin: 0; font-size: clamp(24px, 2.2vw, 30px); font-weight: 700; line-height: 1.15; }
+.sibling p { margin: 12px 0 0; max-width: 40em; font-size: 18px; }
+.sibling .btn { margin-top: 20px; }
 .closing { margin-top: clamp(48px, 6vw, 88px); padding: clamp(44px, 6vw, 80px) 16px; display: grid; justify-items: center; gap: 20px; text-align: center; background: var(--hero); }
 .closing h2 { max-width: 18em; }
 .closing .btn { min-height: 60px; padding: 12px 30px; font-size: 21px; }
