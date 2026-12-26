@@ -1,0 +1,19 @@
+/* The question about Google Analytics. It is part of the page, not on top of it. */
+
+.measure-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 20px; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--rule); font-size: 15px; }
+.measure-bar p { margin: 0; }
+.measure-bar a { color: var(--green); font-weight: 600; }
+.measure-answers { display: flex; gap: 10px; }
+.measure-answers .btn { min-width: 116px; }
+.measure-answers [aria-pressed="true"] { border-color: var(--green); background: var(--green-soft); }
+.plain-page .measure-answers { margin: 0 0 28px; }
+.home .measure-bar { display: none; }
+
+/* The same phones as in responsive.css */
+@media (max-width: 640px), (max-width: 960px) and (max-height: 500px) {
+  .measure-bar:has(+ .home) { display: none; }
+  .home .measure-bar { display: flex; }
+  .measure-bar { padding: 6px 12px 8px; font-size: 14px; line-height: 1.35; }
+  .measure-bar .measure-answers { width: 100%; }
+  .measure-bar .btn { flex: 1; }
+}

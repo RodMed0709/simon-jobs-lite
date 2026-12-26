@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import type { Dictionary } from "@/i18n";
+import { track } from "@/lib/analytics";
 import type { Flag } from "@/lib/cv/contracts";
 import type { Doc } from "@/lib/state/doc";
 import { store, type State } from "@/lib/state/store";
@@ -37,6 +38,7 @@ export function Toolbar({ doc, state, t, flags, translating, setTranslating, sho
   const [asking, setAsking] = useState<"pdf" | "docx" | null>(null);
 
   const ask = (ext: "pdf" | "docx") => {
+    track("download_click", { format: ext });
     if (panel === "download") setPanel(null);
     if (flags.length > 0) setAsking(ext);
     else void download(ext);

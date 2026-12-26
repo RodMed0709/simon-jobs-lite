@@ -497,6 +497,29 @@ export const de: Dictionary = {
     paste: "Anzeige einfügen",
     close: "Schließen",
   },
+  /** The question about Google Analytics and what the privacy page says of it. */
+  analytics: {
+    ask: "Dürfen wir Besuche mit Google Analytics zählen? Deinen Lebenslauf und was du schreibst, senden wir nicht dorthin.",
+    more: "Was gemessen wird",
+    accept: "Annehmen",
+    reject: "Ablehnen",
+    link: "Besuchsmessung",
+    title: "Besuchsmessung",
+    now: {
+      yes: "Du hast zugestimmt, dass wir deine Besuche zählen.",
+      no: "Wir zählen deine Besuche nicht.",
+      none: "Du hast noch nicht gewählt. Bis dahin zählen wir nichts.",
+      signal: "Dein Browser bittet uns, dich nicht zu verfolgen (Global Privacy Control). Deshalb zählen wir deine Besuche nicht.",
+    },
+    who: (name: string, address: string, email: string) => `${name}, Anschrift ${address}, ist für diese Daten verantwortlich. Bei Fragen zum Datenschutz schreib an ${email}.`,
+    text: [
+      "Wenn du zustimmst, zeigt uns Google Analytics, wie viele Besuche es gibt, welche Seiten geöffnet und welche Funktionen genutzt werden, zum Beispiel eine Änderung annehmen, den Lebenslauf an eine Stelle anpassen oder ihn herunterladen. Wenn du ablehnst, wird nichts von Google geladen und alles funktioniert genauso.",
+      "Wir senden weder deinen Lebenslauf noch deinen Chat, die Stellen, die du ansiehst oder einfügst, deinen Namen, deine E-Mail, deine Telefonnummer oder die Namen deiner Dateien.",
+      "Beim Verbinden erhält Google deine Internetadresse und leitet daraus eine ungefähre Region ab. Google erhält auch die Art des Geräts und des Browsers, die Sprache und die Website, von der du kommst. Werbefunktionen sind ausgeschaltet.",
+      "Google speichert zwei Cookies in deinem Browser, _ga und ein weiteres, das mit _ga_ beginnt, höchstens 180 Tage lang. Wir speichern noch eines, ebenfalls 180 Tage, das sich nur deine Antwort merkt.",
+      "Du kannst deine Meinung hier jederzeit ändern. Wenn du ablehnst, hören wir auf zu zählen und löschen die Google-Cookies aus diesem Browser. Was schon gezählt wurde, wird nicht gelöscht.",
+    ],
+  },
   ideas: {
     use: (text) => `Dieses Beispiel ins Feld setzen: ${text}`,
     phone: "Füge meine Telefonnummer hinzu. Frag mich danach.",

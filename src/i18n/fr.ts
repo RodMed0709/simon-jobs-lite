@@ -497,6 +497,29 @@ export const fr: Dictionary = {
     paste: "Coller une offre",
     close: "Fermer",
   },
+  /** The question about Google Analytics and what the privacy page says of it. */
+  analytics: {
+    ask: "Tu nous laisses compter les visites avec Google Analytics ? Nous ne lui envoyons ni ton CV ni ce que tu écris.",
+    more: "Ce qui est mesuré",
+    accept: "Accepter",
+    reject: "Refuser",
+    link: "Mesure des visites",
+    title: "Mesure des visites",
+    now: {
+      yes: "Tu as accepté que nous comptions tes visites.",
+      no: "Nous ne comptons pas tes visites.",
+      none: "Tu n'as pas encore choisi. En attendant, nous ne comptons rien.",
+      signal: "Ton navigateur nous demande de ne pas te suivre (Global Privacy Control), donc nous ne comptons pas tes visites.",
+    },
+    who: (name: string, address: string, email: string) => `${name}, domicilié à l'adresse ${address}, est responsable de ces données. Pour toute question sur la vie privée, écris à ${email}.`,
+    text: [
+      "Si tu acceptes, Google Analytics nous dit combien il y a de visites, quelles pages sont ouvertes et quelles fonctions sont utilisées, comme accepter une modification, adapter le CV à une offre ou le télécharger. Si tu refuses, rien de Google n'est chargé et tout fonctionne pareil.",
+      "Nous ne lui envoyons ni ton CV, ni ta conversation, ni les offres que tu consultes ou colles, ni ton nom, ton e-mail, ton téléphone ou le nom de tes fichiers.",
+      "En se connectant, Google reçoit ton adresse internet et en déduit une zone approximative. Il reçoit aussi le type d'appareil et de navigateur, la langue et le site d'où tu viens. Les fonctions publicitaires sont désactivées.",
+      "Google garde deux cookies dans ton navigateur, _ga et un autre qui commence par _ga_, pendant 180 jours au maximum. Nous en gardons un de plus, aussi pendant 180 jours, qui retient seulement ta réponse.",
+      "Tu peux changer d'avis ici quand tu veux. Si tu refuses, nous arrêtons de compter et effaçons les cookies de Google de ce navigateur. Ce qui a déjà été compté n'est pas effacé.",
+    ],
+  },
   ideas: {
     use: (text) => `Mettre cet exemple dans le champ : ${text}`,
     phone: "Ajoute mon numéro de téléphone. Demande-le-moi.",

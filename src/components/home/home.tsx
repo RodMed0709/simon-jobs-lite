@@ -7,6 +7,7 @@ import { accounts } from "@/lib/state/account";
 import { sampleDoc } from "@/lib/state/sample";
 import { openScratch, store } from "@/lib/state/store";
 import { useAccount } from "../account/use-account";
+import { AnalyticsBar, AnalyticsLink } from "../analytics/analytics";
 import { LangSwitch, Wordmark } from "../chrome";
 import { Dialog } from "../dialog";
 import { useDoc, useUi } from "../hooks";
@@ -116,6 +117,7 @@ export function Home() {
           </div>
         </section>
 
+        <AnalyticsBar />
         <Problem t={t} />
         <Demo t={t} />
         <Benefits t={t} />
@@ -132,6 +134,7 @@ export function Home() {
             {account ? <Link href="/account">{t.account.mine}</Link> : null}
           </span>
         ) : null}
+        <AnalyticsLink />
       </footer>
 
       {waiting ? (
