@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useState } from "react";
-import { accounts } from "@/lib/state/account";
+import { useState } from "react";
 import { sampleDoc } from "@/lib/state/sample";
 import { openScratch, store } from "@/lib/state/store";
 import { useAccount } from "../account/use-account";
@@ -28,18 +27,6 @@ export function Home() {
   const upload = useImport(lang, t, (next) => leaveWith(() => store.open(next)));
 
   const { on: registering, account } = useAccount(true);
-
-  async function scratch() {
-    if (await accounts.ensure({ kind: "scratch" })) leaveWith(() => openScratch(store, lang));
-  }
-
-  /** The page was closed halfway through signing up: go on from there. */
-  const goOn = useEffectEvent(() => {
-    const held = accounts.held();
-    if (held?.kind === "file") void upload.loadText(held.text);
-    else if (held) void scratch();
-  });
-  useEffect(() => goOn(), []);
 
   /** Opening a CV replaces the saved one, so a real one is never lost without asking. */
   function guard(go: () => void) {
@@ -97,7 +84,7 @@ export function Home() {
           <div className="desk" id="upload">
             <DropZone t={t} upload={upload} over={over} onFile={(file) => guard(() => void upload.load(file))} />
             <div className="other-ways">
-              <button type="button" className="way" disabled={upload.busy} onClick={() => guard(() => void scratch())}>
+              <button type="button" className="way" disabled={upload.busy} onClick={() => guard(() => leaveWith(() => openScratch(store, lang)))}>
                 <Icon name="page" size={26} />
                 <strong>{t.home.scratch}</strong>
                 <span>{t.home.scratchHint}</span>

@@ -1,6 +1,6 @@
 import { takeMail } from "../../../../lib/limits";
 import { isReserved, isThrowaway, mailbox, parseEmail } from "../../../../lib/users/email";
-import { answer, overLimit, readJson, refuse, withAccounts } from "../../../../lib/users/http";
+import { answer, badField, overLimit, readJson, refuse, withAccounts } from "../../../../lib/users/http";
 import { askSchema } from "../../../../lib/users/schema";
 import { notSent } from "../../../../lib/users/mailer";
 import { askCode, takesMail } from "../../../../lib/users/sign-up";
@@ -9,7 +9,7 @@ import { askCode, takesMail } from "../../../../lib/users/sign-up";
 export const POST = (request: Request) =>
   withAccounts(request, async (services) => {
     const input = askSchema.safeParse(await readJson(request));
-    if (!input.success) return refuse(input.error.issues[0]?.path[0] === "name" ? "bad_name" : "bad_request");
+    if (!input.success) return refuse(badField(input.error));
     const email = parseEmail(input.data.email);
     if (!email || isReserved(email)) return refuse("bad_email");
     if (isThrowaway(email)) return refuse("throwaway");

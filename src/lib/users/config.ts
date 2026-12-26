@@ -13,8 +13,15 @@ export function responsible(env: Env = process.env) {
   return { name: read("PRIVACY_NAME"), address: read("PRIVACY_ADDRESS"), email: read("PRIVACY_EMAIL") };
 }
 
-/** In production, registration without a table, a sender, its SES tenant or a complete privacy notice refuses everybody but the sample. */
+/** Downloads of a resume of one's own that each inbox gets. Null when the variable is not a whole number. */
+export function downloadsPerEmail(env: Env = process.env): number | null {
+  const value = env.DOWNLOADS_PER_EMAIL?.trim();
+  if (!value) return 5;
+  return /^\d{1,6}$/.test(value) ? Number(value) : null;
+}
+
+/** In production, registration without a table, a sender, its SES tenant or a complete privacy notice registers nobody. */
 export function accountsReady(env: Env = process.env): boolean {
   if (env.NODE_ENV !== "production") return true;
-  return Boolean(env.USERS_TABLE && env.MAIL_FROM && env.MAIL_TENANT && Object.values(responsible(env)).every(Boolean));
+  return Boolean(downloadsPerEmail(env) !== null && env.USERS_TABLE && env.MAIL_FROM && env.MAIL_TENANT && Object.values(responsible(env)).every(Boolean));
 }

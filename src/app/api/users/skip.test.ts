@@ -1,5 +1,6 @@
-/** Tries to use the AI on one's own resume without a confirmed account, through the real routes and limits. */
+/** Tries to get more downloads, more AI or more codes than a person is given, through the real routes and limits. */
 
+import { createHash } from "node:crypto";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sampleCv } from "../../../lib/ai/fixtures";
@@ -20,6 +21,7 @@ import { POST as importRoute } from "../import/route";
 import { POST as translate } from "../translate/route";
 import { POST as askRoute } from "./code/route";
 import { POST as confirmRoute } from "./confirm/route";
+import { POST as downloadRoute } from "./downloads/route";
 import { POST as logout } from "./logout/route";
 import { DELETE, GET, PATCH } from "./route";
 
@@ -66,6 +68,20 @@ const tryAll = async (who: Browser, cv = own(), extra: Record<string, string | n
   (await who.call(importRoute, { text: "Mi CV", lang: "es" }, extra)).status,
   (await who.call(translate, { cv, to: "en" }, extra)).status,
 ];
+let files = 0;
+const nextFile = () => `file-${String(++files).padStart(8, "0")}`;
+const download = (who: Browser, extra: Record<string, string | null> = {}, id = nextFile()) => who.call(downloadRoute, { id }, extra);
+/** Which purses the AI requests made by `work` took money from. */
+async function paidFrom(work: () => Promise<unknown>) {
+  const taken = vi.mocked(MemoryLimitStore.prototype.increment);
+  const before = taken.mock.calls.length;
+  await work();
+  const keys = taken.mock.calls.slice(before).map(([key]) => key.split("#").slice(0, 2).join("#"));
+  return [...new Set(keys.filter((key) => key.endsWith("usd")))].sort();
+}
+const ADDRESS_PAYS = ["global#usd", "ip#usd"];
+const GUEST_PAYS = ["global#guest-usd", "ip#guest-usd", "ip#usd"];
+const ACCOUNT_PAYS = ["global#usd", "ip#usd", "user#usd"];
 
 beforeEach(() => {
   logs.length = 0;
@@ -92,34 +108,38 @@ beforeEach(() => {
 });
 afterEach(() => {
   const all = logs.join("\n");
-  for (const secret of ["Ana Ruiz", "ana.ruiz", "gmail", ...sent.map((mail) => mail.code)]) expect(all).not.toContain(secret);
+  for (const secret of ["Ana Ruiz", "ana.ruiz", "gmail", "222 000", ...sent.map((mail) => mail.code)]) expect(all).not.toContain(secret);
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
 describe("without a session", () => {
-  it("every AI route refuses an own resume before the model", async () => {
+  it("the AI works on an own resume, and the address pays", async () => {
     const who = browser();
-    getModel.mockClear();
-    for (const response of [
-      await who.call(importRoute, { text: "Mi CV", lang: "es" }),
-      await who.call(translate, { cv: own(), to: "en" }),
-      await who.call(chat, chatBody(own())),
-    ]) expect(await errorOf(response)).toEqual([401, "needs_account"]);
+    expect(await paidFrom(async () => expect(await tryAll(who)).toEqual([OPEN, OPEN]))).toEqual(ADDRESS_PAYS);
+    expect(await paidFrom(async () => expect((await who.call(chat, chatBody(own()))).status).toBe(200))).toEqual(ADDRESS_PAYS);
   });
 
-  it("an empty resume is not the sample either", async () => {
-    const empty = { ...own(), experience: [], education: [], person: { ...own().person, email: "" } };
-    expect(await errorOf(await browser().call(chat, chatBody(empty)))).toEqual([401, "needs_account"]);
+  it("the limits of the address still hold", async () => {
+    vi.stubEnv("LIMIT_IP_TRANSLATE", "2");
+    const who = browser();
+    const statuses = [];
+    for (let i = 0; i < 4; i++) statuses.push((await who.call(translate, { cv: own(), to: "en" })).status);
+    expect(statuses).toEqual([OPEN, OPEN, 429, 429]);
   });
 
-  it("saying it is the sample changes nothing", async () => {
+  it("nobody chooses who pays", async () => {
     const who = browser();
     for (const extra of [{ sample: true }, { origin: "sample" }, { payer: "open" }, { guest: true }, { account: "x" }]) {
-      const response = await who.call(chat, chatBody(own(), extra), { "x-sample": "1", "x-middleware-subrequest": "middleware" });
-      expect((await errorOf(response))[1]).toMatch(/needs_account|bad_request/);
+      const paid = await paidFrom(() => who.call(chat, chatBody(own(), extra), { "x-sample": "1", "x-middleware-subrequest": "middleware" }));
+      expect([[], ADDRESS_PAYS]).toContainEqual(paid);
     }
+  });
+
+  it("a download is refused", async () => {
+    expect(await errorOf(await download(browser()))).toEqual([401, "signed_out"]);
+    expect(store.downloads.size).toBe(0);
   });
 
   it("made-up cookies do not open it", async () => {
@@ -130,29 +150,35 @@ describe("without a session", () => {
       "x", `${id}.`, `${id}.${"A".repeat(43)}`, `${id}.${hash}`, `${id}.${hash.slice(0, 43)}`, "__proto__.constructor",
       `${id}.${"constructor".padEnd(43, "_")}`, `${"0".repeat(64)}.${"A".repeat(43)}`, "null", "undefined", encodeURIComponent('{"id":1}'),
     ];
-    for (const value of bad) expect(await tryAll(browser(), own(), { cookie: `simon-session=${value}` }), value).toEqual([401, 401]);
-    expect(await tryAll(browser(), own(), { cookie: `simon-code=${id}` })).toEqual([401, 401]);
+    for (const value of bad) {
+      const cookie = `simon-session=${value}`;
+      expect(await errorOf(await download(browser(), { cookie })), value).toEqual([401, "signed_out"]);
+      expect(await paidFrom(() => tryAll(browser(), own(), { cookie })), value).toEqual(ADDRESS_PAYS);
+    }
+    expect((await download(browser(), { cookie: `simon-code=${id}` })).status).toBe(401);
+    expect(store.downloads.size).toBe(0);
   });
 
   it("asking for a code is not enough, and keeps nothing about the person", async () => {
     const who = browser();
     await who.call(askRoute, person);
-    expect(await tryAll(who)).toEqual([401, 401]);
+    expect((await download(who)).status).toBe(401);
     expect(store.users.size).toBe(0);
     expect(JSON.stringify([...store.codes])).not.toMatch(/ana|gmail/i);
   });
 });
 
 describe("the sample", () => {
-  it.each(["es", "en"] as const)("is open to everybody in %s", async (lang) => {
+  it.each(["es", "en"] as const)("has a budget of its own in %s", async (lang) => {
     const { cv } = sampleDoc(lang);
-    expect((await browser().call(translate, { cv, to: lang === "es" ? "en" : "es" })).status).toBe(OPEN);
+    const to = lang === "es" ? "en" : "es";
+    expect(await paidFrom(async () => expect((await browser().call(translate, { cv, to })).status).toBe(OPEN))).toEqual(GUEST_PAYS);
     expect((await browser().call(chat, chatBody(cv))).status).toBe(200);
     const edited = { ...cv, person: { ...cv.person, name: "Judge", email: "" }, summary: "Other", experience: cv.experience.slice(1) };
     expect(looksLikeSample(edited)).toBe(true);
   });
 
-  it("copied into an own resume gives a few requests, and never an import", async () => {
+  it("copied into an own resume gives a few requests from the smaller budget", async () => {
     const who = browser();
     const forged = own();
     forged.education = [...forged.education, sampleDoc("es").cv.education[0]];
@@ -160,23 +186,135 @@ describe("the sample", () => {
     for (let i = 0; i <= GUEST_IP_LIMITS.translate; i++) statuses.push((await who.call(translate, { cv: forged, to: "en" })).status);
     expect(statuses.filter((status) => status === OPEN).length).toBeLessThanOrEqual(GUEST_IP_LIMITS.translate);
     expect(statuses.at(-1)).toBe(429);
-    expect((await who.call(importRoute, { text: "Mi CV", lang: "es" })).status).toBe(401);
+  });
+});
+
+describe("downloads", () => {
+  const LIMIT = 5;
+  const left = async (response: Response) => ((await response.json()) as { left?: number }).left;
+  const account = async (who: Browser) => ((await (await who.call(GET, undefined, {}, "GET")).json()) as { account: { downloadsLeft: number } }).account;
+
+  it("are five, and the page knows how many are left", async () => {
+    const who = await register(browser());
+    expect((await account(who)).downloadsLeft).toBe(LIMIT);
+    const answers = [];
+    for (let i = 0; i < LIMIT; i++) answers.push(await left(await download(who)));
+    expect(answers).toEqual([4, 3, 2, 1, 0]);
+    for (let i = 0; i < 3; i++) expect(await errorOf(await download(who))).toEqual([403, "no_downloads"]);
+    expect((await account(who)).downloadsLeft).toBe(0);
   });
 
-  it("still works when accounts are misconfigured or down, and nothing else does", async () => {
+  it("twenty at once, from two devices, give no more than five", async () => {
+    const [phone, laptop] = [await register(browser()), await register(browser())];
+    const answers = await Promise.all(Array.from({ length: 20 }, (_, i) => download(i % 2 ? phone : laptop)));
+    expect(answers.filter((response) => response.status === 200)).toHaveLength(LIMIT);
+    expect(answers.filter((response) => response.status === 403)).toHaveLength(20 - LIMIT);
+  });
+
+  it("the same file asked for twice counts once, even at once or when it was the last", async () => {
+    const who = await register(browser());
+    const same = nextFile();
+    const both = await Promise.all([download(who, {}, same), download(who, {}, same)]);
+    expect(await Promise.all(both.map(left))).toEqual([4, 4]);
+    for (let i = 0; i < 3; i++) await download(who);
+    const last = nextFile();
+    expect(await left(await download(who, {}, last))).toBe(0);
+    expect(await left(await download(who, {}, last))).toBe(0);
+    expect((await download(who)).status).toBe(403);
+    expect((await download(who, {}, same)).status).toBe(403);
+  });
+
+  it("deleting the account and coming back gives no more", async () => {
+    const who = await register(browser());
+    for (let i = 0; i < 3; i++) await download(who);
+    expect((await who.call(DELETE, undefined, {}, "DELETE")).status).toBe(200);
+    expect(store.users.size).toBe(0);
+    await register(who);
+    expect((await account(who)).downloadsLeft).toBe(2);
+    await download(who);
+    await download(who);
+    await who.call(DELETE, undefined, {}, "DELETE");
+    expect((await download(await register(browser()))).status).toBe(403);
+  });
+
+  it("the spellings of one inbox share them", async () => {
+    const at = (local: string) => ({ ...person, email: `${local}@gmail.com` });
+    const name = `eva.paz${inbox}`;
+    const [plain, one, two] = [await register(browser(), at(name)), await register(browser(), at(`${name}+1`)), await register(browser(), at(`eva.p.az${inbox}+2`))];
+    expect(store.users.size).toBe(3);
+    await download(plain);
+    await download(one);
+    expect(await left(await download(two))).toBe(2);
+    expect(store.downloads.size).toBe(1);
+    const other = await register(browser(), { ...person, email: `${name}@empresa.mx` });
+    expect(await left(await download(other))).toBe(4);
+  });
+
+  it("what stays after deleting the account says nothing about the person, and has an end", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-26T18:00:00Z") });
+    const who = await register(browser());
+    await who.call(PATCH, { phone: "+52 222 000 1234" }, {}, "PATCH");
+    await download(who);
+    await who.call(DELETE, undefined, {}, "DELETE");
+    expect([store.users.size, store.codes.size, store.downloads.size]).toEqual([0, 0, 1]);
+    const [[key, count]] = [...store.downloads];
+    expect(key).toMatch(/^[0-9a-f]{64}$/);
+    expect(key).not.toBe(createHash("sha256").update(person.email).digest("hex"));
+    expect(Object.keys(count).sort()).toEqual(["count", "expiresAt", "last"]);
+    expect(new Date(count.expiresAt * 1000).toISOString()).toBe("2027-12-26T18:00:00.000Z");
+    vi.setSystemTime(new Date("2027-12-26T18:00:01Z"));
+    expect((await account(await register(browser()))).downloadsLeft).toBe(LIMIT);
+  });
+
+  it("a signed out browser, or one whose account is gone, gets none", async () => {
+    const [phone, laptop] = [await register(browser()), await register(browser())];
+    const cookie = `simon-session=${phone.jar.get("simon-session")}`;
+    await phone.call(logout, {});
+    expect((await download(browser(), { cookie })).status).toBe(401);
+    expect((await download(laptop)).status).toBe(200);
+    await laptop.call(DELETE, undefined, {}, "DELETE");
+    expect((await download(laptop)).status).toBe(401);
+  });
+
+  it("a strange request counts nothing", async () => {
+    const who = await register(browser());
+    for (const body of [undefined, {}, { id: "short" }, { id: "x".repeat(65) }, { id: 12345678 }, { id: "a b c d e f" }, { id: nextFile(), count: -5 }, { id: nextFile(), email: "other@gmail.com" }]) {
+      expect((await who.call(downloadRoute, body)).status).toBe(400);
+    }
+    expect((await download(who, { "content-type": "text/plain" })).status).toBe(400);
+    expect(store.downloads.size).toBe(0);
+  });
+
+  it("the number comes from a variable, and a wrong one closes the door", async () => {
+    vi.stubEnv("DOWNLOADS_PER_EMAIL", "2");
+    const who = await register(browser());
+    const statuses = [];
+    for (let i = 0; i < 3; i++) statuses.push((await download(who)).status);
+    expect(statuses).toEqual([200, 200, 403]);
+    vi.stubEnv("DOWNLOADS_PER_EMAIL", "lots");
+    expect((await download(who)).status).toBe(503);
+    vi.stubEnv("DOWNLOADS_PER_EMAIL", "1");
+    expect((await account(who)).downloadsLeft).toBe(0);
+  });
+
+  it("when the table is down nothing is given, and the AI goes on", async () => {
+    const who = await register(browser());
+    vi.spyOn(store, "countDownload").mockRejectedValue(new Error("down"));
+    expect(await errorOf(await download(who))).toEqual([503, "unavailable"]);
     vi.spyOn(store, "get").mockRejectedValue(new Error("down"));
-    const cookie = `simon-session=${"0".repeat(64)}.${"A".repeat(43)}`;
-    expect(await tryAll(browser(), own(), { cookie })).toEqual([503, 503]);
-    expect((await browser().call(translate, { cv: sampleDoc("es").cv, to: "en" }, { cookie })).status).toBe(OPEN);
+    expect(await errorOf(await download(who))).toEqual([503, "unavailable"]);
+    expect(await paidFrom(async () => expect(await tryAll(who)).toEqual([OPEN, OPEN]))).toEqual(ADDRESS_PAYS);
+    expect(await paidFrom(() => who.call(translate, { cv: sampleDoc("es").cv, to: "en" }))).toEqual(GUEST_PAYS);
   });
 });
 
 describe("registering", () => {
-  it("opens the three routes", async () => {
+  it("opens the download, and from then on the account pays", async () => {
     const who = await register(browser());
-    expect(await tryAll(who)).toEqual([OPEN, OPEN]);
-    expect((await who.call(chat, chatBody(own()))).status).toBe(200);
-    expect(Object.keys([...store.users.values()][0]).sort()).toEqual(["confirmedAt", "createdAt", "email", "lang", "name", "newsSince", "sessions"]);
+    expect((await download(who)).status).toBe(200);
+    expect(await paidFrom(async () => expect(await tryAll(who)).toEqual([OPEN, OPEN]))).toEqual(ACCOUNT_PAYS);
+    expect(await paidFrom(async () => expect((await who.call(chat, chatBody(sampleDoc("es").cv))).status).toBe(200))).toEqual(ACCOUNT_PAYS);
+    expect(Object.keys([...store.users.values()][0]).sort()).toEqual(["confirmedAt", "createdAt", "email", "lang", "name", "newsSince", "phone", "sessions"]);
     expect([...store.users.values()][0].newsSince).toBeNull();
   });
 
@@ -437,10 +575,11 @@ describe("other websites and old sessions", () => {
         await who.call(logout, {}, { origin }),
         await who.call(PATCH, { news: true }, { origin }, "PATCH"),
         await who.call(DELETE, undefined, { origin }, "DELETE"),
+        await download(who, { origin }),
         await who.call(importRoute, { text: "x", lang: "es" }, { origin }),
       ]) expect(response.status).toBe(403);
     }
-    expect(store.users.size).toBe(1);
+    expect([store.users.size, store.downloads.size]).toEqual([1, 0]);
     expect((await who.call(askRoute, person, { "content-type": "text/plain" })).status).toBe(400);
   });
 
@@ -448,19 +587,19 @@ describe("other websites and old sessions", () => {
     const who = await register(browser());
     const cookie = `simon-session=${who.jar.get("simon-session")}`;
     await who.call(logout, {});
-    expect(await tryAll(browser(), own(), { cookie })).toEqual([401, 401]);
+    expect((await download(browser(), { cookie })).status).toBe(401);
   });
 
-  it("deleting the account leaves nothing and closes every device", async () => {
+  it("deleting the account closes every device", async () => {
     const phone = await register(browser());
     const laptop = await register(browser());
-    expect(await tryAll(phone)).toEqual([OPEN, OPEN]);
+    expect((await download(phone)).status).toBe(200);
     expect((await laptop.call(DELETE, undefined, {}, "DELETE")).status).toBe(200);
     expect([store.users.size, store.codes.size]).toEqual([0, 0]);
-    expect(await tryAll(phone)).toEqual([401, 401]);
+    expect((await download(phone)).status).toBe(401);
     // Coming back is a new account: the old cookie does not return with it.
     await register(browser());
-    expect(await tryAll(phone)).toEqual([401, 401]);
+    expect((await download(phone)).status).toBe(401);
   });
 
   it("a session ends after 60 days, and a visit renews it", async () => {
@@ -468,13 +607,13 @@ describe("other websites and old sessions", () => {
     const who = await register(browser());
     const first = who.jar.get("simon-session")!;
     vi.setSystemTime(new Date("2027-01-02T18:00:00Z"));
-    expect((await (await who.call(GET, undefined, {}, "GET")).json()).account).toEqual({ name: person.name, email: person.email, since: "2026-12-23T18:00:00.000Z", news: false });
+    expect((await (await who.call(GET, undefined, {}, "GET")).json()).account).toEqual({ name: person.name, email: person.email, since: "2026-12-23T18:00:00.000Z", news: false, phone: null, downloadsLeft: 5 });
     expect(who.jar.get("simon-session")).not.toBe(first);
     vi.setSystemTime(new Date("2027-01-02T18:01:01Z"));
-    expect(await tryAll(browser(), own(), { cookie: `simon-session=${first}` })).toEqual([401, 401]);
-    expect(await tryAll(who)).toEqual([OPEN, OPEN]);
+    expect((await download(browser(), { cookie: `simon-session=${first}` })).status).toBe(401);
+    expect((await download(who)).status).toBe(200);
     vi.setSystemTime(new Date("2027-03-05T18:00:00Z"));
-    expect(await tryAll(who)).toEqual([401, 401]);
+    expect((await download(who)).status).toBe(401);
   });
 
   it("news needs a yes, and can be stopped", async () => {
@@ -488,6 +627,36 @@ describe("other websites and old sessions", () => {
   });
 });
 
+describe("the phone", () => {
+  const phone = () => [...store.users.values()][0].phone;
+
+  it("is optional, and can be corrected and deleted", async () => {
+    const who = browser();
+    await who.call(askRoute, person);
+    const signedUp = await who.call(confirmRoute, { ...person, phone: " +52 (222)  000-1234 ", code: code() });
+    expect((await signedUp.json()).account.phone).toBe("+52 (222) 000-1234");
+    expect((await (await who.call(PATCH, { phone: "222 000 9999" }, {}, "PATCH")).json()).account.phone).toBe("222 000 9999");
+    await who.call(PATCH, { name: "Ana R." }, {}, "PATCH");
+    expect(phone()).toBe("222 000 9999");
+    // Coming back without writing it is not asking to delete it.
+    await register(who);
+    expect(phone()).toBe("222 000 9999");
+    await who.call(PATCH, { phone: "" }, {}, "PATCH");
+    expect(phone()).toBeNull();
+  });
+
+  it("a wrong one is refused before the code is used up", async () => {
+    const who = browser();
+    await who.call(askRoute, person);
+    for (const wrongPhone of ["call me", "12", "=1+1", "1".repeat(16), "+52 222 000 1234 <script>"]) {
+      expect(await errorOf(await who.call(confirmRoute, { ...person, phone: wrongPhone, code: code() })), wrongPhone).toEqual([400, "bad_phone"]);
+    }
+    expect((await who.call(confirmRoute, { ...person, code: code() })).status).toBe(200);
+    expect(await errorOf(await who.call(PATCH, { phone: "nope" }, {}, "PATCH"))).toEqual([400, "bad_phone"]);
+    expect(await errorOf(await who.call(PATCH, { name: "123" }, {}, "PATCH"))).toEqual([400, "bad_name"]);
+  });
+});
+
 describe("in production", () => {
   beforeEach(() => {
     vi.stubEnv("NODE_ENV", "production");
@@ -497,6 +666,7 @@ describe("in production", () => {
   it("a missing setting closes the door instead of opening it", async () => {
     expect(await tryAll(browser())).toEqual([503, 503]);
     expect((await browser().call(askRoute, person)).status).toBe(503);
+    expect((await download(browser())).status).toBe(503);
     expect(sent).toHaveLength(0);
   });
 
@@ -510,8 +680,9 @@ describe("with registration off", () => {
   it("everything is as before and the account routes do not exist", async () => {
     vi.stubEnv("ACCOUNTS", "");
     const who = browser();
-    expect(await tryAll(who)).toEqual([OPEN, OPEN]);
+    expect(await paidFrom(async () => expect(await tryAll(who)).toEqual([OPEN, OPEN]))).toEqual(ADDRESS_PAYS);
     expect((await who.call(askRoute, person)).status).toBe(404);
+    expect((await download(who)).status).toBe(404);
     expect((await who.call(GET, undefined, {}, "GET")).status).toBe(404);
     expect(sent).toHaveLength(0);
   });

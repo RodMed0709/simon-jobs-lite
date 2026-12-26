@@ -6,6 +6,7 @@ import type { Dictionary } from "@/i18n";
 import type { Flag } from "@/lib/cv/contracts";
 import type { Doc } from "@/lib/state/doc";
 import { store, type State } from "@/lib/state/store";
+import { LimitDialog, SimonJobsLine } from "../account/simon-jobs";
 import { Dialog } from "../dialog";
 import { Icon } from "../icons";
 import { LangSelect } from "../lang-select";
@@ -22,6 +23,7 @@ type Props = {
   setTranslating: (value: boolean) => void;
   showFlags: () => void;
   onDownloaded: () => void;
+  onResume: () => void;
   onReceipt?: () => void;
   /** On a phone these open from the bottom bar and rise over it. */
   panel: Panel;
@@ -32,8 +34,8 @@ type Props = {
 export type Panel = "style" | "download" | null;
 
 /** Undo, language and look of the CV, and the notices about its files. The layout places the two apart. */
-export function Toolbar({ doc, state, t, flags, translating, setTranslating, showFlags, onDownloaded, onReceipt, panel, setPanel, slot }: Props) {
-  const { notice, dismissNotice, preparing, translate, download } = useCvFiles(doc, t, setTranslating, onDownloaded);
+export function Toolbar({ doc, state, t, flags, translating, setTranslating, showFlags, onDownloaded, onResume, onReceipt, panel, setPanel, slot }: Props) {
+  const { notice, dismissNotice, preparing, spent, dismissSpent, translate, download } = useCvFiles({ doc, t, setTranslating, onDownloaded, onResume });
   const [asking, setAsking] = useState<"pdf" | "docx" | null>(null);
 
   const ask = (ext: "pdf" | "docx") => {
@@ -90,8 +92,12 @@ export function Toolbar({ doc, state, t, flags, translating, setTranslating, sho
       <div className="notices" role="status">
         {translating ? <p className="notice">{t.sheet.translating}</p> : preparing ? <p className="notice">{t.sheet.preparing}</p> : null}
         {notice && !translating && !preparing ? (
-          <p className={`notice ${notice.bad ? "notice-bad" : ""}`}>
-            <span>{notice.text}</span>
+          <p className={`notice ${notice.bad ? "notice-bad" : notice.text ? "" : "notice-quiet"}`}>
+            <span className="notice-text">
+              {notice.text} {notice.file ? t.account.notStarted : null}
+              {notice.next ? <SimonJobsLine t={t} /> : null}
+            </span>
+            {notice.file ? <a className="btn btn-small btn-plain" href={notice.file.url} download={notice.file.name}>{t.account.getFile}</a> : null}
             {notice.offerWord ? (
               <button type="button" className="btn btn-small btn-plain" onClick={() => void download("docx")}>{t.sheet.getWord}</button>
             ) : null}
@@ -101,6 +107,7 @@ export function Toolbar({ doc, state, t, flags, translating, setTranslating, sho
         {state.saving === "failed" ? <p className="notice notice-bad">{t.editor.notSaved}</p> : null}
       </div>
 
+      {spent ? <LimitDialog t={t} onClose={dismissSpent} /> : null}
       {asking ? (
         <Dialog
           title={t.pending.title(flags.length)}

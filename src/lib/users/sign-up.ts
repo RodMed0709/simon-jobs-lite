@@ -39,7 +39,7 @@ export async function askCode({ store, mailer }: Services, email: string, lang: 
   return setCookie(CODE_COOKIE, challenge, CODE_SECONDS);
 }
 
-export type Confirmation = { name: string; email: string; lang: Lang; news: boolean; code: string };
+export type Confirmation = { name: string; email: string; lang: Lang; phone: string | null; news: boolean; code: string };
 type Confirmed = { ok: true; user: User; cookie: string } | { ok: false; error: "wrong_code" | "code_expired" };
 
 export async function confirmCode({ store }: Services, challenge: string | null, input: Confirmation, now = new Date()): Promise<Confirmed> {
@@ -63,6 +63,8 @@ export async function confirmCode({ store }: Services, challenge: string | null,
     lang: input.lang,
     createdAt: before?.createdAt || today,
     confirmedAt: today,
+    // Leaving it blank on a second visit deletes nothing either.
+    phone: input.phone ?? before?.phone ?? null,
     // An unticked box on a second visit is not a goodbye: the account page has the switch for that.
     newsSince: before?.newsSince ?? (input.news ? today : null),
     sessions: { ...keepOpen(before?.sessions ?? {}, now), [session.hash]: session.ends },
