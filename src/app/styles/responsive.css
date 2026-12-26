@@ -60,9 +60,9 @@
   .wordmark .mascot { width: 30px; height: 30px; }
   .editor-top { gap: 0 4px; }
   .home-top { padding: 6px 12px 6px 16px; }
-  .hero h1 { font-size: clamp(38px, 12vw, 60px); }
+  .hero h1 { font-size: clamp(36px, 11vw, 60px); }
   .drop { min-height: 320px; --fold: 52px; padding: 48px 16px 18px; }
-  .way { padding: 14px; }
+  .way { padding-inline: 14px; }
   .way strong { font-size: 17.5px; }
   .mat { padding: 0 10px 40px; }
   .choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -115,11 +115,20 @@
 
 /* Phones: the button to upload shows without scrolling */
 @media (max-width: 640px) {
-  .hero { gap: 16px; padding-top: 24px; }
-  .desk { padding-top: 84px; }
+  .hero { gap: 16px; padding-top: 18px; }
+  .lead { margin-top: 14px; font-size: 17px; line-height: 1.42; }
+  .desk { padding-top: 92px; }
   .drop-mascot { scale: 0.62; transform-origin: 0 100%; }
+  .drop-area { padding: 16px 12px; gap: 10px; }
+  .btn-upload { min-height: 62px; padding: 10px 20px; font-size: 21px; }
+  .other-ways { margin-top: 28px; }
   .drop-lines { display: none; }
   .drop { min-height: 0; padding-top: 28px; }
+}
+
+/* Nobody drops a file with a finger: the button says it all */
+@media (hover: none) and (pointer: coarse) {
+  .drop-area .drop-title { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -8,7 +8,8 @@ import { LANG_COOKIE, pickLang } from "@/i18n/pick";
 import type { AnalyticsState } from "@/lib/analytics/analytics";
 import { CHOICE_COOKIE, isChoice } from "@/lib/analytics/choice";
 import { measurementId } from "@/lib/analytics/config";
-import { htmlLang } from "@/lib/lang";
+import { htmlLang, localeOf } from "@/lib/lang";
+import { isPublicSite, siteOrigin } from "@/lib/site";
 import { accountsOn } from "@/lib/users/config";
 import "./globals.css";
 
@@ -28,8 +29,26 @@ async function measuring(): Promise<AnalyticsState> {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await loadDictionary(await visitLang());
-  return { title: t.title, description: t.home.lead, icons: { icon: { url: "/brand/pencil.svg", type: "image/svg+xml" } } };
+  const lang = await visitLang();
+  const t = await loadDictionary(lang);
+  const origin = siteOrigin(await headers());
+  const page = { title: t.title, description: t.home.lead };
+  const image = { url: `/brand/share-${lang}.png`, width: 1200, height: 630, alt: t.title };
+  return {
+    ...page,
+    metadataBase: new URL(origin),
+    applicationName: t.appName,
+    robots: isPublicSite(origin) ? undefined : { index: false, follow: false },
+    openGraph: { ...page, type: "website", siteName: t.appName, url: "/", locale: localeOf[lang].replace("-", "_"), images: [image] },
+    twitter: { ...page, card: "summary_large_image", images: [image] },
+    icons: {
+      icon: [
+        { url: "/brand/icon.svg", type: "image/svg+xml" },
+        { url: "/brand/icon-48.png", type: "image/png", sizes: "48x48" },
+      ],
+      apple: "/brand/apple-icon.png",
+    },
+  };
 }
 
 // Same value as --surface: the browser bar cannot read CSS variables.

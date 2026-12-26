@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useState, useTransition } from "react";
 import { accounts } from "@/lib/state/account";
 import { sampleDoc } from "@/lib/state/sample";
 import { openScratch, store } from "@/lib/state/store";
@@ -15,7 +15,7 @@ import { Icon } from "../icons";
 import { Demo } from "./demo";
 import { DropZone } from "./drop-zone";
 import { HowItWorks } from "./how-it-works";
-import { Benefits, Closing, Compare, Problem } from "./pitch";
+import { Benefits, Closing, Compare, Problem, SimonJobs } from "./pitch";
 import { useImport } from "./use-import";
 
 /** The front page: upload a file, start from scratch or see the example. */
@@ -25,6 +25,7 @@ export function Home() {
   const { doc, unreadable } = useDoc();
   const [over, setOver] = useState(false);
   const [waiting, setWaiting] = useState<(() => void) | null>(null);
+  const [leaving, startLeaving] = useTransition();
 
   const upload = useImport(lang, t, (next) => leaveWith(() => store.open(next)));
 
@@ -50,7 +51,7 @@ export function Home() {
 
   function leaveWith(open: () => void) {
     open();
-    router.push("/editor");
+    startLeaving(() => router.push("/editor"));
   }
 
   function drop(event: React.DragEvent) {
@@ -97,17 +98,21 @@ export function Home() {
 
           <div className="desk" id="upload">
             <DropZone t={t} upload={upload} over={over} onFile={(file) => guard(() => void upload.load(file))} />
-            <div className="other-ways">
-              <button type="button" className="way" disabled={upload.busy} onClick={() => guard(() => void scratch())}>
-                <Icon name="page" size={26} />
-                <strong>{t.home.scratch}</strong>
-                <span>{t.home.scratchHint}</span>
-              </button>
-              <button type="button" className="way way-sample" disabled={upload.busy} onClick={() => guard(() => leaveWith(() => store.open(sampleDoc(lang))))}>
+            <div className="other-ways" aria-busy={leaving}>
+              <button type="button" className="way way-sample" disabled={upload.busy || leaving} onClick={() => guard(() => leaveWith(() => store.open(sampleDoc(lang))))}>
                 <Icon name="spark" size={26} />
                 <strong>{t.home.sample}</strong>
                 <span>{t.home.sampleHint}</span>
+                <Icon name="goTo" size={24} />
               </button>
+              {registering ? <p className="desk-note">{t.home.downloadNote}</p> : null}
+              <button type="button" className="way way-scratch" disabled={upload.busy || leaving} onClick={() => guard(() => void scratch())}>
+                <strong>{t.home.scratch}</strong>
+                <span>{t.home.scratchHint}</span>
+              </button>
+              {leaving && !upload.busy ? (
+                <p className="way-wait" role="status"><span className="scribble" aria-hidden="true" /> {t.editor.opening}</p>
+              ) : null}
             </div>
             <ul className="privacy">
               {(["lock", "spark", "person"] as const).map((icon, i) => (
@@ -118,11 +123,12 @@ export function Home() {
         </section>
 
         <AnalyticsBar />
-        <Problem t={t} />
-        <Demo t={t} />
-        <Benefits t={t} />
         <HowItWorks t={t} />
+        <Demo t={t} />
+        <Problem t={t} />
+        <Benefits t={t} />
         <Compare t={t} />
+        <SimonJobs t={t} />
         <Closing t={t} />
       </main>
 
