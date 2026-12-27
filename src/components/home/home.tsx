@@ -77,9 +77,12 @@ export function Home() {
             </h1>
             <p className="lead">{t.home.lead}</p>
             {doc && doc.origin !== "sample" ? (
+              <>
               <Link className="btn btn-line hero-resume" href="/editor">
                 {name ? t.home.resumeOf(name) : t.home.resume}
               </Link>
+              <p className="hero-saved">{t.home.resumeHint}</p>
+              </>
             ) : null}
             {unreadable ? <p className="hero-note" role="status">{t.home.unreadable}</p> : null}
           </div>

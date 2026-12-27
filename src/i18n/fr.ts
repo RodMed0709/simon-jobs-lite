@@ -32,6 +32,7 @@ export const fr: Dictionary = {
     sorting: "Je mets ton CV en ordre. Cela peut prendre une demi-minute.",
     resume: "Continuer mon CV",
     resumeOf: (name) => `Continuer le CV de ${name}`,
+    resumeHint: "Enregistré seulement dans ce navigateur.",
     unreadable: "Un CV était enregistré dans ce navigateur, mais il est abîmé et ne peut pas être ouvert.",
     demo: "Vois-le en moins d'une minute",
     demoLabel: "Enregistrement de la page : la personne accepte un changement, trouve une offre qui lui va, déplace une rubrique et essaie d'autres modèles",

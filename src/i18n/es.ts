@@ -31,6 +31,7 @@ export const es = {
     sorting: "Acomodando tu CV. Puede tardar medio minuto.",
     resume: "Seguir editando mi CV",
     resumeOf: (name: string) => `Seguir editando el CV de ${name}`,
+    resumeHint: "Guardado solo en este navegador.",
     unreadable: "Había un CV guardado en este navegador, pero está dañado y no se puede abrir.",
     demo: "Míralo en menos de un minuto",
     demoLabel: "Grabación de la página en inglés: la persona acepta un cambio, encuentra una vacante, arrastra una sección y prueba otros estilos",

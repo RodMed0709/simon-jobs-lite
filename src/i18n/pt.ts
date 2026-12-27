@@ -32,6 +32,7 @@ export const pt: Dictionary = {
     sorting: "Organizando seu currículo. Pode levar meio minuto.",
     resume: "Continuar meu currículo",
     resumeOf: (name) => `Continuar o currículo de ${name}`,
+    resumeHint: "Salvo só neste navegador.",
     unreadable: "Havia um currículo salvo neste navegador, mas ele está danificado e não pode ser aberto.",
     demo: "Veja em menos de um minuto",
     demoLabel: "Gravação da página: a pessoa aceita uma mudança, encontra uma vaga que combina, arrasta uma seção e testa outros modelos",

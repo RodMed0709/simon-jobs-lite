@@ -32,6 +32,7 @@ export const de: Dictionary = {
     sorting: "Ich ordne deinen Lebenslauf. Das kann eine halbe Minute dauern.",
     resume: "Meinen Lebenslauf weiter bearbeiten",
     resumeOf: (name) => `Lebenslauf von ${name} weiter bearbeiten`,
+    resumeHint: "Nur in diesem Browser gespeichert.",
     unreadable: "In diesem Browser war ein Lebenslauf gespeichert, aber er ist beschädigt und lässt sich nicht öffnen.",
     demo: "Sieh es dir in unter einer Minute an",
     demoLabel: "Aufnahme der Seite: Die Person nimmt eine Änderung an, findet eine passende Stelle, verschiebt einen Abschnitt und probiert andere Vorlagen",

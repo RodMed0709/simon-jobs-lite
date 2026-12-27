@@ -32,6 +32,7 @@ export const en: Dictionary = {
     sorting: "Sorting out your resume. This can take half a minute.",
     resume: "Keep editing my resume",
     resumeOf: (name) => `Keep editing ${name}'s resume`,
+    resumeHint: "Saved only in this browser.",
     unreadable: "There was a resume saved in this browser, but it is damaged and can't be opened.",
     demo: "See it in under a minute",
     demoLabel: "Recording of the page: the person accepts a change, finds a job that fits, drags a section and tries other templates",

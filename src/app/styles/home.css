@@ -16,6 +16,7 @@
 .hero h1 mark { display: inline-block;  margin-top: 0.1em; padding: 0 0.12em 0.08em; color: var(--ink); background: linear-gradient(var(--wood), var(--wood)) left / 100% 100% no-repeat; animation: mark calc(var(--slow) * 2) ease-out var(--slow) both; transform: rotate(-1.6deg); }
 .lead { margin: 28px 0 0; max-width: 32em; font-size: clamp(18px, 1.5vw, 21px); }
 .hero-resume { margin-top: 26px; }
+.hero-saved { margin: 8px 0 0; font-size: 15px; }
 .hero-note { margin: 20px 0 0; padding: 10px 14px; background: var(--peach); color: var(--ink); }
 .desk { max-width: 520px; width: 100%; padding-top: 158px; }
 /* A yellow sheet behind makes the white one stand out */
