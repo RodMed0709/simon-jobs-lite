@@ -113,17 +113,19 @@
   [data-keyboard] .editor-top, [data-keyboard] .quick { display: none; }
 }
 
-/* Phones: the button to upload shows without scrolling */
+/* Phones: the buttons to upload and to see the sample show without scrolling, also at 360x740 */
 @media (max-width: 640px) {
-  .hero { gap: 16px; padding-top: 18px; }
-  .lead { margin-top: 14px; font-size: 17px; line-height: 1.42; }
-  .desk { padding-top: 92px; }
-  .drop-mascot { scale: 0.62; transform-origin: 0 100%; }
+  .hero { gap: 10px; padding-top: 14px; }
+  .hero h1 { font-size: clamp(34px, 10vw, 60px); }
+  .lead { margin-top: 10px; font-size: 16.5px; line-height: 1.38; }
+  .desk { padding-top: 84px; }
+  .drop-mascot { scale: 0.57; transform-origin: 0 100%; }
   .drop-area { padding: 16px 12px; gap: 10px; }
-  .btn-upload { min-height: 62px; padding: 10px 20px; font-size: 21px; }
-  .other-ways { margin-top: 28px; }
+  .btn-upload { min-height: 56px; padding: 8px 14px; font-size: 20px; }
+  .other-ways { margin-top: 24px; }
+  .way-sample { padding: 10px 12px; column-gap: 10px; }
   .drop-lines { display: none; }
-  .drop { min-height: 0; padding-top: 28px; }
+  .drop { min-height: 0; padding-top: 24px; }
 }
 
 /* Nobody drops a file with a finger: the button says it all */

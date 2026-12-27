@@ -445,7 +445,7 @@ export const it: Dictionary = {
     experience: "Aggiungi lavoro",
     education: "Aggiungi istruzione",
     certifications: "Aggiungi certificato",
-    skills: "Aggiungi gruppo di competenze",
+    skills: "Aggiungi competenze",
     languages: "Aggiungi lingua",
   },
 
@@ -651,7 +651,7 @@ export const it: Dictionary = {
         "Ci sono due eccezioni. Una è il conto dei tuoi download: resta per 12 mesi dopo l'ultimo anche se elimini l'account, perché eliminarlo e tornare non dia nuovi download. Poi si cancella da solo, a volte con qualche giorno di ritardo.",
         `L'altra è la lista delle e-mail che non arrivano. Se un'e-mail non può essere consegnata, o la segni come spam, il servizio di posta di Amazon mette il tuo indirizzo in una lista perché non ti scriviamo più. Resta lì anche se elimini l'account o non ne hai mai avuto uno. Scrivi a ${email} e lo togliamo. Amazon tiene anche una lista propria, per 14 giorni al massimo, di indirizzi che non esistono.`,
       ],
-      ["Cookie che usiamo", "Ne usiamo quattro, tutti necessari: la tua sessione (60 giorni), il codice richiesto (10 minuti), la lingua e uno di Amazon che ti tiene sulla stessa versione della pagina mentre la usi (24 ore). Non ci sono cookie di pubblicità. Se questa pagina misura le visite e tu accetti, si aggiungono quelli spiegati più sotto."],
+      ["Cookie che usiamo", "Ne usiamo quattro, tutti necessari: la tua sessione (60 giorni), il codice richiesto (10 minuti), la lingua e uno di Amazon che ti tiene sulla stessa versione della pagina mentre la usi (24 ore). Non ci sono cookie di pubblicità. Se questa pagina misura le visite, se ne aggiunge uno che ricorda la tua risposta e, solo se accetti, quelli di Google. Li spieghiamo più sotto."],
       ["Se questa informativa cambia", "Pubblicheremo qui la nuova versione con la sua data. Se vorremo usare i tuoi dati per altro, prima te lo chiederemo via e-mail."],
       ["Ultimo aggiornamento", "26 dicembre 2026"],
     ],

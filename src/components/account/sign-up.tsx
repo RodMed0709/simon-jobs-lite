@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { accounts } from "@/lib/state/account";
 import { suggestEmail } from "@/lib/users/email";
 import { MAX_PHONE } from "@/lib/users/phone";
@@ -44,7 +44,10 @@ function Who() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (suggestEmail(email) && asked !== email) return setAsked(email);
+    if (suggestEmail(email) && asked !== email) {
+      accounts.forgetError();
+      return setAsked(email);
+    }
     void accounts.sendCode({ name: name.trim(), email: email.trim(), phone: phone.trim(), news }, lang);
   }
 
@@ -61,6 +64,8 @@ function Who() {
         autoCapitalize="none"
         spellCheck={false}
         required
+        // Back from the code to correct it.
+        autoFocus={Boolean(draft.email)}
         maxLength={254}
         value={email}
         aria-invalid={error === "bad_email" || error === "throwaway" || undefined}
@@ -107,6 +112,12 @@ function Code() {
   const { lang, t } = useUi();
   const [code, setCode] = useState("");
   const [left, setLeft] = useState(PAUSE);
+  const input = useRef<HTMLInputElement>(null);
+
+  // The button that sent the code was off while it was checked, and lost the focus.
+  useEffect(() => {
+    if (error && !busy) input.current?.focus();
+  }, [error, busy]);
 
   useEffect(() => {
     const tick = () => setLeft(Math.max(0, Math.ceil(PAUSE - (Date.now() - sentAt) / 1000)));
@@ -125,6 +136,7 @@ function Code() {
       <p>{t.account.codeText} <strong className="account-to">{draft.email}</strong></p>
       <label htmlFor="account-code">{t.account.code}</label>
       <input
+        ref={input}
         id="account-code"
         className="account-code"
         inputMode="numeric"

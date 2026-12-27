@@ -445,7 +445,7 @@ export const es = {
     experience: "Agregar puesto",
     education: "Agregar estudio",
     certifications: "Agregar certificado",
-    skills: "Agregar grupo de habilidades",
+    skills: "Agregar habilidades",
     languages: "Agregar idioma",
   },
 
@@ -651,7 +651,7 @@ export const es = {
         "Hay dos excepciones. Una es la cuenta de tus descargas: se queda 12 meses desde la última aunque borres tu cuenta, para que borrarla y volver no dé descargas nuevas. Después se borra sola, a veces con unos días de retraso.",
         `La otra es la lista de correos que fallan. Si un correo no se puede entregar, o lo marcas como spam, el servicio de correo de Amazon pone tu dirección en una lista para que no te volvamos a escribir. Ahí se queda aunque borres tu cuenta o nunca hayas tenido una. Escribe a ${email} y te quitamos de ella. Amazon también tiene una lista propia, por un máximo de 14 días, de direcciones que no existen.`,
       ],
-      ["Cookies", "Usamos cuatro, todas necesarias: tu sesión (60 días), el código que pediste (10 minutos), el idioma y una de Amazon que te mantiene en la misma versión de la página mientras la usas (24 horas). No hay cookies de publicidad. Si esta página mide visitas y tú lo aceptas, se suman las que explicamos más abajo."],
+      ["Cookies", "Usamos cuatro, todas necesarias: tu sesión (60 días), el código que pediste (10 minutos), el idioma y una de Amazon que te mantiene en la misma versión de la página mientras la usas (24 horas). No hay cookies de publicidad. Si esta página mide visitas, se suma una que recuerda tu respuesta y, solo si aceptas, las de Google. Las explicamos más abajo."],
       ["Si este aviso cambia", "Publicaremos aquí la nueva versión con su fecha. Si queremos usar tus datos para algo distinto, primero te lo preguntaremos por correo."],
       ["Última actualización", "26 de diciembre de 2026"],
     ],

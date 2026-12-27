@@ -445,7 +445,7 @@ export const pt: Dictionary = {
     experience: "Adicionar emprego",
     education: "Adicionar formação",
     certifications: "Adicionar certificado",
-    skills: "Adicionar grupo de habilidades",
+    skills: "Adicionar habilidades",
     languages: "Adicionar idioma",
   },
 
@@ -651,7 +651,7 @@ export const pt: Dictionary = {
         "Há duas exceções. Uma é a contagem dos seus downloads: ela fica por 12 meses depois do último mesmo que você apague sua conta, para que apagar e voltar não dê downloads novos. Depois ela se apaga sozinha, às vezes com alguns dias de atraso.",
         `A outra é a lista de e-mails que falham. Se um e-mail não puder ser entregue, ou se você o marcar como spam, o serviço de e-mail da Amazon põe seu endereço em uma lista para não escrevermos mais. Ele continua lá mesmo que você apague sua conta ou nunca tenha tido uma. Escreva para ${email} e nós o tiramos. A Amazon também mantém uma lista própria, por no máximo 14 dias, de endereços que não existem.`,
       ],
-      ["Cookies que usamos", "Usamos quatro, todos necessários: sua sessão (60 dias), o código pedido (10 minutos), o idioma e um da Amazon que mantém você na mesma versão da página enquanto usa (24 horas). Não há cookies de publicidade. Se esta página mede visitas e você aceita, somam-se os que explicamos mais abaixo."],
+      ["Cookies que usamos", "Usamos quatro, todos necessários: sua sessão (60 dias), o código pedido (10 minutos), o idioma e um da Amazon que mantém você na mesma versão da página enquanto usa (24 horas). Não há cookies de publicidade. Se esta página mede visitas, soma-se um que lembra sua resposta e, só se você aceitar, os do Google. Explicamos todos mais abaixo."],
       ["Se este aviso mudar", "Publicaremos aqui a nova versão com a data. Se quisermos usar seus dados para outra coisa, perguntaremos antes por e-mail."],
       ["Última atualização", "26 de dezembro de 2026"],
     ],

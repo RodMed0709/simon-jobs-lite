@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { Dictionary } from "@/i18n";
 import { Icon } from "../icons";
 
@@ -14,6 +14,13 @@ type Props = {
 
 export function DownloadMenu({ t, open, disabled, onToggle, onPick, onReceipt }: Props) {
   const button = useRef<HTMLButtonElement>(null);
+
+  // Off while the file is made, the button loses the focus: give it back unless it went somewhere else.
+  const wasOff = useRef(disabled);
+  useEffect(() => {
+    if (wasOff.current && !disabled && document.activeElement === document.body) button.current?.focus({ preventScroll: true });
+    wasOff.current = disabled;
+  }, [disabled]);
 
   /** The menu is about to go away with the focus in it. */
   function pick(ext: "pdf" | "docx") {

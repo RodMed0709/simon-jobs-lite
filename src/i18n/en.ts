@@ -651,7 +651,7 @@ export const en: Dictionary = {
         "There are two exceptions. One is the count of your downloads: it stays for 12 months after the last one even if you delete your account, so that deleting it and coming back gives no new downloads. Then it deletes itself, sometimes a few days late.",
         `The other is the list of emails that fail. If an email can't be delivered, or you mark it as spam, Amazon's email service puts your address on a list so that we don't write to it again. Your address stays there even if you delete your account or never had one. Write to ${email} and we will take it off. Amazon also keeps a list of its own, for up to 14 days, of addresses that don't exist.`,
       ],
-      ["Cookies", "We use four, all of them necessary: your session (60 days), the code you asked for (10 minutes), the language, and one from Amazon that keeps you on the same version of the page while you use it (24 hours). There are no advertising cookies. If this page measures visits and you accept, the ones we explain further down are added."],
+      ["Cookies", "We use four, all of them necessary: your session (60 days), the code you asked for (10 minutes), the language, and one from Amazon that keeps you on the same version of the page while you use it (24 hours). There are no advertising cookies. If this page measures visits, one more remembers your answer and, only if you accept, Google's are added. We explain them further down."],
       ["If this notice changes", "We will publish the new version here with its date. If we want to use your data for something else, we will ask you by email first."],
       ["Last updated", "December 26, 2026"],
     ],

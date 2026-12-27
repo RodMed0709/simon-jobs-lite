@@ -5,7 +5,7 @@
 .account-form label { margin-top: 10px; font-weight: 600; }
 .account-form input:not([type="checkbox"]) { width: 100%; height: 48px; padding: 0 12px; border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--paper); font-size: 17px; }
 .account-form input:not([type="checkbox"]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.account-form input[aria-invalid="true"] { border-color: var(--danger); }
+.account-form input[aria-invalid="true"], .account-row input[aria-invalid="true"] { border-color: var(--danger); }
 .account-form .account-code { max-width: 220px; font-size: 26px; font-weight: 700; letter-spacing: 0.18em; }
 .account-form .account-check, .plain-page .account-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; margin: 0; font-weight: 400; cursor: pointer; }
 .account-check input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--main); }
@@ -36,6 +36,10 @@
 .plain-page h2 { margin: 32px 0 6px; font-size: 22px; font-weight: 700; }
 .plain-page .dialog-actions { margin-bottom: 28px; }
 .plain-page p { margin: 0 0 10px; }
+.plain-page main > .btn { margin-bottom: 18px; }
+.plain-page .dialog h2 { margin: 0 0 12px; }
+.plain-page .dialog .dialog-actions { margin-bottom: 0; }
+.plain-page h1:focus { outline: none; }
 .plain-page main a { color: var(--green); font-weight: 600; }
 .plain-page main a.btn-main { color: var(--on-main); }
 .plain-draft { padding: 12px 14px; background: var(--marker); }

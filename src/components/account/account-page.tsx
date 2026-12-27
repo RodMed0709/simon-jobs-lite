@@ -2,7 +2,7 @@
 
 import { localeOf } from "@/lib/lang";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { accounts } from "@/lib/state/account";
 import { MAX_PHONE } from "@/lib/users/phone";
@@ -18,12 +18,17 @@ export function AccountPage() {
   const { t } = useUi();
   /** Deleted a moment ago: say so. */
   const [gone, setGone] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  // The button that had the focus went away with the account.
+  useEffect(() => {
+    if (gone) title.current?.focus();
+  }, [gone]);
 
   return (
     <div className="plain-page">
       <header className="home-top"><Wordmark /><LangSwitch /></header>
       <main id="main">
-        <h1>{t.account.mine}</h1>
+        <h1 ref={title} tabIndex={-1}>{t.account.mine}</h1>
         {account ? (
           <Details key={account.email} account={account} onGone={() => setGone(true)} />
         ) : (
@@ -32,7 +37,7 @@ export function AccountPage() {
             {account === null && !gone ? <button type="button" className="btn btn-main" onClick={() => void accounts.ask()}>{t.account.enter}</button> : null}
           </>
         )}
-        <p className="account-error" role="alert">{error && account !== null ? t.account.errors[error] : null}</p>
+        {account ? null : <p className="account-error" role="alert">{error && account !== null ? t.account.errors[error] : null}</p>}
         <p><Link href="/">{t.editor.goHome}</Link></p>
         <p><Link href="/privacy">{t.account.noticeTitle}</Link></p>
       </main>
@@ -71,10 +76,11 @@ function Details({ account, onGone }: { account: Account; onGone: () => void }) 
         </label>
         <label>
           {t.account.phone}
-          <input type="tel" maxLength={MAX_PHONE} autoComplete="tel" value={phone} aria-invalid={error === "bad_phone" || undefined} aria-describedby="account-phone-hint" onChange={(event) => { setPhone(event.target.value); setSaved(false); }} />
+          <input type="tel" maxLength={MAX_PHONE} autoComplete="tel" value={phone} aria-invalid={error === "bad_phone" || undefined} aria-describedby="account-problem account-phone-hint" onChange={(event) => { setPhone(event.target.value); setSaved(false); }} />
         </label>
         <button type="submit" className="btn btn-plain" disabled={busy || (name.trim() === account.name && phone.trim() === (account.phone ?? ""))}>{t.account.save}</button>
       </form>
+      <p id="account-problem" className="account-error" role="alert">{error ? t.account.errors[error] : null}</p>
       <p id="account-phone-hint" className="account-small">{t.account.phoneHint}</p>
       <p role="status">{saved ? t.account.saved : null}</p>
       <label className="account-check">

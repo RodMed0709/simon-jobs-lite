@@ -11,7 +11,7 @@ Simón Jobs Lite can count visits and a short list of actions with Google Analyt
 | `proposal_accept` | none | A change proposed by the AI goes into the resume |
 | `job_match` | none | The person asks to adapt the resume to a job ad |
 | `download_click` | `format`: `pdf`, `docx` | A format is chosen. The file may still not be made |
-| `signup_open` | none | The sign-up opens |
+| `signup_open` | none | The sign-up opens for the first time in a visit |
 | `signup_done` | none | The code is confirmed |
 | `download_done` | `format`: `pdf`, `docx` | The file is handed over |
 | `download_limit` | none | There are no downloads left |

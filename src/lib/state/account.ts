@@ -49,6 +49,8 @@ export function createAccounts(send: typeof fetch, storage: () => Storage | null
   let waiting: Waiting | null = null;
   /** The file being counted. It stays while nobody knows whether the server heard, so trying again counts it once. */
   let counting: string | null = null;
+  /** The sign-up counts as opened once per visit, and going on with one is not opening it. */
+  let seen = false;
   let asking: { promise: Promise<boolean>; done: (signedIn: boolean) => void } | null = null;
   const listeners = new Set<() => void>();
 
@@ -109,7 +111,8 @@ export function createAccounts(send: typeof fetch, storage: () => Storage | null
     if (!asking) {
       const { promise, resolve } = Promise.withResolvers<boolean>();
       asking = { promise, done: resolve };
-      track("signup_open");
+      if (!seen) track("signup_open");
+      seen = true;
     }
     waiting = forWhat ?? waiting;
     update({ open: true, error: null });
@@ -170,6 +173,7 @@ export function createAccounts(send: typeof fetch, storage: () => Storage | null
         const held: unknown = JSON.parse(storage()?.getItem(WAITING_KEY) ?? "null");
         if (!isHeld(held) || !held.waiting) return null;
         storage()?.removeItem(WAITING_KEY);
+        seen = true;
         state = { ...state, step: held.step, draft: held.draft, sentAt: held.sentAt };
         return held.waiting;
       } catch {
@@ -191,6 +195,7 @@ export function createAccounts(send: typeof fetch, storage: () => Storage | null
       }
       return ok;
     },
+    forgetError: () => update({ error: null }),
     changeEmail: () => update({ step: "who", error: null }),
     close: () => finish(false),
     edit: (change: { name?: string; phone?: string; news?: boolean }) => run("", "PATCH", change, {}),
