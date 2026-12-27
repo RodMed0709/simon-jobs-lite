@@ -1,20 +1,12 @@
 /* The pencil and its poses. The drawing is in components/brand/pencil.tsx */
 .mascot { flex: none; overflow: visible; }
-/* Over the dark bar of the editor its arms and legs, one line of ink, would not be seen */
-.editor-top .wordmark { --mascot-limb: var(--on-main); }
 .mascot-eyes { transform-box: fill-box; transform-origin: center; animation: blink calc(var(--slow) * 15.5) infinite; }
 .mascot-wave .mascot-arm { animation: wave calc(var(--slow) * 1.5) ease-in-out 6 alternate; }
 .mascot-body { transform-origin: 100px 190px; }
-/* On its feet: it leans from side to side and bends its knees, without leaving the paper */
-.drop-mascot .mascot-legs { transform-origin: 100px 191px; animation: bend calc(var(--slow) * 3) ease-in-out infinite alternate; }
-.drop-mascot .mascot-top { animation: dip calc(var(--slow) * 3) ease-in-out infinite alternate; }
-.drop-mascot.mascot-write :is(.mascot-legs, .mascot-top) { animation: none; }
 .drop-mascot .mascot-body { animation: float calc(var(--slow) * 6) ease-in-out infinite alternate; }
 .drop-mascot.mascot-write .mascot-body { animation: write calc(var(--slow) * 2) ease-in-out infinite alternate; }
-@keyframes float { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
-@keyframes bend { to { transform: scaleY(0.86); } }
-@keyframes dip { to { transform: translateY(6px); } }
-.mascot-arm { transform-origin: 138px 98px; }
+@keyframes float { from { transform: translateY(3px) rotate(-3deg); } to { transform: translateY(-8px) rotate(4deg); } }
+.mascot-arm { transform-origin: 132px 104px; }
 /* The pencil writes with its own tip */
 .mascot-write .mascot-body { animation: write calc(var(--slow) * 2) ease-in-out infinite alternate; }
 .mascot-line { stroke-dasharray: 1; animation: line calc(var(--slow) * 4) ease-in-out infinite; }
