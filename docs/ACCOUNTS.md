@@ -2,7 +2,7 @@
 
 The page is free. Importing a resume, chatting and translating need no account. To download their own resume, a person leaves a name, an email and, if they want, a phone, and types the six digit code we send. No password. The sample resume is downloaded without signing up. Each email gets five downloads in all.
 
-**It is off.** Nothing here runs until `ACCOUNTS=on`, and with it off the app behaves as it did before. No AWS resource has been created for it yet.
+It is on at simonjobslite.com, and off by default in any other copy.
 
 ## Why DynamoDB and Amazon SES
 
@@ -126,7 +126,7 @@ We did not add a signed guest pass. Anybody could ask for one, so it would prove
 
 ## What has to be created
 
-Each step needs the owner's yes. Nothing here has been done.
+What a new copy needs, step by step. Each one needs the yes of whoever owns the AWS account.
 
 1. **Decide the sender's domain.** SES must have it verified in the region of the app. For a new domain, this prints three DKIM records to add to its DNS:
 

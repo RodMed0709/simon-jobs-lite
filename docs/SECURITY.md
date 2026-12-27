@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Use **Security > Report a vulnerability** in this repository on GitHub. It opens a private notice that only the maintainers see. Please don't open a public issue, and don't try anything against the public site: the app runs on your computer with `npm run dev`. Say what happens, how to repeat it and what somebody could do with it.
+Found a hole? Open an issue that only says you found one, without the details, and we will agree on a private way to send them. Please don't try anything against the public site: the app runs on your computer with `npm run dev`.
 
 ## What the app protects
 
