@@ -3,9 +3,9 @@
 type Headers = { get(name: string): string | null };
 
 export function siteOrigin(headers: Headers): string {
-  const host = headers.get("host")?.toLowerCase() ?? "";
-  if (!/^[a-z0-9.-]+(:\d+)?$/.test(host)) return "http://localhost:3000";
-  return `${/^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? "http" : "https"}://${host}`;
+  const host = headers.get("host")?.toLowerCase().replace(/\.(?=:|$)/, "") ?? "";
+  const origin = `${/^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? "http" : "https"}://${host}`;
+  return /^[a-z0-9.-]+(:\d+)?$/.test(host) && URL.canParse(origin) ? origin : "http://localhost:3000";
 }
 
 /** The addresses Amplify gives to every deployment, and a computer of one's own, stay out of the search engines. */

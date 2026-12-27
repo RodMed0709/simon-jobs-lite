@@ -50,3 +50,16 @@ it("refuses a part for the sample larger than the day", async () => {
   expect(await ask({ account: "a" }, 1)).toMatchObject({ status: 503 });
   expect(await ask("open", 1)).toMatchObject({ status: 503 });
 });
+
+it.each([["guest", "open"], ["open", "guest"]] as const)("one address gets no more by using the %s part and then the %s part", async (first, second) => {
+  vi.stubEnv("IP_BUDGET_USD", "0.5");
+  const same = async (payer: Payer) => {
+    let n = 0;
+    while (n < 400 && (await ask(payer, 700)).ok) n++;
+    return n;
+  };
+  store = new MemoryLimitStore(() => NOW.getTime());
+  const most = await same("open");
+  store = new MemoryLimitStore(() => NOW.getTime());
+  expect((await same(first)) + (await same(second))).toBe(most);
+});

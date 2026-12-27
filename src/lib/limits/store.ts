@@ -36,12 +36,14 @@ export class DynamoLimitStore implements LimitStore {
   constructor(
     private readonly table: string,
     private readonly client: Pick<DynamoDBClient, "send">,
+    /** Gives back without trying again: a repeated refund would let the day pass its budget. */
+    private readonly once = client,
   ) {}
 
   async increment(key: string, max: number, expiresAt: number, amount = 1): Promise<boolean> {
     if (amount > max) return false;
     try {
-      await this.client.send(
+      await (amount < 0 ? this.once : this.client).send(
         new UpdateItemCommand({
           TableName: this.table,
           Key: { pk: { S: key } },

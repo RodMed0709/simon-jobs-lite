@@ -80,7 +80,7 @@ async function paidFrom(work: () => Promise<unknown>) {
   return [...new Set(keys.filter((key) => key.endsWith("usd")))].sort();
 }
 const ADDRESS_PAYS = ["global#usd", "ip#usd"];
-const GUEST_PAYS = ["global#guest-usd", "ip#guest-usd"];
+const GUEST_PAYS = ["global#guest-usd", "ip#guest-usd", "ip#usd"];
 const ACCOUNT_PAYS = ["global#usd", "ip#usd", "user#usd"];
 
 beforeEach(() => {
@@ -440,9 +440,29 @@ describe("made-up inboxes", () => {
     for (let i = 0; i < 150; i++) {
       const who = browser();
       const visitor = { ...person, email: `v${i}@empresa.mx` };
-      if ((await who.call(askRoute, visitor)).status === 200 && i % 5 > 1) await who.call(confirmRoute, { ...visitor, code: code() });
+      if ((await who.call(askRoute, visitor)).status === 200 && i % 8 > 0) await who.call(confirmRoute, { ...visitor, code: code() });
     }
     expect(sent).toHaveLength(GLOBAL_LIMITS.mail);
+  });
+
+  it("confirming codes to a domain of their own buys nobody more made-up addresses", async () => {
+    let confirmed = 0;
+    for (let i = 0; i < 30; i++) {
+      const visitor = { ...person, email: `x${i}@attacker.mx` };
+      const who = browser();
+      if ((await who.call(askRoute, visitor)).status === 200 && (await who.call(confirmRoute, { ...visitor, code: code() })).status === 200) confirmed++;
+    }
+    expect(confirmed).toBe(30);
+    for (let i = 0; i < 60; i++) await browser().call(askRoute, { ...person, email: `nobody${i}@gmail.com` });
+    expect(sent.length - confirmed).toBe(UNCONFIRMED_LIMITS.day);
+  });
+
+  it("a code still works after the count of downloads failed", async () => {
+    const who = browser();
+    await who.call(askRoute, person);
+    vi.spyOn(store, "countOf").mockRejectedValueOnce(new Error("down"));
+    expect((await who.call(confirmRoute, { ...person, code: code() })).status).toBe(503);
+    expect((await who.call(confirmRoute, { ...person, code: code() })).status).toBe(200);
   });
 
   it("guessing or repeating a code makes no room", async () => {

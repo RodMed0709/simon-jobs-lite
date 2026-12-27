@@ -8,6 +8,8 @@ test("the address comes from the visit, and a strange host never reaches the pag
   expect(at("localhost:3000")).toBe("http://localhost:3000");
   expect(siteOrigin({ get: () => 'a.com/"><script>' })).toBe("http://localhost:3000");
   expect(siteOrigin({ get: () => null })).toBe("http://localhost:3000");
+  for (const broken of ["a:99999", "999.1.1.1"]) expect(at(broken)).toBe("http://localhost:3000");
+  expect(isPublicSite(at("x.amplify.app."))).toBe(false);
 });
 
 test("only a domain of its own is offered to search engines", () => {

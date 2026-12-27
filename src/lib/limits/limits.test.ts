@@ -147,6 +147,15 @@ describe("DynamoLimitStore", () => {
     });
   });
 
+  it("gives back through the client that never repeats", async () => {
+    const send = vi.fn(async () => ({}));
+    const once = vi.fn(async () => ({}));
+    const store = new DynamoLimitStore("limits", { send } as unknown as DynamoDBClient, { send: once } as unknown as DynamoDBClient);
+    await store.increment("k", 10, 1);
+    await store.increment("k", 10, 1, -1);
+    expect([send.mock.calls.length, once.mock.calls.length]).toEqual([1, 1]);
+  });
+
   it("tells a reached limit from a failure", async () => {
     const reached = new ConditionalCheckFailedException({ message: "", $metadata: {} });
     expect(await storeWith(() => Promise.reject(reached)).increment("k", 1, 1)).toBe(false);

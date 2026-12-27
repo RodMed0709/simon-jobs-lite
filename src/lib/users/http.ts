@@ -23,9 +23,9 @@ const headers = (cookies: string[]) => {
 export const answer = (body: object, ...cookies: string[]) => Response.json(body, { headers: headers(cookies) });
 export const refuse = (error: UsersError, ...cookies: string[]) => Response.json({ error }, { status: STATUS[error], headers: headers(cookies) });
 
-export const accountOf = async (store: UserStore, user: User): Promise<Account> => ({
+export const accountOf = async (store: UserStore, user: User, left?: number): Promise<Account> => ({
   name: user.name, email: user.email, since: user.createdAt, news: user.newsSince !== null, phone: user.phone,
-  downloadsLeft: await downloadsLeft(store, user.email),
+  downloadsLeft: left ?? (await downloadsLeft(store, user.email)),
 });
 
 /** What to say about the first field that is wrong. */

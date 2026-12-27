@@ -26,11 +26,10 @@ export const GUEST_GLOBAL_LIMITS: Record<AiKind, number> = { chat: 1500, import:
 export const INBOX_LIMITS = { hour: 3, day: 6 };
 /**
  * Codes sent in a day that nobody has typed back. Each one may be a message to an inbox that does not exist, and too
- * many of those make Amazon SES pause the whole AWS account. Every code typed back makes room for two more, so a day
- * with real people grows up to GLOBAL_LIMITS.mail, and one with made-up addresses stops here.
+ * many of those make Amazon SES pause the whole AWS account. A code typed back frees its own place and no more, so a
+ * day with real people grows up to GLOBAL_LIMITS.mail, and nobody can earn room for made-up addresses.
  */
 export const UNCONFIRMED_LIMITS = { ip: 5, network: 8, day: 20 };
-const ROOM_PER_CONFIRMED = 2;
 
 /** Dollars of AI a day: for the whole site, and for one address so nobody can use up everyone's. */
 export const DAILY_BUDGET_USD = 15;
@@ -75,8 +74,9 @@ function defaultStore(production: boolean): LimitStore | null {
   const table = process.env.LIMITS_TABLE;
   if (table) {
     if (dynamoStore?.table !== table) {
-      const client = new DynamoDBClient({ region: process.env.LIMITS_REGION || undefined, maxAttempts: 2 });
-      dynamoStore = { table, store: new DynamoLimitStore(table, client) };
+      const region = process.env.LIMITS_REGION || undefined;
+      const once = new DynamoDBClient({ region, maxAttempts: 1 });
+      dynamoStore = { table, store: new DynamoLimitStore(table, new DynamoDBClient({ region, maxAttempts: 2 }), once) };
     }
     return dynamoStore.store;
   }
@@ -130,7 +130,7 @@ function refuse(reason: string): LimitResult {
   return UNAVAILABLE;
 }
 
-type Settings = { max: number; maxPerIp: number; budget: number; ipBudget: number; guestBudget: number };
+type Settings = { max: number; maxPerIp: number; budget: number; ipBudget: number; addressBudget: number; guestBudget: number };
 
 /** The limits for this payer, or the name of the variable that is wrong. */
 function settingsFor(kind: LimitKind, payer: Payer): Settings | string {
@@ -141,13 +141,13 @@ function settingsFor(kind: LimitKind, payer: Payer): Settings | string {
   if (ipBudget === null) return "IP_BUDGET_USD";
   if (guestBudget === null || guestBudget > budget) return "GUEST_BUDGET_USD";
   if (payer === "guest" && isAi(kind)) {
-    return { max: GUEST_GLOBAL_LIMITS[kind], maxPerIp: GUEST_IP_LIMITS[kind], budget: guestBudget, ipBudget: usd(GUEST_IP_BUDGET_USD), guestBudget };
+    return { max: GUEST_GLOBAL_LIMITS[kind], maxPerIp: GUEST_IP_LIMITS[kind], budget: guestBudget, ipBudget: usd(GUEST_IP_BUDGET_USD), addressBudget: ipBudget, guestBudget };
   }
   const max = limitFrom(GLOBAL_VARIABLES[kind], GLOBAL_LIMITS[kind]);
   const maxPerIp = limitFrom(IP_VARIABLES[kind], IP_LIMITS[kind]);
   if (max === null) return GLOBAL_VARIABLES[kind];
   if (maxPerIp === null) return IP_VARIABLES[kind];
-  return { max, maxPerIp, budget: budget - guestBudget, ipBudget, guestBudget };
+  return { max, maxPerIp, budget: budget - guestBudget, ipBudget, addressBudget: ipBudget, guestBudget };
 }
 
 /** One counter to raise, its ceiling and what to answer when it is reached. */
@@ -219,6 +219,8 @@ export async function checkLimit(
     ];
     const own: Counter[] = [
       ...pursesOf(money, settings.ipBudget),
+      // The sample counts in what the address may spend in all, so using both gives no more.
+      ...(payer === "guest" ? pursesOf("usd", settings.addressBudget) : []),
       // Changing address does not give an account a new allowance.
       ...(typeof payer === "object" ? [[`user#${money}#${day}#${hash(payer.account)}`, settings.ipBudget, "limit_ip"] satisfies Counter] : []),
     ];
@@ -313,7 +315,7 @@ export async function mailConfirmed(request: Request, options: { store?: LimitSt
   const ip = addressOf(request, production);
   if (!store || !secret || !ip) return;
   const counting = today(secret, options.now ?? new Date());
-  await giveBack(store, unconfirmed(ip, counting), ROOM_PER_CONFIRMED, counting.expiresAt).catch(() => {});
+  await giveBack(store, unconfirmed(ip, counting), 1, counting.expiresAt).catch(() => {});
 }
 
 /** A keyed hash for something short-lived, such as a code. Null when production has no secret. */
