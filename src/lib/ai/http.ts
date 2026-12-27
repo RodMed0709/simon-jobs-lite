@@ -9,7 +9,6 @@ export const MODEL_TIMEOUT_MS = 55_000;
 
 const STATUS: Record<ApiError, number> = {
   bad_request: 400,
-  needs_account: 401,
   too_large: 413,
   limit_ip: 429,
   limit_global: 429,

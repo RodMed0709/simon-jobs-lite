@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useState, useTransition } from "react";
-import { accounts } from "@/lib/state/account";
+import { useState, useTransition } from "react";
+import { track } from "@/lib/analytics";
 import { sampleDoc } from "@/lib/state/sample";
 import { openScratch, store } from "@/lib/state/store";
 import { useAccount } from "../account/use-account";
@@ -30,18 +30,6 @@ export function Home() {
   const upload = useImport(lang, t, (next) => leaveWith(() => store.open(next)));
 
   const { on: registering, account } = useAccount(true);
-
-  async function scratch() {
-    if (await accounts.ensure({ kind: "scratch" })) leaveWith(() => openScratch(store, lang));
-  }
-
-  /** The page was closed halfway through signing up: go on from there. */
-  const goOn = useEffectEvent(() => {
-    const held = accounts.held();
-    if (held?.kind === "file") void upload.loadText(held.text);
-    else if (held) void scratch();
-  });
-  useEffect(() => goOn(), []);
 
   /** Opening a CV replaces the saved one, so a real one is never lost without asking. */
   function guard(go: () => void) {
@@ -106,7 +94,7 @@ export function Home() {
                 <Icon name="goTo" size={24} />
               </button>
               {registering ? <p className="desk-note">{t.home.downloadNote}</p> : null}
-              <button type="button" className="way way-scratch" disabled={upload.busy || leaving} onClick={() => guard(() => void scratch())}>
+              <button type="button" className="way way-scratch" disabled={upload.busy || leaving} onClick={() => guard(() => leaveWith(() => openScratch(store, lang)))}>
                 <strong>{t.home.scratch}</strong>
                 <span>{t.home.scratchHint}</span>
               </button>
@@ -133,7 +121,7 @@ export function Home() {
       </main>
 
       <footer className="home-foot">
-        <a href="https://simonjobs.com.mx" rel="noopener noreferrer">{t.madeBy}</a>
+        <a href="https://simonjobs.com.mx" rel="noopener noreferrer" onClick={() => track("simonjobs_click", { place: "home" })}>{t.madeBy}</a>
         {registering ? (
           <span className="foot-links">
             <Link href="/privacy">{t.account.noticeTitle}</Link>

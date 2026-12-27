@@ -1,4 +1,5 @@
 import type { Dictionary } from "@/i18n";
+import { track } from "@/lib/analytics";
 import { Pencil } from "../brand/pencil";
 import { Icon } from "../icons";
 
@@ -76,7 +77,7 @@ export function SimonJobs({ t }: { t: Dictionary }) {
       <h2 id="simon-jobs">{title}</h2>
       <p>{lite}</p>
       <p>{full}</p>
-      <a className="btn btn-line" href="https://simonjobs.com.mx" rel="noopener noreferrer">
+      <a className="btn btn-line" href="https://simonjobs.com.mx" rel="noopener noreferrer" onClick={() => track("simonjobs_click", { place: "home" })}>
         {link} <Icon name="goTo" size={20} />
       </a>
     </section>

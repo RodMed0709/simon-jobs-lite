@@ -1,6 +1,6 @@
 # Registration
 
-The page is free. To use their own resume, a person leaves a name and an email and types the six digit code we send. No password. The front page and the sample resume need no account.
+The page is free. Importing a resume, chatting and translating need no account. To download their own resume, a person leaves a name, an email and, if they want, a phone, and types the six digit code we send. No password. The sample resume is downloaded without signing up. Each email gets five downloads in all.
 
 **It is off.** Nothing here runs until `ACCOUNTS=on`, and with it off the app behaves as it did before. No AWS resource has been created for it yet.
 
@@ -16,7 +16,7 @@ Both ways were compared on 23 December 2026 with the documentation linked below.
 | When nobody uses it | On the free plan it is [paused after 7 days](https://docs.aws.amazon.com/amplify/latest/userguide/backend-capacity.html), and nobody could sign in until somebody resumes it | Always there |
 | Cost | [$0 on Basic, $20 a month on Pro](https://docs.aws.amazon.com/amplify/latest/userguide/pricing.html) | Cents, see below |
 
-Amplify's own sign-in is the better start for an app that keeps people's data in a database. This one keeps a name and an email. The app is still hosted, configured and given its permissions by Amplify Gen 3.
+Amplify's own sign-in is the better start for an app that keeps people's data in a database. This one keeps a name, an email and a phone. The app is still hosted, configured and given its permissions by Amplify Gen 3.
 
 The rest of the code only knows two small interfaces, `UserStore` ([`store.ts`](../src/lib/users/store.ts)) and `Mailer` ([`mailer.ts`](../src/lib/users/mailer.ts)), each with a local fake.
 
@@ -36,9 +36,33 @@ The role grants less. The policy allows one action, on one identity, with `ses:F
 2. The browser gets a random challenge in a cookie. The table keeps a keyed hash of challenge, address and code, with no name or email.
 3. `POST /api/users/confirm` counts the try and then compares. If it matches, the code is deleted and the person is written, for the first time.
 4. The session is 256 random bits in a `__Host-` cookie (HttpOnly, Secure, SameSite=Strict). The table keeps its hash inside the person's own item, so deleting the account closes every device at once. Signing out closes only the browser where it is done, and a copy of its cookie stops working too. It lasts 60 days and is replaced on a visit after a week.
-5. `/api/import`, `/api/chat` and `/api/translate` ask [`whoAsks`](../src/lib/users/access.ts) before spending anything.
+5. The download they asked for goes on by itself, on the same page. In case the browser stops it, a button next to it hands over the same file again, and that is not counted.
 
-If the browser closes the page while the person reads their email, the text of the file waits in `sessionStorage` and the sign-up opens again where it was.
+If the browser closes the page while the person reads their email, the format they chose and what they typed wait in `sessionStorage`, and the sign-up opens again where it was.
+
+## Downloads
+
+`POST /api/users/downloads` with `{ id }` answers `{ left }`, 401 `signed_out` or 403 `no_downloads`. The PDF or Word file is made in the browser first, counted next and handed over last, so a file that could not be made costs nothing. The resume is never sent.
+
+- **It is counted by inbox.** The key is a keyed hash of the address without its "+tag" (nor its dots, in Gmail), so `a+1@` and `a+2@` share the five.
+- **Adding and comparing are one atomic step** in DynamoDB. Twenty requests at once give five.
+- **`id` names the file.** Asking twice for the same one, because of two clicks or an answer that got lost, counts once.
+- **The count outlives the account.** It stays for 12 months after the last download, then TTL deletes it, usually within a few days. It holds the hash, a number, the last `id` and a date. The privacy notice says so.
+- `DOWNLOADS_PER_EMAIL` changes the number. Anything that is not a whole number turns registration off, and with it the downloads of one's own resume.
+
+It uses the table of people and the four actions the role already has on it, so `infra/app.yaml` needs no change.
+
+## Who pays for the AI
+
+[`whoPays`](../src/lib/users/access.ts) decides it, and nobody is refused for not having an account:
+
+| Who | Pays from |
+|---|---|
+| Signed in | The account and the address, with the same limits as before |
+| The sample, without an account | The part of the day kept for it (`GUEST_BUDGET_USD`). It cannot import |
+| Any other resume, without an account | The address, with the same limits as before |
+
+All of them together never spend more than `DAILY_BUDGET_USD`. If the table of people is down, the AI goes on and the address pays.
 
 | Limit | Value |
 |---|---|
@@ -48,8 +72,11 @@ If the browser closes the page while the person reads their email, the text of t
 | Codes nobody has typed back | 5 a day from one address, 8 from one IPv6 /48, 20 in all |
 | Codes in all | 100 a day (`LIMIT_GLOBAL_MAIL`) |
 | Tries from one address | 60 a day (`LIMIT_IP_CONFIRM`) |
+| Downloads for one inbox | 5 in all (`DOWNLOADS_PER_EMAIL`) |
 | AI for the sample, one address | 60 messages, 6 translations, 1 dollar a day. One IPv6 /48: 1.50 dollars |
-| AI for the sample, in all | 5 dollars a day (`GUEST_BUDGET_USD`), taken out of `DAILY_BUDGET_USD` |
+| AI for the sample, in all | 5 dollars a day (`GUEST_BUDGET_USD`), taken out of `DAILY_BUDGET_USD`. Only the sample can use them, also with `ACCOUNTS` off |
+| AI for any other resume, one address or account | 3 dollars a day (`IP_BUDGET_USD`) |
+| AI for any other resume, in all | The other 10 of the 15 dollars a day (`DAILY_BUDGET_USD`) |
 
 ## Codes to inboxes that do not exist
 
@@ -76,20 +103,20 @@ aws sesv2 update-reputation-entity-customer-managed-status --reputation-entity-t
 | [SES validation API](https://docs.aws.amazon.com/ses/latest/dg/email-validation.html), asked before each code | $0.01 per address, $1 a day at 100 codes | Auto Validation checks the same with no code and no charge on the Essentials plan |
 | [AWS WAF Challenge](https://docs.aws.amazon.com/waf/latest/developerguide/waf-captcha-and-challenge.html), a silent check of the browser | [$20 a month](https://docs.aws.amazon.com/amplify/latest/userguide/pricing.html), because a custom firewall needs the Pro plan of Amplify | The best next step if somebody attacks: it makes scripts expensive. It does not stop a person, or a script that drives a real browser |
 
-## How the server knows it is the sample
+## How it knows it is the sample
 
-It cannot know for sure. The server keeps no resumes, so any mark the browser sends can be copied. Two things make copying it pointless:
+**To download**, the browser decides ([`isStillSample`](../src/lib/state/sample.ts)). The resume has to have been opened from the sample button, still carry its made-up name, not have somebody else's email, and keep at least half of its places made up. A judge can accept the promotion, add a section or translate it, and download it. Whoever turns it into their own resume is asked to sign up. A resume that was uploaded or started from scratch never counts as the sample, whatever it says.
 
-- The resume has to look like the sample: at least one of its made-up employers, its school or its email. An ordinary resume does not pass, whatever the request claims.
-- Requests with no account pay from a budget apart, small for one address and for the day. Using it up does not touch the people who registered.
+**For the AI**, the server cannot know for sure. It keeps no resumes, so any mark the browser sends can be copied. Copying it is pointless: a resume with one of the made-up employers, the school or the email pays from the budget of the sample, which is smaller than the one an address has for its own resume.
 
 We did not add a signed guest pass. Anybody could ask for one, so it would prove nothing, and its limits would be counted by address, as they are now.
 
 ## What is still possible
 
-- **Copying a made-up employer into one's own resume** gives a few dozen AI requests a day without registering. Registering is free and gives more. Importing a file always needs an account.
-- **A resume typed only as a chat message**, with the sample untouched next to it, passes as a guest and pays from the guest budget. We accept it: the message is free text, and guessing what it holds would block real questions.
-- **Closing the sign-up for a day.** Four addresses that ask for codes and never type them back are enough, and nobody else can sign up until midnight, Mexico City time. We prefer that to a pause of the whole SES account. Sessions already open and the sample keep working.
+- **Downloading without signing up, or more than five times.** The file is made in the browser, so somebody who can edit the page's code can skip the count. We accept it. Making the file on the server would mean sending the whole resume there, and not doing that is worth more than the limit.
+- **More downloads with more inboxes.** Each real inbox gets its own five.
+- **Using up the day's budget without an account.** People without one share `DAILY_BUDGET_USD` minus the part of the sample with those who registered. Each address stops at `IP_BUDGET_USD`, so it takes several.
+- **Closing the sign-up for a day.** Four addresses that ask for codes and never type them back are enough, and nobody else can sign up, nor download their resume, until midnight, Mexico City time. We prefer that to a pause of the whole SES account. Sessions already open, the AI and the sample keep working.
 - **Many addresses** can also use up the day's budget for the sample.
 - **Blocking one inbox.** Asking six times for somebody else's address leaves that person without new codes for the day, and with up to six unwanted messages. The message has no link and none of the text the stranger typed.
 - **Throwaway inboxes.** The list has the best known ones. It is not complete and does not try to be.
@@ -127,7 +154,7 @@ Each step needs the owner's yes. Nothing here has been done.
    aws cloudformation describe-stacks --stack-name <stack> --query "Stacks[0].Outputs"
    ```
 
-4. **Complete the privacy notice** and have a lawyer read it. The Spanish text is the one that counts, and each translation says so. **The French, German, Portuguese and Italian translations were written by an AI and no person has reviewed them.** Somebody who reads each language well has to compare them with the Spanish one (`notice` in `src/i18n`) before `ACCOUNTS=on`. The name, address and email of whoever answers for the data go in variables, never in the repository. Without them production does not turn registration on.
+4. **Complete the privacy notice** and have a lawyer read it. Two things to look at: the phone is only used for news and offers when the person ticked the box, and the count of downloads stays for 12 months after an account is deleted. The Spanish text is the one that counts, and each translation says so. **The French, German, Portuguese and Italian translations were written by an AI and no person has reviewed them.** Somebody who reads each language well has to compare them with the Spanish one (`notice` in `src/i18n`) before `ACCOUNTS=on`. The name, address and email of whoever answers for the data go in variables, never in the repository. Without them production does not turn registration on.
 
 5. **Set the variables in `preview`, deploy, and register with a real inbox.** Then the same with `production`:
 
@@ -144,7 +171,7 @@ Each step needs the owner's yes. Nothing here has been done.
 
    `/api/health` answers `"accounts": true` when every setting is there. To go back, set `ACCOUNTS` to `off` and deploy.
 
-   Keep `LIMITS_SECRET` as it is: changing it only voids the codes on their way and the day's counters.
+   Keep `LIMITS_SECRET` as it is: changing it voids the codes on their way and the day's counters, and gives everybody their five downloads again.
 
 Bounce notices reach the inbox of `MAIL_FROM`, if it exists, when SES has [feedback forwarding](https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications-email.html) on. They hold the person's address, so treat them as personal data.
 
@@ -177,7 +204,7 @@ USERS_TABLE=<ProductionUsersTable> npm run --silent users > users.csv
 USERS_TABLE=<ProductionUsersTable> npm run --silent users -- --news > news.csv
 ```
 
-It uses the AWS credentials of whoever runs it. The app has no page for this and its role cannot list the table. Send news only to the second list, and make a new one each time: people can change their mind.
+It uses the AWS credentials of whoever runs it. The app has no page for this and its role cannot list the table. Write, or call, only to the second list, and make a new one each time: people can change their mind. The box they ticked covers Simón Jobs Lite and Simón Jobs. A phone starts with an apostrophe when it has a plus, so that no spreadsheet runs it as a formula.
 
 Point-in-time recovery is off, so a deleted account is gone for good. Turning it on would keep deleted people for up to 35 days, and the privacy notice would have to say so.
 
@@ -187,4 +214,4 @@ Point-in-time recovery is off, so a deleted account is gone for good. Turning it
 ACCOUNTS=on npm run dev
 ```
 
-Accounts live in memory and the code appears in the terminal. No email is sent. The attempts to get around registration are in [`skip.test.ts`](../src/app/api/users/skip.test.ts).
+Accounts live in memory and the code appears in the terminal. No email is sent. The attempts to get around registration and the count of downloads are in [`skip.test.ts`](../src/app/api/users/skip.test.ts).

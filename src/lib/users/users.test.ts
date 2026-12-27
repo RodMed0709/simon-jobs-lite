@@ -2,9 +2,10 @@ import { langs } from "../lang";
 import { ConditionalCheckFailedException, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import type { SESv2Client } from "@aws-sdk/client-sesv2";
 import { describe, expect, it, vi } from "vitest";
-import { accountsOn, accountsReady } from "./config";
+import { accountsOn, accountsReady, downloadsPerEmail } from "./config";
 import { isReserved, isThrowaway, mailbox, parseEmail, suggestEmail } from "./email";
 import { codeMessage, encodeSender, SesMailer } from "./mailer";
+import { parsePhone } from "./phone";
 import { askSchema } from "./schema";
 import { takesMail } from "./sign-up";
 import { DynamoUserStore } from "./store";
@@ -16,8 +17,25 @@ describe("the switch", () => {
   it("needs every setting in production, the privacy notice included", () => {
     const full = { NODE_ENV: "production", USERS_TABLE: "t", MAIL_FROM: "a@b.co", MAIL_TENANT: "x", PRIVACY_NAME: "n", PRIVACY_ADDRESS: "d", PRIVACY_EMAIL: "e" };
     expect(accountsReady(full)).toBe(true);
+    expect(accountsReady({ ...full, DOWNLOADS_PER_EMAIL: "lots" })).toBe(false);
     for (const name of Object.keys(full).slice(1)) expect(accountsReady({ ...full, [name]: name.startsWith("PRIVACY") ? " " : "" }), name).toBe(false);
   });
+});
+
+it("takes five downloads, or a whole number from the variable", () => {
+  expect([undefined, "", " 8 ", "0"].map((DOWNLOADS_PER_EMAIL) => downloadsPerEmail({ DOWNLOADS_PER_EMAIL }))).toEqual([5, 5, 8, 0]);
+  expect(["-1", "1.5", "five", "1e9"].map((DOWNLOADS_PER_EMAIL) => downloadsPerEmail({ DOWNLOADS_PER_EMAIL }))).toEqual([null, null, null, null]);
+});
+
+describe("phones", () => {
+  it.each([
+    ["+52 222 000 1234", "+52 222 000 1234"], ["(222) 000-1234", "(222) 000-1234"], ["0033 1 23 45 67 89", "0033 1 23 45 67 89"], ["030/123456", "030/123456"],
+    ["  222.000.1234 ", "222.000.1234"], ["+49\u00a030\u2011123456", "+49 30-123456"], ["\u202a+52 222 000 1234\u202c", "+52 222 000 1234"], ["123456", "123456"],
+  ])("takes %j", (typed, kept) => expect(parsePhone(typed)).toBe(kept));
+  it.each(["", "  ", "\u202a\u202c"])("%j is no phone, and that is fine", (typed) => expect(parsePhone(typed)).toBeNull());
+  it.each(["12345", "1".repeat(16), "abc", "+", "++52 222 000 1234", "222 000 1234 ext 5", "=1+1234567", "-2220001234", "222\n0001234", " ".repeat(500) + "x", "1--".repeat(12)])("refuses %j", (typed) =>
+    expect(parsePhone(typed)).toBeUndefined(),
+  );
 });
 
 describe("addresses", () => {
@@ -129,9 +147,28 @@ describe("the table", () => {
   it("writes a person and reads the same one back", async () => {
     let item: unknown;
     const store = fake(async ({ input }) => (input.Item ? ((item = input.Item), {}) : { Item: item }));
-    const user = { name: "Ana", email: "a@b.co", lang: "es" as const, createdAt: "1", confirmedAt: "2", newsSince: null, sessions: { ab: 9 } };
+    const user = { name: "Ana", email: "a@b.co", lang: "es" as const, createdAt: "1", confirmedAt: "2", newsSince: null, phone: null, sessions: { ab: 9 } };
     await store.put("id", user);
     expect(await store.get("id")).toEqual(user);
-    expect(Object.keys(item as object).sort()).toEqual(["confirmedAt", "createdAt", "email", "lang", "name", "newsSince", "pk", "sessions"]);
+    await store.put("id", { ...user, phone: "222 000 1234" });
+    expect((await store.get("id"))?.phone).toBe("222 000 1234");
+    expect(Object.keys(item as object).sort()).toEqual(["confirmedAt", "createdAt", "email", "lang", "name", "newsSince", "phone", "pk", "sessions"]);
+  });
+
+  it("counts a download in one atomic step, and knows a repeated one", async () => {
+    const send = vi.fn(async () => ({ Attributes: { count: { N: "3" } } }));
+    expect(await fake(send).countDownload("k", "file-0001", 5, 900)).toBe(3);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect((send.mock.calls[0] as unknown as [{ input: unknown }])[0].input).toMatchObject({
+      Key: { pk: { S: "downloads#k" } },
+      ConditionExpression: "attribute_not_exists(#count) OR (#count < :max AND #last <> :file)",
+      ExpressionAttributeValues: { ":max": { N: "5" }, ":file": { S: "file-0001" }, ":expires": { N: "900" } },
+    });
+    const refused = (last: string) => async () =>
+      Promise.reject(new ConditionalCheckFailedException({ message: "", $metadata: {}, Item: { count: { N: "5" }, last: { S: last } } }));
+    expect(await fake(refused("file-0001")).countDownload("k", "file-0001", 5, 900)).toBe(5);
+    expect(await fake(refused("file-0000")).countDownload("k", "file-0001", 5, 900)).toBeNull();
+    expect(await fake(send).countDownload("k", "file-0001", 0, 900)).toBeNull();
+    await expect(fake(async () => Promise.reject(new Error("down"))).countDownload("k", "file-0001", 5, 900)).rejects.toThrow("down");
   });
 });

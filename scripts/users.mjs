@@ -10,7 +10,7 @@
 import { pathToFileURL } from "node:url";
 import { DynamoDBClient, paginateScan } from "@aws-sdk/client-dynamodb";
 
-const COLUMNS = ["name", "email", "lang", "createdAt", "confirmedAt", "newsSince"];
+const COLUMNS = ["name", "email", "phone", "lang", "createdAt", "confirmedAt", "newsSince"];
 
 /**
  * People choose their own names, and a cell that starts like a formula runs in a spreadsheet. Where the decimal sign is

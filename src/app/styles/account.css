@@ -21,6 +21,15 @@
 .account-other .link { min-height: 44px; }
 .account-other .link:disabled { color: var(--ink-soft); text-decoration: none; }
 
+/* After a download, in the notices of the editor */
+.notice-text { flex: 1; }
+.notice-quiet { background: transparent; }
+.notice-next { display: block; font-size: 15px; }
+.notice-next a { display: inline-block; padding: 4px 0; color: var(--ink); font-weight: 600; }
+
+.account-limit { display: grid; gap: 14px; }
+.account-limit p { margin: 0; }
+
 .plain-page { min-height: 100dvh; background: var(--surface); }
 .plain-page main { max-width: 720px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) 16px 72px; overflow-wrap: anywhere; }
 .plain-page h1 { margin: 0 0 16px; font-size: clamp(32px, 5vw, 48px); font-weight: 700; line-height: 1.1; }

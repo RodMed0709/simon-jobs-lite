@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { accounts } from "@/lib/state/account";
 import { suggestEmail } from "@/lib/users/email";
+import { MAX_PHONE } from "@/lib/users/phone";
 import { MAX_NAME } from "@/lib/users/schema";
 import { Dialog } from "../dialog";
 import { useUi } from "../hooks";
@@ -12,7 +13,7 @@ import { useAccount } from "./use-account";
 /** Seconds before another code can be asked for. */
 const PAUSE = 30;
 
-/** The sign-up, over whatever page needed it: name and email first, then the code. */
+/** The sign-up, over the page that asked for it: name, email and maybe a phone first, then the code. */
 export function SignUp() {
   const { open, step } = useAccount();
   const { t } = useUi();
@@ -35,6 +36,7 @@ function Who() {
   const { lang, t } = useUi();
   const [name, setName] = useState(draft.name);
   const [email, setEmail] = useState(draft.email);
+  const [phone, setPhone] = useState(draft.phone);
   const [news, setNews] = useState(draft.news);
   /** The address the page already asked about, so it asks once. */
   const [asked, setAsked] = useState("");
@@ -43,7 +45,7 @@ function Who() {
   function submit(event: FormEvent) {
     event.preventDefault();
     if (suggestEmail(email) && asked !== email) return setAsked(email);
-    void accounts.sendCode({ name: name.trim(), email: email.trim(), news }, lang);
+    void accounts.sendCode({ name: name.trim(), email: email.trim(), phone: phone.trim(), news }, lang);
   }
 
   return (
@@ -73,6 +75,17 @@ function Who() {
           </>
         ) : null}
       </p>
+      <label htmlFor="account-phone">{t.account.phone}</label>
+      <input
+        id="account-phone"
+        type="tel"
+        autoComplete="tel"
+        maxLength={MAX_PHONE}
+        value={phone}
+        aria-invalid={error === "bad_phone" || undefined}
+        aria-describedby="account-error"
+        onChange={(event) => setPhone(event.target.value)}
+      />
       <label className="account-check">
         <input type="checkbox" checked={news} onChange={(event) => setNews(event.target.checked)} />
         <span>{t.account.news}</span>

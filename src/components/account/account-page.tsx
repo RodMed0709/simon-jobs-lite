@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { accounts } from "@/lib/state/account";
+import { MAX_PHONE } from "@/lib/users/phone";
 import { MAX_NAME, type Account } from "@/lib/users/schema";
 import { LangSwitch, Wordmark } from "../chrome";
 import { Dialog } from "../dialog";
@@ -41,8 +42,9 @@ export function AccountPage() {
 
 function Details({ account, onGone }: { account: Account; onGone: () => void }) {
   const { lang, t } = useUi();
-  const { busy } = useAccount();
+  const { busy, error } = useAccount();
   const [name, setName] = useState(account.name);
+  const [phone, setPhone] = useState(account.phone ?? "");
   const [saved, setSaved] = useState(false);
   const [removing, setRemoving] = useState(false);
   return (
@@ -53,21 +55,28 @@ function Details({ account, onGone }: { account: Account; onGone: () => void }) 
         <dd>{account.email}</dd>
         <dt>{t.account.since}</dt>
         <dd>{new Date(account.since).toLocaleDateString(localeOf[lang], { dateStyle: "long" })}</dd>
+        <dt>{t.account.downloads}</dt>
+        <dd>{account.downloadsLeft}</dd>
       </dl>
       <form
         className="account-row"
         onSubmit={async (event) => {
           event.preventDefault();
-          setSaved(await accounts.edit({ name: name.trim() }));
+          setSaved(await accounts.edit({ name: name.trim(), phone: phone.trim() }));
         }}
       >
         <label>
           {t.account.name}
           <input required maxLength={MAX_NAME} autoComplete="name" value={name} onChange={(event) => { setName(event.target.value); setSaved(false); }} />
         </label>
-        <button type="submit" className="btn btn-plain" disabled={busy || name.trim() === account.name}>{t.account.saveName}</button>
+        <label>
+          {t.account.phone}
+          <input type="tel" maxLength={MAX_PHONE} autoComplete="tel" value={phone} aria-invalid={error === "bad_phone" || undefined} aria-describedby="account-phone-hint" onChange={(event) => { setPhone(event.target.value); setSaved(false); }} />
+        </label>
+        <button type="submit" className="btn btn-plain" disabled={busy || (name.trim() === account.name && phone.trim() === (account.phone ?? ""))}>{t.account.save}</button>
       </form>
-      <p role="status">{saved ? t.account.savedName : null}</p>
+      <p id="account-phone-hint" className="account-small">{t.account.phoneHint}</p>
+      <p role="status">{saved ? t.account.saved : null}</p>
       <label className="account-check">
         <input type="checkbox" checked={account.news} disabled={busy} onChange={(event) => void accounts.edit({ news: event.target.checked })} />
         <span>{t.account.news}</span>

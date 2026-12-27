@@ -5,6 +5,8 @@ import {
 import { langSchema } from "../cv/schema";
 import type { User } from "./schema";
 
+type Change = Partial<Pick<User, "name" | "phone" | "newsSince">>;
+
 /** `id` and every hash are lower case hex: whoever calls checks it. */
 export interface UserStore {
   /** The code is kept as a hash, with no name or email next to it. `expiresAt` in epoch seconds. */
@@ -16,19 +18,28 @@ export interface UserStore {
   get(id: string): Promise<User | null>;
   put(id: string, user: User): Promise<void>;
   /** False when there is no such person. */
-  edit(id: string, change: Partial<Pick<User, "name" | "newsSince">>): Promise<boolean>;
+  edit(id: string, change: Change): Promise<boolean>;
   /** Adds a session and shortens the one it replaces. False when that one is no longer open. */
   renew(id: string, old: string, oldEnds: number, next: string, nextEnds: number): Promise<boolean>;
   endSession(id: string, session: string): Promise<void>;
   remove(id: string): Promise<void>;
+  /** Downloads counted under this key, which is not tied to any person. */
+  countOf(key: string): Promise<number>;
+  /**
+   * Adds one unless that would pass `max`, in one atomic step, and returns the count. When `file` is the last one
+   * counted it returns the count as it was. Null when there is no room.
+   */
+  countDownload(key: string, file: string, max: number, expiresAt: number): Promise<number | null>;
 }
 
 type Code = { hash: string; expiresAt: number; tries: number };
+type Downloads = { count: number; last: string; expiresAt: number };
 
 /** For development and tests. */
 export class MemoryUserStore implements UserStore {
   readonly codes = new Map<string, Code>();
   readonly users = new Map<string, User>();
+  readonly downloads = new Map<string, Downloads>();
 
   async addCode(key: string, hash: string, expiresAt: number) {
     this.codes.set(key, { hash, expiresAt, tries: 0 });
@@ -48,7 +59,7 @@ export class MemoryUserStore implements UserStore {
   async put(id: string, user: User) {
     this.users.set(id, structuredClone(user));
   }
-  async edit(id: string, change: Partial<Pick<User, "name" | "newsSince">>) {
+  async edit(id: string, change: Change) {
     const user = this.users.get(id);
     if (user) Object.assign(user, change);
     return user !== undefined;
@@ -65,6 +76,18 @@ export class MemoryUserStore implements UserStore {
   async remove(id: string) {
     this.users.delete(id);
   }
+  async countOf(key: string) {
+    const found = this.downloads.get(key);
+    return found && found.expiresAt > Date.now() / 1000 ? found.count : 0;
+  }
+  async countDownload(key: string, file: string, max: number, expiresAt: number) {
+    const found = this.downloads.get(key);
+    const { count, last } = found && found.expiresAt > Date.now() / 1000 ? found : { count: 0, last: null };
+    if (last === file) return count;
+    if (count >= max) return null;
+    this.downloads.set(key, { count: count + 1, last: file, expiresAt });
+    return count + 1;
+  }
 }
 
 const S = (value: string): AttributeValue => ({ S: value });
@@ -72,8 +95,8 @@ const N = (value: number): AttributeValue => ({ N: String(value) });
 const wait = () => ({ abortSignal: AbortSignal.timeout(4000) });
 
 /**
- * Table: partition key `pk` (string), TTL on `expiresAt`. Two kinds of item: `user#<id>`, one per person with their
- * sessions inside, so deleting it leaves nothing behind; and `code#<key>`, which TTL clears.
+ * Table: partition key `pk` (string), TTL on `expiresAt`. Three kinds of item: `user#<id>`, one per person with
+ * their sessions inside; `code#<key>`; and `downloads#<key>`, which outlives the person. TTL clears the last two.
  */
 export class DynamoUserStore implements UserStore {
   constructor(
@@ -81,7 +104,7 @@ export class DynamoUserStore implements UserStore {
     private readonly client: Pick<DynamoDBClient, "send">,
   ) {}
 
-  private key(kind: "user" | "code", id: string) {
+  private key(kind: "user" | "code" | "downloads", id: string) {
     return { TableName: this.table, Key: { pk: S(`${kind}#${id}`) } };
   }
 
@@ -129,6 +152,7 @@ export class DynamoUserStore implements UserStore {
       createdAt: Item.createdAt?.S ?? "",
       confirmedAt: Item.confirmedAt?.S ?? "",
       newsSince: Item.newsSince?.S ?? null,
+      phone: Item.phone?.S ?? null,
       sessions: Object.fromEntries(Object.entries(Item.sessions?.M ?? {}).map(([hash, ends]) => [hash, Number(ends.N)])),
     };
   }
@@ -142,12 +166,13 @@ export class DynamoUserStore implements UserStore {
       createdAt: S(user.createdAt),
       confirmedAt: S(user.confirmedAt),
       newsSince: user.newsSince ? S(user.newsSince) : { NULL: true },
+      phone: user.phone ? S(user.phone) : { NULL: true },
       sessions: { M: Object.fromEntries(Object.entries(user.sessions).map(([hash, ends]) => [hash, N(ends)])) },
     };
     await this.client.send(new PutItemCommand({ TableName: this.table, Item }), wait());
   }
 
-  async edit(id: string, change: Partial<Pick<User, "name" | "newsSince">>) {
+  async edit(id: string, change: Change) {
     const fields = Object.entries(change);
     if (fields.length === 0) return (await this.get(id)) !== null;
     const done = await this.update({
@@ -182,5 +207,33 @@ export class DynamoUserStore implements UserStore {
 
   async remove(id: string) {
     await this.client.send(new DeleteItemCommand(this.key("user", id)), wait());
+  }
+
+  async countOf(key: string) {
+    const { Item } = await this.client.send(new GetItemCommand({ ...this.key("downloads", key), ConsistentRead: true }), wait());
+    return Number(Item?.count?.N ?? 0);
+  }
+
+  async countDownload(key: string, file: string, max: number, expiresAt: number) {
+    if (max < 1) return null;
+    try {
+      const done = await this.client.send(
+        new UpdateItemCommand({
+          ...this.key("downloads", key),
+          UpdateExpression: "SET #last = :file, #expires = :expires ADD #count :one",
+          ConditionExpression: "attribute_not_exists(#count) OR (#count < :max AND #last <> :file)",
+          ExpressionAttributeNames: { "#count": "count", "#last": "last", "#expires": "expiresAt" },
+          ExpressionAttributeValues: { ":one": N(1), ":max": N(max), ":file": S(file), ":expires": N(expiresAt) },
+          ReturnValues: "ALL_NEW",
+          ReturnValuesOnConditionCheckFailure: "ALL_OLD",
+        }),
+        wait(),
+      );
+      return Number(done.Attributes!.count.N);
+    } catch (error) {
+      if (!(error instanceof ConditionalCheckFailedException)) throw error;
+      // Refused: there is no room, or this file was counted a moment ago and the answer got lost.
+      return error.Item?.last?.S === file ? Number(error.Item.count.N) : null;
+    }
   }
 }

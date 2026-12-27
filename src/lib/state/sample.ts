@@ -323,6 +323,23 @@ const cvs: Record<Lang, Cv> = {
   },
 };
 
+/** Who the sample is, in any language, and where they worked and studied. */
+const sampled = Object.values(cvs);
+const names = new Set(sampled.map((cv) => cv.person.name));
+const emails = new Set(["", ...sampled.map((cv) => cv.person.email)]);
+const places = new Set(sampled.flatMap((cv) => [...cv.experience.map((job) => job.company), ...cv.education.map((study) => study.school)]));
+
+/**
+ * The sample is downloaded without signing up, also after trying things on it: a promotion, another section, a
+ * translation. Once it says another name or email, or most places are somebody else's, it is a resume of one's own.
+ */
+export function isStillSample({ origin, cv }: Pick<Doc, "origin" | "cv">): boolean {
+  if (origin !== "sample" || !names.has(cv.person.name.trim()) || !emails.has(cv.person.email.trim().toLowerCase())) return false;
+  const named = [...cv.experience.map((job) => job.company), ...cv.education.map((study) => study.school)].map((place) => place.trim()).filter(Boolean);
+  const kept = named.filter((place) => places.has(place)).length;
+  return kept > 0 && kept >= named.length / 2;
+}
+
 /** The figure left out of the sample's file, so the page has something to ask about. */
 const UNSUPPORTED = /30\s?%/g;
 

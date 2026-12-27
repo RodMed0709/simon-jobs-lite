@@ -145,6 +145,7 @@ export function Desk({ doc, slot }: { doc: Doc; slot: HTMLElement | null }) {
             setTranslating={setTranslating}
             showFlags={showFlags}
             onDownloaded={() => setDownloaded(Date.now())}
+            onResume={() => setTab("cv")}
             onReceipt={changes.length > 0 ? () => setShowingReceipt(true) : undefined}
             panel={panel}
             setPanel={(next) => {
