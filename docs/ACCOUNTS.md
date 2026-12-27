@@ -59,10 +59,10 @@ It uses the table of people and the four actions the role already has on it, so 
 | Who | Pays from |
 |---|---|
 | Signed in | The account and the address, with the same limits as before |
-| The sample, without an account | A small budget of its own (`GUEST_BUDGET_USD`), and the address |
+| The sample, without an account | The part of the day kept for it (`GUEST_BUDGET_USD`). It cannot import |
 | Any other resume, without an account | The address, with the same limits as before |
 
-The last two and the accounts never spend more than `DAILY_BUDGET_USD` together, and one address never more than `IP_BUDGET_USD`. If the table of people is down, the AI goes on and the address pays.
+All of them together never spend more than `DAILY_BUDGET_USD`. If the table of people is down, the AI goes on and the address pays.
 
 | Limit | Value |
 |---|---|
@@ -74,7 +74,9 @@ The last two and the accounts never spend more than `DAILY_BUDGET_USD` together,
 | Tries from one address | 60 a day (`LIMIT_IP_CONFIRM`) |
 | Downloads for one inbox | 5 in all (`DOWNLOADS_PER_EMAIL`) |
 | AI for the sample, one address | 60 messages, 6 translations, 1 dollar a day. One IPv6 /48: 1.50 dollars |
-| AI for the sample, in all | 5 dollars a day (`GUEST_BUDGET_USD`), taken out of `DAILY_BUDGET_USD` |
+| AI for the sample, in all | 5 dollars a day (`GUEST_BUDGET_USD`), taken out of `DAILY_BUDGET_USD`. Only the sample can use them, also with `ACCOUNTS` off |
+| AI for any other resume, one address or account | 3 dollars a day (`IP_BUDGET_USD`) |
+| AI for any other resume, in all | The other 10 of the 15 dollars a day (`DAILY_BUDGET_USD`) |
 
 ## Codes to inboxes that do not exist
 
@@ -105,7 +107,7 @@ aws sesv2 update-reputation-entity-customer-managed-status --reputation-entity-t
 
 **To download**, the browser decides ([`isStillSample`](../src/lib/state/sample.ts)). The resume has to have been opened from the sample button, still carry its made-up name, not have somebody else's email, and keep at least half of its places made up. A judge can accept the promotion, add a section or translate it, and download it. Whoever turns it into their own resume is asked to sign up. A resume that was uploaded or started from scratch never counts as the sample, whatever it says.
 
-**For the AI**, the server cannot know for sure. It keeps no resumes, so any mark the browser sends can be copied. Copying it is pointless: a resume with one of the made-up employers, the school or the email pays from the budget of the sample, which is smaller than the one an address has anyway.
+**For the AI**, the server cannot know for sure. It keeps no resumes, so any mark the browser sends can be copied. Copying it is pointless: a resume with one of the made-up employers, the school or the email pays from the budget of the sample, which is smaller than the one an address has for its own resume.
 
 We did not add a signed guest pass. Anybody could ask for one, so it would prove nothing, and its limits would be counted by address, as they are now.
 

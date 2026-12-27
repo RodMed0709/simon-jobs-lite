@@ -80,7 +80,7 @@ async function paidFrom(work: () => Promise<unknown>) {
   return [...new Set(keys.filter((key) => key.endsWith("usd")))].sort();
 }
 const ADDRESS_PAYS = ["global#usd", "ip#usd"];
-const GUEST_PAYS = ["global#guest-usd", "ip#guest-usd", "ip#usd"];
+const GUEST_PAYS = ["global#guest-usd", "ip#guest-usd"];
 const ACCOUNT_PAYS = ["global#usd", "ip#usd", "user#usd"];
 
 beforeEach(() => {

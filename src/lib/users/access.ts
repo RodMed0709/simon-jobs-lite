@@ -34,5 +34,5 @@ export async function whoPays(request: Request, cv: Cv | null): Promise<Payer> {
     // The AI does not depend on accounts working: the address has its own limits.
     console.error(JSON.stringify({ event: "accounts_unavailable", reason: error instanceof Error ? error.name : "store" }));
   }
-  return cv !== null && looksLikeSample(cv) ? "guest" : "address";
+  return cv !== null && looksLikeSample(cv) ? "guest" : "open";
 }

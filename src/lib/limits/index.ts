@@ -12,9 +12,9 @@ const AI_KINDS: readonly LimitKind[] = ["chat", "import", "translate"];
 const isAi = (kind: LimitKind): kind is AiKind => AI_KINDS.includes(kind);
 /**
  * Whose allowance pays. "open": registration is off and everybody shares one. With it on, "guest" is somebody trying
- * the sample, on a small budget of its own. An account, and an "address" without one, pay from what is left.
+ * the sample, on a small budget of its own, and an account pays from what is left.
  */
-export type Payer = "open" | "guest" | "address" | { account: string };
+export type Payer = "open" | "guest" | { account: string };
 export type LimitResult =
   /** Call `settle` with what the model really used, to give back the rest of the money set aside. */
   | { ok: true; settle: (usage: Usage[]) => Promise<void> }
@@ -131,8 +131,7 @@ function refuse(reason: string): LimitResult {
   return UNAVAILABLE;
 }
 
-/** `ipBudget` is for what this payer spends, and `ipTotal` for everything one address does. */
-type Settings = { max: number; maxPerIp: number; budget: number; ipBudget: number; ipTotal: number };
+type Settings = { max: number; maxPerIp: number; budget: number; ipBudget: number };
 
 /** The limits for this payer, or the name of the variable that is wrong. */
 function settingsFor(kind: LimitKind, payer: Payer): Settings | string {
@@ -143,13 +142,13 @@ function settingsFor(kind: LimitKind, payer: Payer): Settings | string {
   if (ipBudget === null) return "IP_BUDGET_USD";
   if (payer !== "open" && (guestBudget === null || guestBudget > budget)) return "GUEST_BUDGET_USD";
   if (payer === "guest" && isAi(kind)) {
-    return { max: GUEST_GLOBAL_LIMITS[kind], maxPerIp: GUEST_IP_LIMITS[kind], budget: guestBudget!, ipBudget: usd(GUEST_IP_BUDGET_USD), ipTotal: ipBudget };
+    return { max: GUEST_GLOBAL_LIMITS[kind], maxPerIp: GUEST_IP_LIMITS[kind], budget: guestBudget!, ipBudget: usd(GUEST_IP_BUDGET_USD) };
   }
   const max = limitFrom(GLOBAL_VARIABLES[kind], GLOBAL_LIMITS[kind]);
   const maxPerIp = limitFrom(IP_VARIABLES[kind], IP_LIMITS[kind]);
   if (max === null) return GLOBAL_VARIABLES[kind];
   if (maxPerIp === null) return IP_VARIABLES[kind];
-  return { max, maxPerIp, budget: payer === "open" ? budget : budget - guestBudget!, ipBudget, ipTotal: ipBudget };
+  return { max, maxPerIp, budget: payer === "open" ? budget : budget - guestBudget!, ipBudget };
 }
 
 /** One counter to raise, its ceiling and what to answer when it is reached. */
@@ -215,9 +214,6 @@ export async function checkLimit(
     const purses: Counter[] = [
       [`ip#${money}#${day}#${hash(ipBucket(ip))}`, settings.ipBudget, "limit_ip"],
       ...(network ? [[`net#${money}#${day}#${hash(network)}`, settings.ipBudget * NETWORK_MONEY_FACTOR, "limit_ip"] satisfies Counter] : []),
-      // Trying the sample does not give an address a larger day.
-      ...(payer === "guest" ? [[`ip#usd#${day}#${hash(ipBucket(ip))}`, settings.ipTotal, "limit_ip"] satisfies Counter] : []),
-      ...(payer === "guest" && network ? [[`net#usd#${day}#${hash(network)}`, settings.ipTotal * NETWORK_MONEY_FACTOR, "limit_ip"] satisfies Counter] : []),
       // Changing address does not give an account a new allowance.
       ...(typeof payer === "object" ? [[`user#${money}#${day}#${hash(payer.account)}`, settings.ipBudget, "limit_ip"] satisfies Counter] : []),
       [`global#${money}#${day}`, settings.budget, "limit_global"],
@@ -301,7 +297,7 @@ export async function mailConfirmed(request: Request, options: { store?: LimitSt
   await giveBack(store, unconfirmed(ip, counting), ROOM_PER_CONFIRMED, counting.expiresAt).catch(() => {});
 }
 
-/** A keyed hash for something that must not be readable, such as a code or an inbox. Null when production has no secret. */
+/** A keyed hash for something short-lived, such as a code. Null when production has no secret. */
 export function keyedHash(purpose: string, value: string): string | null {
   const secret = hashSecret(process.env.NODE_ENV === "production");
   return secret && createHmac("sha256", secret).update(`${purpose}|${value}`).digest("hex");
