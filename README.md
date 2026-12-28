@@ -61,7 +61,7 @@ To put up your own copy, see [Deploy your own](#deploy-your-own).
 
 Language models like to improve a resume by adding to it. Here the model cannot edit anything, and plain code checks what it proposes.
 
-1. **The model only proposes.** Its one tool, `proposeChanges`, returns a list of typed operations ([`proposal.ts`](src/lib/cv/proposal.ts)). It has no function that writes to the resume.
+1. **The model only proposes.** In the chat it has four tools. Three show advice cards ([`advice.ts`](src/lib/ai/advice.ts)). Only `proposeChanges` deals with edits, and it returns a list of typed operations ([`proposal.ts`](src/lib/cv/proposal.ts)). None of them writes to the resume.
 2. **The server refuses bad proposals** ([`proposal-rules.ts`](src/lib/ai/proposal-rules.ts)): placeholders, percentages and years nobody gave, and verbs that claim more than the person did. "Helped train 3 people" may not come back as "Trained 3 people". When only one line goes too far, the code puts the original line back and keeps the rest. Otherwise the model gets the reason and one chance to correct it. Translations go through the same check ([`wording.ts`](src/lib/ai/wording.ts)).
    The same goes for a rewrite that drops "every day", "only", "part of", "without" or a figure ([`sense.ts`](src/lib/ai/sense.ts)).
 3. **The browser compares every fact with its source** ([`verify/`](src/lib/verify)). Figures, dates, employers, titles and contact details must appear in the uploaded file, in what the person wrote, or among the values they confirmed. The card lists what has no source, and also what the change would delete ([`review.ts`](src/lib/state/review.ts)).
@@ -117,7 +117,7 @@ Files are read and created in the browser. The server keeps no resumes.
 You need Node.js 22 or later.
 
 ```bash
-git clone <repository-url> simon-jobs-lite
+git clone https://github.com/RodMed0709/simon-jobs-lite.git simon-jobs-lite
 cd simon-jobs-lite
 npm ci
 cp .env.example .env.local

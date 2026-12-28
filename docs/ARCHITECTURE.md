@@ -42,7 +42,7 @@ Tests sit next to the code they test.
 4. `app/api/chat/route.ts` checks the origin and the body size (`lib/ai/http.ts`).
 5. `lib/ai/chat-request.ts` validates every message and drops unknown fields.
 6. `lib/limits` counts the request, or refuses it.
-7. `lib/ai/chat.ts` builds the input. The resume goes in as data, inside a tag it cannot close. The only tool is `proposeChanges`.
+7. `lib/ai/chat.ts` builds the input. The resume goes in as data, inside a tag it cannot close. The only tool for edits is `proposeChanges`; `matchJob`, `suggestImprovements` and `showPaths` show advice cards.
 8. The model asks for what is missing (new title, start date), or calls the tool with operations: close the old job, add the new one.
 9. `lib/ai/proposal-rules.ts` reads the proposal. If something is wrong, `proposal-repair.ts` mends what it can without the model. Otherwise the model gets the reason and one more try.
 
